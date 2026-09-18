@@ -1,0 +1,119 @@
+// Copyright 2026 Kinexon Simulation Platform. All rights reserved.
+//
+// Defines visual palette colors and historical sensor tracking state.
+
+#ifndef KINEXON_SIMPLE_SENSOR_TRACK_H_
+#define KINEXON_SIMPLE_SENSOR_TRACK_H_
+
+#include <cmath>
+#include <cstdint>
+#include <deque>
+#include <vector>
+
+#include <opencv2/core.hpp>
+#include "position.pb.h"
+
+namespace kinexon {
+namespace simple_viewer {
+
+// ============================================================================
+// Visual Color Palette
+// ============================================================================
+
+namespace Palette {
+  const cv::Scalar kGrass(22, 68, 22);             ///< Solid dark green pitch lawn.
+  const cv::Scalar kWhiteLines(240, 240, 240);      ///< Boundary and center markings.
+  const cv::Scalar kTextPrimary(255, 255, 255);     ///< Primary high-contrast text.
+  const cv::Scalar kTextSecondary(200, 200, 200);   ///< Secondary annotations.
+
+  inline cv::Scalar GetSensorColor(uint64_t sensor_id) {
+    static const std::vector<cv::Scalar> kColors = {
+        cv::Scalar(0, 0, 255),      // S1: Red
+        cv::Scalar(255, 140, 0),    // S2: Deep Sky Blue
+        cv::Scalar(0, 215, 255),    // S3: Gold
+        cv::Scalar(255, 0, 255),    // S4: Magenta
+        cv::Scalar(0, 255, 255),    // S5: Yellow
+        cv::Scalar(255, 191, 0),    // S6: Sky Blue
+        cv::Scalar(180, 105, 255),  // S7: Light Pink
+        cv::Scalar(0, 165, 255),    // S8: Orange
+        cv::Scalar(50, 205, 50),    // S9: Lime Green
+        cv::Scalar(226, 43, 138),   // S10: Violet
+        cv::Scalar(128, 0, 255),    // S11: Purple
+        cv::Scalar(0, 255, 128),    // S12: Spring Green
+        cv::Scalar(255, 0, 128),    // S13: Rose
+        cv::Scalar(255, 215, 0),    // S14: Amber
+        cv::Scalar(60, 180, 75),    // S15: Grass Green
+        cv::Scalar(70, 240, 240)    // S16: Aqua
+    };
+    return kColors[(sensor_id - 1) % kColors.size()];
+  }
+}  // namespace Palette
+
+// ============================================================================
+// Fixed Tracking Constants
+// ============================================================================
+
+constexpr size_t kMaxTrailLength = 25;
+
+// ============================================================================
+// Sensor Tracking State
+// ============================================================================
+
+/// \brief Encapsulated historical sensor state, instantaneous velocity, and metric breadcrumb trail.
+class SimpleSensorTrack {
+ public:
+  SimpleSensorTrack() = default;
+  explicit SimpleSensorTrack(uint64_t sensor_id)
+      : sensor_id_(sensor_id), color_(Palette::GetSensorColor(sensor_id)) {}
+
+  void Update(const Position& msg) {
+    float prev_x = x_;
+    float prev_y = y_;
+    uint64_t prev_ts = timestamp_ms_;
+
+    sensor_id_ = msg.sensorid();
+    x_ = msg.position_m().x_m();
+    y_ = msg.position_m().y_m();
+    z_ = msg.position_m().z_m();
+    timestamp_ms_ = msg.has_timestamp_ms() ? msg.timestamp_ms() : 0;
+    color_ = Palette::GetSensorColor(sensor_id_);
+
+    if (prev_ts > 0 && timestamp_ms_ > prev_ts) {
+      double dt = static_cast<double>(timestamp_ms_ - prev_ts) / 1000.0;
+      double dist = std::hypot(x_ - prev_x, y_ - prev_y);
+      speed_mps_ = dist / dt;
+    }
+
+    trail_.push_back({x_, y_});
+    if (trail_.size() > kMaxTrailLength) {
+      trail_.pop_front();
+    }
+  }
+
+  void ClearTrail() { trail_.clear(); }
+
+  // Const Accessors
+  uint64_t SensorId() const { return sensor_id_; }
+  float X() const { return x_; }
+  float Y() const { return y_; }
+  float Z() const { return z_; }
+  uint64_t TimestampMs() const { return timestamp_ms_; }
+  double Speed() const { return speed_mps_; }
+  const cv::Scalar& Color() const { return color_; }
+  const std::deque<cv::Point2f>& Trail() const { return trail_; }
+
+ private:
+  uint64_t sensor_id_{0};
+  float x_{0.0f};
+  float y_{0.0f};
+  float z_{0.0f};
+  uint64_t timestamp_ms_{0};
+  double speed_mps_{0.0};
+  cv::Scalar color_{Palette::kTextPrimary};
+  std::deque<cv::Point2f> trail_;
+};
+
+}  // namespace simple_viewer
+}  // namespace kinexon
+
+#endif  // KINEXON_SIMPLE_SENSOR_TRACK_H_

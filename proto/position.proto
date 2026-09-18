@@ -1,0 +1,27 @@
+// Copyright 2026 Kinexon Simulation Platform. All rights reserved.
+//
+// Protocol Buffers definition for Kinexon Local Positioning System (LPS) telemetry.
+// Defines 3D spatial coordinates and timestamped sensor fixes with minimal wire footprint.
+
+syntax = "proto2";
+
+package kinexon;
+
+/// \brief 3-dimensional Cartesian coordinates in metric units (meters).
+///
+/// Coordinate Frame:
+/// - x_m: Longitudinal displacement along pitch length.
+/// - y_m: Lateral displacement along pitch width.
+/// - z_m: Vertical elevation above ground level in meters (torso height ~1.5m).
+message Data3d {
+  required float x_m = 1;
+  required float y_m = 2;
+  required float z_m = 3;
+}
+
+/// \brief Primary telemetry packet emitted by simulated or physical LPS tracking sensors.
+message Position {
+  required uint64 sensorId = 1;      ///< Unique integer identifier of the transmitting sensor/tag.
+  optional uint64 timestamp_ms = 2; ///< Epoch timestamp in milliseconds.
+  optional Data3d position_m = 3;   ///< 3D Cartesian coordinates in meters.
+}

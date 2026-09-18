@@ -1,0 +1,67 @@
+// Copyright 2026 Kinexon Simulation Platform. All rights reserved.
+//
+// Encapsulates sensor fix state tracking and instantaneous speed derivation.
+
+#ifndef KINEXON_SENSOR_STATE_H_
+#define KINEXON_SENSOR_STATE_H_
+
+#include <cmath>
+#include <cstdint>
+#include <cstdio>
+#include <functional>
+
+#include "position.pb.h"
+
+namespace kinexon {
+
+// ============================================================================
+// Physical and Telemetry State Tracking
+// ============================================================================
+
+/// \brief Pure data structure representing the last known sensor coordinate fix
+/// and encapsulating instantaneous velocity derivation.
+struct SensorState {
+  uint64_t last_ts{0};     ///< Epoch timestamp of last packet in milliseconds.
+  float last_x{0.0f};      ///< Pitch coordinate X in meters.
+  float last_y{0.0f};      ///< Pitch coordinate Y in meters.
+
+  /// \brief Updates sensor fix and returns instantaneous velocity in m/s.
+  double Update(uint64_t ts, float x, float y) {
+    double speed = 0.0;
+    if (last_ts > 0 && ts > last_ts) {
+      const double dt = static_cast<double>(ts - last_ts) / 1000.0;
+      if (dt > 0.0) {
+        speed = std::hypot(x - last_x, y - last_y) / dt;
+      }
+    }
+    last_ts = ts;
+    last_x = x;
+    last_y = y;
+    return speed;
+  }
+
+  /// \brief Overload computing speed from a Protobuf Position message.
+  double Update(const Position& msg) {
+    return Update(msg.timestamp_ms(), msg.position_m().x_m(), msg.position_m().y_m());
+  }
+
+  // Const Accessors
+  uint64_t LastTimestampMs() const { return last_ts; }
+  float LastX() const { return last_x; }
+  float LastY() const { return last_y; }
+};
+
+/// \brief Formats and writes a single sensor telemetry row to standard output.
+inline void PrintTelemetry(const Position& msg, double speed) {
+  std::printf("Sensor %02lu | t=%lums | pos: (%6.2f, %6.2f, %4.2f)m | speed: %4.2f m/s\n",
+              static_cast<unsigned long>(msg.sensorid()),
+              static_cast<unsigned long>(msg.timestamp_ms()),
+              msg.position_m().x_m(), msg.position_m().y_m(), msg.position_m().z_m(), speed);
+}
+
+/// \brief Optional callback handler invoked on each ingested telemetry packet.
+using TelemetryHandler = std::function<void(const Position&, double)>;
+
+}  // namespace kinexon
+
+#endif  // KINEXON_SENSOR_STATE_H_

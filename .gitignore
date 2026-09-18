@@ -1,0 +1,29 @@
+# Build directories
+build/
+bin/
+lib_out/
+
+# CTest and CMake temporary files
+Testing/
+CMakeUserPresets.json
+*.log
+compile_commands.json
+
+# C++ object files, coverage and binaries
+*.o
+*.a
+*.so
+*.dylib
+*.dll
+*.exe
+*.gcda
+*.gcno
+*.gcov
+
+# IDE and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.swp
+*~

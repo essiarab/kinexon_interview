@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>System Design: Simple LPS Tracking Pipeline (Generator, Subscriber &amp; Viewer)</title>
+
+  <!-- KaTeX for crisp mathematical equations -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" crossorigin="anonymous">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js" crossorigin="anonymous"
+    onload="renderMathInElement(document.body, {
+      delimiters: [
+        {left: '$$', right: '$$', display: true},
+        {left: '$', right: '$', display: false}
+      ],
+      throwOnError : false
+    });"></script>
+
+  <style>
+    :root {
+      --bg: #0d1117;
+      --card-bg: #161b22;
+      --border: #30363d;
+      --text: #c9d1d9;
+      --text-bright: #f0f6fc;
+      --text-muted: #8b949e;
+      --accent: #58a6ff;
+      --green: #3fb950;
+      --code-bg: #1f242c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      line-height: 1.65;
+      background-color: var(--bg);
+      color: var(--text);
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 40px 24px;
+    }
+    h1, h2, h3, h4 {
+      color: var(--text-bright);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.3em;
+      margin-top: 32px;
+      margin-bottom: 16px;
+      font-weight: 600;
+    }
+    h1 { font-size: 2.2em; border-bottom: 2px solid var(--border); }
+    h2 { font-size: 1.6em; margin-top: 36px; }
+    h3 { font-size: 1.25em; border-bottom: none; margin-top: 22px; color: var(--accent); }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    hr { height: 0.2em; padding: 0; margin: 30px 0; background-color: var(--border); border: 0; }
+    pre {
+      background-color: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      overflow-x: auto;
+      font-size: 0.9em;
+      font-family: ui-monospace, SFMono-Regular, monospace;
+      line-height: 1.45;
+    }
+    code {
+      background-color: rgba(110, 118, 129, 0.35);
+      padding: 0.2em 0.4em;
+      border-radius: 4px;
+      font-size: 88%;
+      font-family: ui-monospace, SFMono-Regular, monospace;
+      color: var(--text-bright);
+    }
+    pre code { background-color: transparent; padding: 0; font-size: inherit; color: inherit; }
+    .img-container {
+      text-align: center;
+      margin: 24px 0;
+    }
+    .img-container img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    }
+    .nav-bar {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 24px;
+      padding: 12px 16px;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    .nav-link {
+      font-weight: 600;
+      font-size: 0.9em;
+      padding: 4px 10px;
+      border-radius: 6px;
+    }
+    .nav-link.active {
+      background: #1f6feb;
+      color: #fff;
+    }
+    .math-card {
+      background: #111620;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 8px;
+      padding: 16px 20px;
+      margin: 16px 0;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="nav-bar">
+    <span class="nav-link active">Simple LPS Pipeline Specification</span>
+  </div>
+
+  <h1>System Design: Simple LPS Tracking Pipeline</h1>
+  <p>
+    A streamlined engineering reference for the <strong>Simple Generator</strong>, <strong>Telemetry Subscriber</strong>, and <strong>Baseline Pitch Viewer</strong>.
+  </p>
+
+  <hr>
+
+  <h2>1. High-Level Pipeline Architecture</h2>
+  <p>
+    The baseline LPS simulation pipeline consists of three lightweight, decoupled components communicating over ZeroMQ IPC sockets (<code>tcp://localhost:5556</code>):
+  </p>
+
+  <div class="img-container">
+    <img src="images/simple_architecture_diagram.svg" alt="Simple LPS Tracking Pipeline Architecture">
+  </div>
+
+  <ol>
+    <li><strong>Simple Generator (<code>simple</code>):</strong> Single-threaded, zero-allocation 10 Hz generator modeling 10 independent athletes roaming a standard $100\text{ m} \times 100\text{ m}$ pitch.</li>
+    <li><strong>Telemetry Subscriber (<code>subscriber</code>):</strong> Headless stream auditor deserializing Protocol Buffers packets in-place and deriving instantaneous velocity vectors with $O(1)$ single-pass hash lookups.</li>
+    <li><strong>Simple Pitch Viewer (<code>viewer</code>):</strong> OpenCV 2D visualizer rendering athlete positions, historical breadcrumb trails, and real-time telemetry metrics on a high-contrast pitch canvas.</li>
+  </ol>
+
+  <hr>
+
+  <h2>2. 30-Second Steady-State Baseline Simulation</h2>
+  <p>
+    The simple simulation was executed continuously for 30 full seconds, capturing steady-state agent wandering, velocity clamping, and boundary interactions:
+  </p>
+
+  <div class="img-container">
+    <img src="images/architecture_simple_30s.png" alt="Simple Generator 30-Second Simulation">
+  </div>
+
+  <ul>
+    <li><strong>Pitch Dimensions:</strong> Standard square pitch ($100.0\text{ m} \times 100.0\text{ m}$) at $8.0\text{ px/m}$ resolution ($900\times 900\text{ px}$ canvas).</li>
+    <li><strong>Unconstrained Random Walk:</strong> All 10 athletes roam the entire pitch independently.</li>
+    <li><strong>Velocity Clamping:</strong> Speeds are strictly bounded below biological sprint limits ($v_{\max} = 8.5\text{ m/s} \approx 30.6\text{ km/h}$).</li>
+    <li><strong>Historical Breadcrumb Trails:</strong> 25-step fading motion trails depict continuous trajectory curvature.</li>
+    <li><strong>Compact Wire Payload:</strong> Transmits pure <code>Position</code> coordinates, minimizing network payload footprint.</li>
+  </ul>
+
+  <hr>
+
+  <h2>3. Simple Generator Architecture (<code>simple</code>)</h2>
+
+  <h3>3.1 Modular Component Architecture</h3>
+  <ul>
+    <li><strong>Athlete Entity (<code>SimplePlayer</code> in <code>simple_player.h</code>):</strong> Fully encapsulated, thread-safe C++ class protecting coordinates and velocity invariants with const accessors (<code>Id()</code>, <code>X()</code>, <code>Y()</code>, <code>Speed()</code>). Stack-allocated distributions ensure complete reentrancy without static shared state.</li>
+    <li><strong>ZeroMQ RAII Publisher (<code>ZmqPublisher</code> in <code>lib/zmq/zmq_publisher.h</code>):</strong> Schema-agnostic templated wire serializer (<code>Send&lt;ProtoMessage&gt;()</code>), managing context, <code>linger = 0</code>, <code>sndhwm</code> (1000), and endpoint binding as part of <code>kinexon_zmq</code>.</li>
+    <li><strong>Simulation Engine Runner (<code>SimpleEngine</code> in <code>simple_engine.h</code>):</strong> Orchestrates player pool, drift-free 10.00 Hz timing loop (<code>std::this_thread::sleep_until</code>), single-tick advancement (<code>Step()</code>), and atomic lifecycle management (<code>Stop()</code> / <code>IsRunning()</code>).</li>
+  </ul>
+
+  <h3>3.2 Ultra-Lean Main Entry Point (<code>generator/simple/main.cpp</code>)</h3>
+  <pre><code>#include "simple_engine.h"
+
+int main(int argc, char* argv[]) {
+  const std::string endpoint = (argc &gt; 1) ? argv[1] : "tcp://*:5556";
+  return kinexon::SimpleEngine(endpoint).Run();
+}</code></pre>
+
+  <h3>3.3 Kinematics &amp; Elastic Boundaries</h3>
+  <div class="math-card">
+    $$a_x \sim \mathcal{U}(-3.5, +3.5)\text{ m/s}^2, \quad a_y \sim \mathcal{U}(-3.5, +3.5)\text{ m/s}^2$$
+    $$v_x \leftarrow v_x + a_x \Delta t, \quad v_y \leftarrow v_y + a_y \Delta t$$
+    $$\mathbf{v} \leftarrow \begin{cases} \mathbf{v} \cdot \dfrac{8.5}{\|\mathbf{v}\|_2} & \text{if } \|\mathbf{v}\|_2 > 8.5\text{ m/s} \\ \mathbf{v} & \text{otherwise} \end{cases}$$
+    $$x \leftarrow x + v_x \Delta t, \quad y \leftarrow y + v_y \Delta t$$
+    $$x \le 0 \lor x \ge 100 \implies v_x \leftarrow -v_x$$
+    $$y \le 0 \lor y \ge 100 \implies v_y \leftarrow -v_y$$
+  </div>
+
+  <hr>
+
+  <h2>4. Simple Telemetry Subscriber Architecture (<code>subscriber</code>)</h2>
+
+  <div class="img-container">
+    <img src="images/subscriber_architecture.svg" alt="Simple Subscriber Architecture">
+  </div>
+
+  <h3>4.1 Modular Subscriber Logic &amp; RAII Socket</h3>
+  <ul>
+    <li><strong>Encapsulated Sensor State (<code>SensorState</code> in <code>sensor_state.h</code>):</strong> Encapsulates last coordinate fix and computes instantaneous velocity (<code>state.Update(ts, x, y)</code>).</li>
+    <li><strong>ZeroMQ RAII Subscriber (<code>ZmqSubscriber</code> in <code>lib/zmq/zmq_subscriber.h</code>):</strong> Connects to endpoint, sets <code>linger = 0</code>, subscribes to all topics (<code>""</code>), catches <code>EINTR</code> interruptions gracefully, and deserializes schema-agnostically into any Protobuf type (<code>Recv&lt;ProtoMessage&gt;()</code>) as part of <code>kinexon_zmq</code>.</li>
+    <li><strong>Subscriber Engine Runner (<code>SubscriberEngine</code> in <code>subscriber_engine.h</code>):</strong> Ingests telemetry, provides single-tick processing (<code>Step()</code>), 250ms socket receive timeout, atomic lifecycle management (<code>Stop()</code> / <code>IsRunning()</code>), optional callback handling (<code>TelemetryHandler</code>), and formatted console output.</li>
+  </ul>
+
+  <h3>4.2 Single-Pass State Tracking &amp; Velocity Derivation (<code>history_[id].Update(msg)</code>)</h3>
+  <pre><code>const double speed = history_[msg.sensorid()].Update(msg);</code></pre>
+  <ul>
+    <li><strong>Single Hash Lookup:</strong> Resolves the bucket index exactly once per packet.</li>
+    <li><strong>Encapsulated Kinematics:</strong> Internal delta time $\Delta t$ and hypotenuse calculations encapsulated within <code>SensorState</code>.</li>
+    <li><strong>Timestamp Monotonicity Guard:</strong> <code>if (last_ts > 0 &amp;&amp; ts > last_ts)</code> protects against duplicate or out-of-order packets.</li>
+    <li><strong>Numerical Stability:</strong> <code>std::hypot</code> prevents intermediate overflow/underflow.</li>
+  </ul>
+
+  <h3>4.3 Ultra-Lean Main Entry Point (<code>subscriber/main.cpp</code>)</h3>
+  <pre><code>#include &lt;string&gt;
+#include "subscriber_engine.h"
+
+int main(int argc, char* argv[]) {
+  const std::string endpoint = (argc &gt; 1) ? argv[1] : "tcp://localhost:5556";
+  return kinexon::SubscriberEngine(endpoint).Run();
+}</code></pre>
+
+  <hr>
+
+  <h2>5. Simple Viewer Architecture (<code>simple_viewer</code>)</h2>
+  <p>The dedicated minimalist viewer (<code>viewer/simple/main.cpp</code>) consumes the ZeroMQ stream and renders real-time tracking with zero dynamic reflection overhead, decomposed into modular components:</p>
+
+  <h3>5.1 Modular Component Architecture</h3>
+  <ul>
+    <li><strong>Pitch Display &amp; Coordinate Projection (<code>simple_view_config.h</code>):</strong> Encapsulates pitch geometry, canvas resolution, CLI options parsing, and metric-to-screen coordinate math (<code>ToScreen()</code>, <code>PitchRectPx()</code>).</li>
+    <li><strong>Palette &amp; Tracking State (<code>simple_sensor_track.h</code>):</strong> Provides high-contrast sensor color mapping (<code>Palette::GetSensorColor</code>) and historical tracking state (<code>SimpleSensorTrack</code>) with 25-point breadcrumb trails.</li>
+    <li><strong>Layered Pitch Renderer (<code>simple_pitch_renderer.h</code>):</strong> Provides static methods in <code>SimplePitchRenderer</code>: pitch lawn/markings (<code>DrawPitch</code>), motion trails (<code>DrawTrails</code>), athlete discs/speed tags (<code>DrawPlayers</code>), HUD (<code>DrawHud</code>), and full composite rendering (<code>Render</code>).</li>
+    <li><strong>Viewer Orchestration Engine (<code>simple_viewer_engine.h</code>):</strong> Encapsulates ZeroMQ consumption via <code>kinexon_zmq</code> (<code>ZmqSubscriber</code>), non-blocking packet draining (<code>Step()</code>), rendering (<code>Render()</code>), and atomic lifecycle management (<code>Stop()</code> / <code>IsRunning()</code>). Supports both interactive GUI (<code>RunInteractive()</code>) and headless snapshot capture (<code>RunSnapshot()</code>).</li>
+  </ul>
+
+  <h3>5.2 Ultra-Lean Main Entry Point (<code>viewer/simple/main.cpp</code>)</h3>
+  <pre><code>#include "simple_viewer_engine.h"
+
+int main(int argc, char* argv[]) {
+  auto config = kinexon::simple_viewer::ParseSimpleViewerCommandLine(argc, argv);
+  kinexon::simple_viewer::SimpleViewerEngine viewer(config);
+  return viewer.Run();
+}</code></pre>
+
+  <h3>5.3 Baseline Coordinate Projection</h3>
+  <div class="math-card">
+    $$u = \operatorname{margin} + x \cdot \text{scale\_x}, \qquad v = \operatorname{margin} + (L_y - y) \cdot \text{scale\_y}$$
+    $$\text{scale\_x} = \text{scale\_y} = 8.0\text{ px/m}, \qquad \text{Canvas: } 900\text{ px} \times 900\text{ px}$$
+  </div>
+  <p>Maintains rolling 25-point breadcrumb trails per athlete with fading alpha gradients, black drop shadows, center core dots, and instantaneous velocity tags ($\text{m/s}$). Built with zero dynamic reflection overhead.</p>
+
+  <hr>
+
+  <h2>6. Verification &amp; Automated Tests</h2>
+  <ul>
+    <li><strong>SimpleTests (8 tests):</strong> Velocity clamping, elastic boundary reflections, pitch boundary bounds, noise envelope, stack serialization, default player initialization, publisher transport, and asynchronous engine stop.</li>
+    <li><strong>SubscriberTests (9 tests):</strong> Serialization roundtrip, corrupted payload recovery, initial tick speed baselines, multi-tick accuracy, Protobuf overload speed computation, multi-sensor tracking independence, live stream ingestion, callback dispatch, and asynchronous engine stop.</li>
+    <li><strong>SimpleViewerTests (14 tests):</strong> CLI options parsing, metric coordinate projection math, 16-color distinct palette wrapping, encapsulated sensor track speed derivation, motion trail capping, color/timestamp encapsulation, canvas non-zero pixel rendering, ZeroMQ single and batched packet ingestion via <code>Step()</code>, full visual composition rendering, asynchronous engine lifecycle stop, and headless snapshot generation writing validated image files to disk.</li>
+  </ul>
+
+</body>
+</html>

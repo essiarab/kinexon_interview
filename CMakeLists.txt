@@ -1,0 +1,139 @@
+cmake_minimum_required(VERSION 3.16)
+project(kinexon_sim VERSION 1.0.0 LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+# Export compile commands for language servers
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+# Default to Release if not specified
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+  set(CMAKE_BUILD_TYPE "Release" CACHE STRING "Build type" FORCE)
+endif()
+
+# Compiler warnings
+if(MSVC)
+  add_compile_options(/W4 /permissive-)
+else()
+  add_compile_options(-Wall -Wextra -Wpedantic)
+endif()
+
+enable_testing()
+
+# ============================================================================
+# Dependencies
+# ============================================================================
+find_package(Protobuf REQUIRED)
+find_package(cppzmq REQUIRED)
+find_package(OpenCV REQUIRED)
+find_package(Threads REQUIRED)
+
+include(FetchContent)
+
+# ============================================================================
+# 1. Shared Protocol Buffers Library (kinexon_proto)
+# ============================================================================
+set(PROTO_FILES proto/position.proto)
+protobuf_generate_cpp(PROTO_SRCS PROTO_HDRS ${PROTO_FILES})
+
+add_library(kinexon_proto STATIC ${PROTO_SRCS} ${PROTO_HDRS})
+target_include_directories(kinexon_proto PUBLIC
+    ${CMAKE_CURRENT_BINARY_DIR}
+    ${Protobuf_INCLUDE_DIRS}
+)
+target_link_libraries(kinexon_proto PUBLIC ${Protobuf_LIBRARIES})
+
+# ============================================================================
+# 2. Shared ZeroMQ Transport Library (kinexon_zmq)
+# ============================================================================
+add_library(kinexon_zmq INTERFACE)
+target_include_directories(kinexon_zmq INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/lib)
+target_link_libraries(kinexon_zmq INTERFACE cppzmq)
+
+# ============================================================================
+# 3. Simple Generator Executable (generator/simple/)
+# ============================================================================
+add_executable(simple
+    generator/simple/main.cpp
+    generator/simple/simple_engine.h
+    generator/simple/simple_player.h
+)
+target_include_directories(simple PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/generator/simple)
+target_link_libraries(simple PRIVATE kinexon_proto kinexon_zmq Threads::Threads)
+
+# ============================================================================
+# 4. Subscriber Executable (subscriber/)
+# ============================================================================
+add_executable(subscriber
+    subscriber/main.cpp
+    subscriber/sensor_state.h
+    subscriber/subscriber_engine.h
+)
+target_include_directories(subscriber PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/subscriber)
+target_link_libraries(subscriber PRIVATE kinexon_proto kinexon_zmq)
+
+# ============================================================================
+# 5. Simple Viewer Executable (viewer/simple/)
+# ============================================================================
+add_executable(simple_viewer
+    viewer/simple/main.cpp
+    viewer/simple/simple_view_config.h
+    viewer/simple/simple_sensor_track.h
+    viewer/simple/simple_pitch_renderer.h
+    viewer/simple/simple_viewer_engine.h
+)
+target_include_directories(simple_viewer PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/viewer/simple ${OpenCV_INCLUDE_DIRS})
+target_link_libraries(simple_viewer PRIVATE kinexon_proto kinexon_zmq ${OpenCV_LIBS})
+
+# Convenient viewer alias
+add_executable(viewer
+    viewer/simple/main.cpp
+    viewer/simple/simple_view_config.h
+    viewer/simple/simple_sensor_track.h
+    viewer/simple/simple_pitch_renderer.h
+    viewer/simple/simple_viewer_engine.h
+)
+target_include_directories(viewer PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/viewer/simple ${OpenCV_INCLUDE_DIRS})
+target_link_libraries(viewer PRIVATE kinexon_proto kinexon_zmq ${OpenCV_LIBS})
+
+# ============================================================================
+# 6. Automated Unit Tests (GoogleTest)
+# ============================================================================
+FetchContent_Declare(
+    googletest
+    URL https://github.com/google/googletest/archive/refs/tags/v1.14.0.zip
+)
+set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
+FetchContent_MakeAvailable(googletest)
+
+# Simple Generator Unit Tests
+add_executable(simple_tests generator/simple/tests/simple_test.cpp)
+target_include_directories(simple_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/generator/simple)
+target_link_libraries(simple_tests PRIVATE kinexon_proto kinexon_zmq GTest::gtest_main)
+add_test(NAME SimpleTests COMMAND simple_tests)
+
+# Subscriber Unit Tests
+add_executable(subscriber_tests subscriber/tests/subscriber_test.cpp)
+target_include_directories(subscriber_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/subscriber)
+target_link_libraries(subscriber_tests PRIVATE kinexon_proto kinexon_zmq GTest::gtest_main)
+add_test(NAME SubscriberTests COMMAND subscriber_tests)
+
+# Simple Viewer Unit Tests
+add_executable(simple_viewer_tests viewer/simple/tests/simple_viewer_test.cpp)
+target_include_directories(simple_viewer_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/viewer/simple ${OpenCV_INCLUDE_DIRS})
+target_link_libraries(simple_viewer_tests PRIVATE kinexon_proto kinexon_zmq ${OpenCV_LIBS} GTest::gtest_main)
+add_test(NAME SimpleViewerTests COMMAND simple_viewer_tests)
+
+# ZeroMQ Transport Library Unit Tests
+add_executable(zmq_tests lib/zmq/tests/zmq_test.cpp)
+target_include_directories(zmq_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/lib)
+target_link_libraries(zmq_tests PRIVATE kinexon_proto kinexon_zmq GTest::gtest_main)
+add_test(NAME ZmqTests COMMAND zmq_tests)
+
+# Utility Library Unit Tests
+add_executable(util_tests lib/util/tests/util_test.cpp)
+target_include_directories(util_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/lib)
+target_link_libraries(util_tests PRIVATE kinexon_zmq GTest::gtest_main)
+add_test(NAME UtilTests COMMAND util_tests)

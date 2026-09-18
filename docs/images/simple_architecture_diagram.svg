@@ -1,0 +1,191 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 490" width="100%" height="100%">
+  <defs>
+    <!-- Background Gradient -->
+    <linearGradient id="bgGradSimp" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0d1117" />
+      <stop offset="100%" stop-color="#161b22" />
+    </linearGradient>
+
+    <!-- Component Box Gradients -->
+    <linearGradient id="genGradSimp" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#1e3a5f" />
+      <stop offset="100%" stop-color="#0f233a" />
+    </linearGradient>
+    <linearGradient id="subGradSimp" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#3b2d54" />
+      <stop offset="100%" stop-color="#1f1830" />
+    </linearGradient>
+    <linearGradient id="viewGradSimp" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#4a3b22" />
+      <stop offset="100%" stop-color="#261d10" />
+    </linearGradient>
+    <linearGradient id="busGradSimp" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0284c7" />
+      <stop offset="50%" stop-color="#10b981" />
+      <stop offset="100%" stop-color="#0284c7" />
+    </linearGradient>
+
+    <!-- Filters -->
+    <filter id="shadowSimp" x="-5%" y="-5%" width="110%" height="115%">
+      <feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#000000" flood-opacity="0.5" />
+    </filter>
+
+    <!-- Markers -->
+    <marker id="arrSimpBlue" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#388bfd" />
+    </marker>
+    <marker id="arrSimpGreen" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#10b981" />
+    </marker>
+  </defs>
+
+  <!-- Background Canvas -->
+  <rect width="960" height="490" rx="14" fill="url(#bgGradSimp)" stroke="#30363d" stroke-width="1.5" />
+
+  <!-- Diagram Title -->
+  <text x="480" y="32" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" font-weight="700" fill="#f0f6fc" text-anchor="middle">
+    Simple LPS Tracking Pipeline Architecture
+  </text>
+  <text x="480" y="52" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12" fill="#8b949e" text-anchor="middle">
+    Zero-Heap Publisher • ZeroMQ Telemetry Bus • Inlined State Subscriber • Real-Time Pitch Viewer
+  </text>
+
+  <!-- ======================================================================== -->
+  <!-- 1. SIMPLE GENERATOR BOX (TOP)                                            -->
+  <!-- ======================================================================== -->
+  <g transform="translate(160, 75)" filter="url(#shadowSimp)">
+    <rect width="640" height="120" rx="10" fill="url(#genGradSimp)" stroke="#388bfd" stroke-width="1.6" />
+    <rect x="0" y="0" width="640" height="30" rx="10" fill="#1f6feb" />
+    <text x="320" y="20" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">
+      Simple Generator: simple (ZeroMQ PUB)
+    </text>
+
+    <!-- Sub-steps inside generator -->
+    <g transform="translate(20, 42)">
+      <rect width="180" height="64" rx="6" fill="#0d1f33" stroke="#388bfd" stroke-width="1" />
+      <text x="90" y="18" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10.5" font-weight="700" fill="#79c0ff" text-anchor="middle">
+        Stack Allocation
+      </text>
+      <text x="90" y="34" font-family="monospace" font-size="9" fill="#c9d1d9" text-anchor="middle">
+        std::array&lt;SimplePlayer, 10&gt;
+      </text>
+      <text x="90" y="50" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="9" fill="#8b949e" text-anchor="middle">
+        Zero heap allocations
+      </text>
+    </g>
+
+    <g transform="translate(225, 42)">
+      <rect width="190" height="64" rx="6" fill="#0d1f33" stroke="#388bfd" stroke-width="1" />
+      <text x="95" y="18" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10.5" font-weight="700" fill="#79c0ff" text-anchor="middle">
+        Kinematic Integration
+      </text>
+      <text x="95" y="34" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="9" fill="#c9d1d9" text-anchor="middle">
+        • Euler velocity update
+      </text>
+      <text x="95" y="50" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="9" fill="#c9d1d9" text-anchor="middle">
+        • 8.5 m/s speed clamping
+      </text>
+    </g>
+
+    <g transform="translate(440, 42)">
+      <rect width="180" height="64" rx="6" fill="#0d1f33" stroke="#388bfd" stroke-width="1" />
+      <text x="90" y="18" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10.5" font-weight="700" fill="#79c0ff" text-anchor="middle">
+        Direct ZMQ Message
+      </text>
+      <text x="90" y="34" font-family="monospace" font-size="9" fill="#c9d1d9" text-anchor="middle">
+        zmq::message_t zmsg(...)
+      </text>
+      <text x="90" y="50" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="9" fill="#3fb950" text-anchor="middle">
+        Direct wire serialization
+      </text>
+    </g>
+  </g>
+
+  <!-- Downward Flow to ZeroMQ Bus -->
+  <path d="M 480 195 L 480 230" stroke="#388bfd" stroke-width="2.5" fill="none" marker-end="url(#arrSimpBlue)" />
+  <text x="490" y="218" font-family="monospace" font-size="10" fill="#79c0ff">
+    tcp://localhost:5556
+  </text>
+
+  <!-- ======================================================================== -->
+  <!-- 2. ZEROMQ TELEMETRY BUS (MIDDLE)                                         -->
+  <!-- ======================================================================== -->
+  <g transform="translate(160, 235)" filter="url(#shadowSimp)">
+    <rect width="640" height="38" rx="8" fill="url(#busGradSimp)" stroke="#388bfd" stroke-width="1.2" />
+    <text x="320" y="24" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle" letter-spacing="0.5">
+      ZeroMQ Telemetry Message Stream (Position Protobuf)
+    </text>
+  </g>
+
+  <!-- Downward Split Arrows -->
+  <path d="M 330 273 L 330 305" stroke="#bc8cff" stroke-width="2.5" fill="none" />
+  <polygon points="326 305, 334 305, 330 312" fill="#bc8cff" />
+
+  <path d="M 630 273 L 630 305" stroke="#f0883e" stroke-width="2.5" fill="none" />
+  <polygon points="626 305, 634 305, 630 312" fill="#f0883e" />
+
+  <!-- ======================================================================== -->
+  <!-- 3. SUBSCRIBER (BOTTOM LEFT)                                              -->
+  <!-- ======================================================================== -->
+  <g transform="translate(60, 315)" filter="url(#shadowSimp)">
+    <rect width="400" height="150" rx="10" fill="url(#subGradSimp)" stroke="#8957e5" stroke-width="1.5" />
+    <rect x="0" y="0" width="400" height="28" rx="10" fill="#6e40c9" />
+    <text x="200" y="19" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle">
+      Subscriber: subscriber (Console Monitor)
+    </text>
+
+    <g transform="translate(18, 38)">
+      <text x="0" y="16" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10.5" fill="#e1d3fc">
+        • <tspan font-weight="700" fill="#ffffff">ZeroMQ SUB Socket:</tspan> Wildcard topic subscription
+      </text>
+      <text x="0" y="34" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10.5" fill="#e1d3fc">
+        • <tspan font-weight="700" fill="#ffffff">In-Place Parsing:</tspan> <tspan font-family="monospace" fill="#d8b4fe">msg.ParseFromArray(raw.data, size)</tspan>
+      </text>
+      <text x="0" y="52" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10.5" fill="#e1d3fc">
+        • <tspan font-weight="700" fill="#ffffff">Single-Pass State Tracking:</tspan> <tspan font-family="monospace" fill="#d8b4fe">auto&amp; [ts, x, y] = history[id]</tspan>
+      </text>
+      <text x="0" y="70" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10.5" fill="#7ee787">
+        • <tspan font-weight="700" fill="#a7f3d0">Speed Derivation:</tspan> Euclidean hypotenuse <tspan font-family="monospace" fill="#6ee7b7">std::hypot(dx, dy) / dt</tspan>
+      </text>
+      <text x="0" y="88" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10.5" fill="#e1d3fc">
+        • <tspan font-weight="700" fill="#ffffff">Zero Redundant Lookups:</tspan> Robust against clock jitter &amp; duplicate packets
+      </text>
+      <text x="0" y="104" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10.5" fill="#c4b5fd">
+        • <tspan font-weight="700" fill="#ffffff">Formatted Console Output:</tspan> Fast tabular stream via <tspan font-family="monospace" fill="#e9d5ff">std::printf</tspan>
+      </text>
+    </g>
+  </g>
+
+  <!-- ======================================================================== -->
+  <!-- 4. PITCH VIEWER (BOTTOM RIGHT)                                           -->
+  <!-- ======================================================================== -->
+  <g transform="translate(500, 315)" filter="url(#shadowSimp)">
+    <rect width="400" height="150" rx="10" fill="url(#viewGradSimp)" stroke="#d29922" stroke-width="1.5" />
+    <rect x="0" y="0" width="400" height="28" rx="10" fill="#b05a02" />
+    <text x="200" y="19" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle">
+      Simple Pitch Viewer: simple_viewer (OpenCV 2D Display)
+    </text>
+
+    <g transform="translate(18, 38)">
+      <text x="0" y="16" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10.5" fill="#fbe8be">
+        • <tspan font-weight="700" fill="#ffffff">Configurable Canvas:</tspan> Default 100x100m or custom (--length, --width, --fifa)
+      </text>
+      <text x="0" y="34" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10.5" fill="#fbe8be">
+        • <tspan font-weight="700" fill="#ffffff">Sensor Tracking:</tspan> Ingests Position messages into rolling deque
+      </text>
+      <text x="0" y="52" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10.5" fill="#fbe8be">
+        • <tspan font-weight="700" fill="#ffffff">Motion Trails:</tspan> 25-point historical fading trajectory lines
+      </text>
+      <text x="0" y="70" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10.5" fill="#7ee787">
+        • <tspan font-weight="700" fill="#a7f3d0">Telemetry HUD:</tspan> Real-time coordinate and velocity overlays
+      </text>
+      <text x="0" y="88" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10.5" fill="#fbe8be">
+        • <tspan font-weight="700" fill="#ffffff">Minimalist Markings:</tspan> Center circle (9.15m), center spot, and touchlines
+      </text>
+      <text x="0" y="104" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10.5" fill="#38bdf8">
+        • <tspan font-weight="700" fill="#7dd3fc">Operational Modes:</tspan> Interactive GUI (60 FPS) &amp; headless snapshot mode
+      </text>
+    </g>
+  </g>
+
+</svg>
