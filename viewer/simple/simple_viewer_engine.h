@@ -7,6 +7,7 @@
 
 #include <atomic>
 #include <chrono>
+#include <filesystem>
 #include <iostream>
 #include <opencv2/highgui.hpp>
 #include <opencv2/imgproc.hpp>
@@ -24,6 +25,35 @@
 
 namespace kinexon {
 namespace simple_viewer {
+
+/// \brief Validates if a snapshot file path is safe against path traversal attacks.
+/// \param path_str File path to validate.
+/// \return True if the path resolves within allowed directories (current working directory or temp directory).
+inline bool IsSnapshotPathSafe(const std::string& path_str) {
+  if (path_str.empty()) {
+    return false;
+  }
+  try {
+    std::filesystem::path user_path(path_str);
+    std::filesystem::path abs_path = std::filesystem::absolute(user_path);
+    std::filesystem::path canonical_path = std::filesystem::weakly_canonical(abs_path);
+
+    std::filesystem::path cwd = std::filesystem::weakly_canonical(std::filesystem::current_path());
+    std::filesystem::path tmp = std::filesystem::weakly_canonical(std::filesystem::temp_directory_path());
+
+    auto is_subpath = [](const std::filesystem::path& child, const std::filesystem::path& base) {
+      auto [a, b] = std::mismatch(base.begin(), base.end(), child.begin(), child.end());
+      return a == base.end();
+    };
+
+    if (is_subpath(canonical_path, cwd) || is_subpath(canonical_path, tmp)) {
+      return true;
+    }
+  } catch (const std::exception&) {
+    return false;
+  }
+  return false;
+}
 
 /// \brief Encapsulates ZeroMQ stream consumption, track state, and frame rendering.
 class SimpleViewerEngine {
@@ -104,6 +134,12 @@ class SimpleViewerEngine {
 
   /// \brief Runs headless off-screen rendering until target frames/duration, saving image.
   int RunSnapshot() {
+    if (!IsSnapshotPathSafe(config_.snapshot_path)) {
+      std::cerr << "[SimpleViewer] Error: Snapshot path '" << config_.snapshot_path
+                << "' is outside allowed directories or contains path traversal." << std::endl;
+      return 1;
+    }
+
     if (config_.snapshot_duration_s > 0.0f) {
       std::cout << "[SimpleViewer] Capturing snapshot after " << config_.snapshot_duration_s
                 << "s to " << config_.snapshot_path << "..." << std::endl;

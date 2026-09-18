@@ -657,6 +657,37 @@ TEST(SimpleViewerEngineTest, ProcessKeyHandlesExitKeys) {
   EXPECT_TRUE(viewer.ProcessKey('Q'));
 }
 
+// ============================================================================
+// 7. Path Traversal & Snapshot Path Security Tests
+// ============================================================================
+
+TEST(SimpleViewerSecurityTest, IsSnapshotPathSafeValidatesAllowedPaths) {
+  // Valid allowed paths
+  EXPECT_TRUE(IsSnapshotPathSafe("snapshot.png"));
+  EXPECT_TRUE(IsSnapshotPathSafe("./snapshot.png"));
+  EXPECT_TRUE(IsSnapshotPathSafe("output/snapshot.png"));
+  EXPECT_TRUE(IsSnapshotPathSafe("/tmp/snapshot.png"));
+  EXPECT_TRUE(IsSnapshotPathSafe("/tmp/subfolder/snapshot.png"));
+
+  // Empty path should be rejected
+  EXPECT_FALSE(IsSnapshotPathSafe(""));
+
+  // Path traversal attempts outside allowed directories must be rejected
+  EXPECT_FALSE(IsSnapshotPathSafe("../../etc/passwd"));
+  EXPECT_FALSE(IsSnapshotPathSafe("/tmp/../etc/passwd"));
+  EXPECT_FALSE(IsSnapshotPathSafe("/etc/shadow"));
+  EXPECT_FALSE(IsSnapshotPathSafe("/var/log/test.png"));
+}
+
+TEST(SimpleViewerSecurityTest, RunSnapshotRejectsPathTraversal) {
+  SimpleViewConfig config;
+  config.snapshot_path = "../../etc/passwd";
+  SimpleViewerEngine viewer(config);
+
+  int ret = viewer.RunSnapshot();
+  EXPECT_EQ(ret, 1);
+}
+
 }  // namespace
 }  // namespace simple_viewer
 }  // namespace kinexon
