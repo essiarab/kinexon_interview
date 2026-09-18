@@ -432,10 +432,10 @@ The current release focuses on a hardened, deterministic, zero-allocation baseli
 - **Out-of-Scope Rationale**: Tactical formation rules and role-based state machines introduce sports-tactical complexity beyond core LPS telemetry generation.
 
 ### 4. Biomechanical Running Gait (Vertical COM Stride Oscillation)
-- **Baseline**: Athletes have a fixed nominal vertical elevation ($z = 1.50\text{ m}$) perturbed only by stochastic measurement jitter during wire serialization ($\pm 30\text{ cm}$).
+- **Baseline**: Athletes have a fixed nominal vertical elevation ($z = 1.50$ m) perturbed only by stochastic measurement jitter during wire serialization ($\pm 30$ cm).
 - **Roadmap Enhancement**: Coupled harmonic spring-mass biomechanics where center-of-mass (COM) elevation oscillates with step frequency:
   $$Z(t) = Z_{\text{nominal}} + A_{\text{bounce}} \cdot \sin\left(2\pi \cdot f_{\text{stride}}(v) \cdot t + \phi_i\right)$$
-  where $A_{\text{bounce}} \approx 0.05\text{ m}$ ($5\text{ cm}$) and stride frequency $f_{\text{stride}}$ scales dynamically from $1.5\text{ Hz}$ (walking) to $3.5\text{ Hz}$ (sprinting).
+  where $A_{\text{bounce}} \approx 0.05$ m ($5$ cm) and stride frequency $f_{\text{stride}}$ scales dynamically from $1.5$ Hz (walking) to $3.5$ Hz (sprinting).
 - **Out-of-Scope Rationale**: 2D tracking pipelines primarily consume planar $(x, y)$ coordinates. Dynamic vertical biomechanics increase per-tick arithmetic without altering 2D tracking evaluation.
 
 ### 5. Multi-Threaded Execution Architecture (MPSC Worker Pools)
