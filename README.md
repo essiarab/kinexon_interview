@@ -392,3 +392,20 @@ Or run test binaries directly:
         ├── architecture_simple_30s.png
         └── simple_architecture_diagram.svg
 ```
+
+---
+
+## Future Roadmap & Out-of-Scope Features
+
+The current release focuses on a hardened, deterministic, zero-allocation baseline LPS platform. The following features represent advanced capabilities identified for future architectural evolution that are currently **out of scope**:
+
+| Feature Area | Baseline Implementation | Out-of-Scope Future Enhancement |
+| :--- | :--- | :--- |
+| **Inter-Agent Collision Avoidance** | Independent particles; agents pass through each other | **Helbing Social Force Model**: Microscopic repulsive potential field ($R_{\text{comfort}} = 3.0\text{ m}$) ensuring tactical spacing and collision avoidance. |
+| **Pitch Boundary Interaction** | Specular hard elastic bounce at perimeter lines ($x, y \in \{0, 100\}$) | **Hookean Soft Margin Steering**: Progressive restorative potential well ($8\text{ m}$ buffer) guiding athletes into smooth curvilinear turns away from sidelines. |
+| **Role-Specific Spatial Manifolds** | 10 identical outfield roamers across full pitch | **Sticky Goalkeepers**: Hard confinement of goalkeepers (Home #1, Away #6) to regulation 18-yard penalty areas ($16.5\text{ m} \times 40.32\text{ m}$). |
+| **Vertical Kinematic Dynamics** | Fixed $z = 1.50\text{ m}$ elevation (+ measurement jitter) | **Biomechanical Running Gait**: Harmonic spring-mass oscillation ($Z(t) = Z_{\text{base}} + A\sin(\omega t)$) modeling $5\text{ cm}$ COM stride bounce. |
+| **Execution Concurrency** | Single-threaded sequential tick and publish loop | **Multi-Threaded MPSC Architecture**: Persistent C++20 `ThreadPool` + lock-free `SpatialRegistry` (`alignas(64)`) + MPSC `BoundedQueue` ring buffer. |
+| **Velocity Telemetry Smoothing** | Raw discrete finite-difference speed ($v = \Delta d / \Delta t$) | **Digital Low-Pass Filter**: Exponential Moving Average (EMA, $\alpha = 0.35$) in visualizers/subscribers to suppress RF noise spikes. |
+| **Pitch Geometry & Markings** | Standard square $100\text{ m} \times 100\text{ m}$ pitch | **FIFA Regulation Markings**: Official IFAB $105\text{ m} \times 68\text{ m}$ dimensions with goal areas, penalty 'D' arcs, and corner quadrants. |
+
