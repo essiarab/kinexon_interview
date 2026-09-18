@@ -22,11 +22,15 @@ endif()
 
 enable_testing()
 
+option(BUILD_VIEWER "Build OpenCV-based viewer targets" ON)
+
 # ============================================================================
 # Dependencies
 # ============================================================================
 find_package(Protobuf REQUIRED)
-find_package(OpenCV REQUIRED)
+if(BUILD_VIEWER)
+  find_package(OpenCV REQUIRED)
+endif()
 find_package(Threads REQUIRED)
 
 include(FetchContent)
@@ -87,26 +91,28 @@ target_link_libraries(subscriber PRIVATE kinexon_proto kinexon_zmq)
 # ============================================================================
 # 5. Simple Viewer Executable (viewer/simple/)
 # ============================================================================
-add_executable(simple_viewer
-    viewer/simple/main.cpp
-    viewer/simple/simple_view_config.h
-    viewer/simple/simple_sensor_track.h
-    viewer/simple/simple_pitch_renderer.h
-    viewer/simple/simple_viewer_engine.h
-)
-target_include_directories(simple_viewer PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/viewer/simple ${OpenCV_INCLUDE_DIRS})
-target_link_libraries(simple_viewer PRIVATE kinexon_proto kinexon_zmq ${OpenCV_LIBS})
+if(BUILD_VIEWER)
+  add_executable(simple_viewer
+      viewer/simple/main.cpp
+      viewer/simple/simple_view_config.h
+      viewer/simple/simple_sensor_track.h
+      viewer/simple/simple_pitch_renderer.h
+      viewer/simple/simple_viewer_engine.h
+  )
+  target_include_directories(simple_viewer PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/viewer/simple ${OpenCV_INCLUDE_DIRS})
+  target_link_libraries(simple_viewer PRIVATE kinexon_proto kinexon_zmq ${OpenCV_LIBS})
 
-# Convenient viewer alias
-add_executable(viewer
-    viewer/simple/main.cpp
-    viewer/simple/simple_view_config.h
-    viewer/simple/simple_sensor_track.h
-    viewer/simple/simple_pitch_renderer.h
-    viewer/simple/simple_viewer_engine.h
-)
-target_include_directories(viewer PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/viewer/simple ${OpenCV_INCLUDE_DIRS})
-target_link_libraries(viewer PRIVATE kinexon_proto kinexon_zmq ${OpenCV_LIBS})
+  # Convenient viewer alias
+  add_executable(viewer
+      viewer/simple/main.cpp
+      viewer/simple/simple_view_config.h
+      viewer/simple/simple_sensor_track.h
+      viewer/simple/simple_pitch_renderer.h
+      viewer/simple/simple_viewer_engine.h
+  )
+  target_include_directories(viewer PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/viewer/simple ${OpenCV_INCLUDE_DIRS})
+  target_link_libraries(viewer PRIVATE kinexon_proto kinexon_zmq ${OpenCV_LIBS})
+endif()
 
 # ============================================================================
 # 6. Automated Unit Tests (GoogleTest)
@@ -131,10 +137,12 @@ target_link_libraries(subscriber_tests PRIVATE kinexon_proto kinexon_zmq GTest::
 add_test(NAME SubscriberTests COMMAND subscriber_tests)
 
 # Simple Viewer Unit Tests
-add_executable(simple_viewer_tests viewer/simple/tests/simple_viewer_test.cpp)
-target_include_directories(simple_viewer_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/viewer/simple ${OpenCV_INCLUDE_DIRS})
-target_link_libraries(simple_viewer_tests PRIVATE kinexon_proto kinexon_zmq ${OpenCV_LIBS} GTest::gtest_main)
-add_test(NAME SimpleViewerTests COMMAND simple_viewer_tests)
+if(BUILD_VIEWER)
+  add_executable(simple_viewer_tests viewer/simple/tests/simple_viewer_test.cpp)
+  target_include_directories(simple_viewer_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/viewer/simple ${OpenCV_INCLUDE_DIRS})
+  target_link_libraries(simple_viewer_tests PRIVATE kinexon_proto kinexon_zmq ${OpenCV_LIBS} GTest::gtest_main)
+  add_test(NAME SimpleViewerTests COMMAND simple_viewer_tests)
+endif()
 
 # ZeroMQ Transport Library Unit Tests
 add_executable(zmq_tests lib/zmq/tests/zmq_test.cpp)

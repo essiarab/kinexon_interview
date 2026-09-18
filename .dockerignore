@@ -1,0 +1,10 @@
+.git
+.github
+build
+bin
+docs
+viewer
+*.log
+*.png
+*.svg
+compile_commands.json
