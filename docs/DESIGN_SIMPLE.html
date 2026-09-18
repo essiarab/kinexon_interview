@@ -393,7 +393,7 @@ int main(int argc, char* argv[]) {
     <li><strong>SubscriberTests (9 tests):</strong> Serialization roundtrip, corrupted payload recovery, initial tick speed baselines, multi-tick accuracy, Protobuf overload speed computation, multi-sensor tracking independence, live stream ingestion, callback dispatch, and asynchronous engine stop.</li>
     <li><strong>SimpleViewerTests (25 tests):</strong> CLI options parsing, metric coordinate projection math, 16-color distinct palette wrapping, encapsulated sensor track speed derivation, motion trail capping, color/timestamp encapsulation, non-positive $\Delta t$ invariance, 3D elevation encapsulation, direct pitch renderer methods, ZeroMQ single and batched packet ingestion via <code>Step()</code>, full visual composition rendering, asynchronous engine lifecycle stop, and headless snapshot generation writing validated image files to disk.</li>
     <li><strong>ZmqTests (8 tests):</strong> Publisher socket options (<code>sndhwm == 1000</code>, <code>linger == 0</code>), Protobuf message transmission, subscriber options, non-blocking empty queue polling, corrupted payload rejection, end-to-end publish/subscribe roundtrip, streaming packet ordering, and zero-linger immediate rebinding.</li>
-    <li><strong>UtilTests (4 tests):</strong> <code>ScopedEngineRun</code> RAII lifecycle guard, signal handler restoration, and exception safety state recovery.</li>
+    <li><strong>UtilTests (4 tests):</strong> <a href="../lib/util/README.md"><code>ScopedEngineRun</code></a> RAII lifecycle guard, signal handler restoration, and exception safety state recovery.</li>
   </ul>
 
 </body>

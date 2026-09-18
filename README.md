@@ -12,6 +12,7 @@ The platform provides an end-to-end LPS pipeline:
 For detailed architectural specifications, mathematical models, and data contracts, see:
 - 📄 **[`docs/DESIGN_SIMPLE.md`](docs/DESIGN_SIMPLE.md)** ([HTML Preview](docs/DESIGN_SIMPLE.html)): Baseline Generator, Telemetry Subscriber, and Simple Viewer design specifications.
 - 📄 **[`lib/zmq/README.md`](lib/zmq/README.md)**: ZeroMQ transport library (`kinexon_zmq`), brokerless architecture, and RAII socket abstractions.
+- 📄 **[`lib/util/README.md`](lib/util/README.md)**: RAII engine lifecycle coordinator and POSIX signal (`SIGINT`/`SIGTERM`) management.
 
 ---
 
@@ -366,6 +367,7 @@ Or run test binaries directly:
 │   │       ├── CMakeLists.txt
 │   │       └── zmq_test.cpp
 │   └── util/                   # Scoped engine runner utility
+│       ├── README.md           # Lifecycle & signal handling specification
 │       ├── CMakeLists.txt
 │       ├── scoped_engine_run.h
 │       └── tests/
