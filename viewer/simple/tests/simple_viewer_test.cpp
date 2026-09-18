@@ -153,7 +153,6 @@ TEST(SimpleSensorTrackTest, UpdateAndSpeedCalculation) {
   EXPECT_EQ(track.SensorId(), 2ULL);
   EXPECT_FLOAT_EQ(track.X(), 10.0f);
   EXPECT_FLOAT_EQ(track.Y(), 20.0f);
-  EXPECT_FLOAT_EQ(track.Z(), 1.0f);
   EXPECT_EQ(track.TimestampMs(), 1000ULL);
   EXPECT_FLOAT_EQ(track.Speed(), 0.0);
   ASSERT_EQ(track.Trail().size(), 1ULL);
@@ -260,22 +259,6 @@ TEST(SimpleSensorTrackTest, ZeroOrNegativeDeltaTimeLeavesSpeedUnchanged) {
   track.Update(msg3);
 
   EXPECT_DOUBLE_EQ(track.Speed(), 0.0);
-}
-
-TEST(SimpleSensorTrackTest, Encapsulates3DElevationCoordinate) {
-  SimpleSensorTrack track;
-
-  Position msg;
-  msg.set_sensorid(4);
-  msg.set_timestamp_ms(1000);
-  msg.mutable_position_m()->set_x_m(12.5f);
-  msg.mutable_position_m()->set_y_m(25.0f);
-  msg.mutable_position_m()->set_z_m(2.15f);
-  track.Update(msg);
-
-  EXPECT_FLOAT_EQ(track.X(), 12.5f);
-  EXPECT_FLOAT_EQ(track.Y(), 25.0f);
-  EXPECT_FLOAT_EQ(track.Z(), 2.15f);
 }
 
 // ============================================================================

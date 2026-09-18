@@ -276,7 +276,7 @@ class SimpleSensorTrack {
   void ClearTrail();
 
   uint64_t SensorId() const;
-  float X() const; float Y() const; float Z() const;
+  float X() const; float Y() const;
   uint64_t TimestampMs() const;
   double Speed() const;
   const cv::Scalar& Color() const;

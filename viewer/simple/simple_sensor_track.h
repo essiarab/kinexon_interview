@@ -75,7 +75,6 @@ class SimpleSensorTrack {
     sensor_id_ = msg.sensorid();
     x_ = msg.position_m().x_m();
     y_ = msg.position_m().y_m();
-    z_ = msg.position_m().z_m();
     timestamp_ms_ = msg.has_timestamp_ms() ? msg.timestamp_ms() : 0;
     color_ = Palette::GetSensorColor(sensor_id_);
 
@@ -97,7 +96,6 @@ class SimpleSensorTrack {
   uint64_t SensorId() const { return sensor_id_; }
   float X() const { return x_; }
   float Y() const { return y_; }
-  float Z() const { return z_; }
   uint64_t TimestampMs() const { return timestamp_ms_; }
   double Speed() const { return speed_mps_; }
   const cv::Scalar& Color() const { return color_; }
@@ -107,7 +105,6 @@ class SimpleSensorTrack {
   uint64_t sensor_id_{0};
   float x_{0.0f};
   float y_{0.0f};
-  float z_{0.0f};
   uint64_t timestamp_ms_{0};
   double speed_mps_{0.0};
   cv::Scalar color_{Palette::kTextPrimary};
