@@ -110,8 +110,8 @@ This introduces two catastrophic physical anomalies:
    This exceeds Olympic 100m sprint world records! Independent component clamping produces an artificial **square speed envelope** where diagonal sprinters move $\sqrt{2} \approx 1.414\times$ faster than horizontal/vertical runners.
 2. **Heading Vector Distortion (Artificial Steering / Swerving Glitch)**:
    If an athlete accelerates to $v_x = 10.0\text{ m/s}$ and $v_y = 2.0\text{ m/s}$, naive clamping clips $v_x$ to $8.5\text{ m/s}$ while leaving $v_y = 2.0\text{ m/s}$ untouched:
-   * **Original Heading Angle**: $\theta = \operatorname{atan2}(2.0, 10.0) = \mathbf{11.3^\circ}$
-   * **Distorted Clamped Heading**: $\theta' = \operatorname{atan2}(2.0, 8.5) = \mathbf{13.2^\circ}$
+   * **Original Heading Angle**: $\theta = \text{atan2}(2.0, 10.0) = \mathbf{11.3^\circ}$
+   * **Distorted Clamped Heading**: $\theta' = \text{atan2}(2.0, 8.5) = \mathbf{13.2^\circ}$
    The athlete unnaturally swerves off course simply because they hit the speed threshold.
 
 #### Why True Scalar Clamping is Physically Sound:
@@ -123,7 +123,7 @@ By computing the Euclidean norm $\|\vec{v}\|_2 = \sqrt{v_x^2 + v_y^2}$ and scali
    Speed is bounded strictly within a circle of radius $v_{\max} = 8.5\text{ m/s}$ in all $360^\circ$ directions.
 3. **Concrete Math Example**:
    If an acceleration impulse produces $(v_x, v_y) = (8.0, 6.0)\text{ m/s}$:
-   $$\text{speed} = \operatorname{hypot}(8.0, 6.0) = \sqrt{8.0^2 + 6.0^2} = \sqrt{64.0 + 36.0} = 10.0\text{ m/s}$$
+   $$\text{speed} = \text{hypot}(8.0, 6.0) = \sqrt{8.0^2 + 6.0^2} = \sqrt{64.0 + 36.0} = 10.0\text{ m/s}$$
    Scale factor: $\alpha = \frac{8.5}{10.0} = 0.85$.
    Scaled components:
    $$v_x' = 8.0 \times 0.85 = \mathbf{6.8\text{ m/s}}, \quad v_y' = 6.0 \times 0.85 = \mathbf{5.1\text{ m/s}}$$
