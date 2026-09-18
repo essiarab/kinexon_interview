@@ -353,11 +353,47 @@ int main(int argc, char* argv[]) {
 
   <hr>
 
-  <h2>6. Verification &amp; Automated Tests</h2>
+  <h2>6. ZeroMQ Transport Protocol &amp; Messaging Architecture (<code>lib/zmq</code>)</h2>
+  <p>Telemetry distribution between the generator, subscriber, and pitch viewer is handled by the dedicated, header-only C++20 transport library located in <code>lib/zmq/</code> (see <a href="../lib/zmq/README.md">Technical Specification</a>).</p>
+
+  <h3>6.1 Brokerless Architecture vs. Centralized Message Brokers</h3>
+  <p>Traditional message brokers (RabbitMQ, Apache Kafka) route data through an external server daemon, incurring double network hops, disk persistence bottlenecks, and operational complexity. ZeroMQ is <strong>brokerless</strong>:</p>
+  <ul>
+    <li><strong>Peer-to-Peer Direct Sockets:</strong> Sockets communicate directly over <code>tcp://</code> or Unix domain sockets (<code>ipc://</code>), achieving sub-millisecond latencies.</li>
+    <li><strong>Message-Oriented Framing:</strong> Unlike raw TCP streams that transmit un-delimited byte sequences, ZeroMQ delivers <strong>atomic discrete messages</strong> (<code>zmq::message_t</code>), mapping 1:1 with Protocol Buffers wire frames.</li>
+    <li><strong>Asynchronous Background I/O:</strong> Dedicated background threads in <code>zmq::context_t</code> manage socket multiplexing without blocking application worker threads.</li>
+  </ul>
+
+  <h3>6.2 ZeroMQ RAII Components in <code>kinexon_zmq</code></h3>
+  <ul>
+    <li><strong>ZmqPublisher (<code>lib/zmq/zmq_publisher.h</code>):</strong>
+      <ul>
+        <li>Owns <code>zmq::context_t ctx_(1)</code> and <code>zmq::socket_t pub_</code> (type <code>pub</code>).</li>
+        <li><code>sndhwm = 1000</code>: Drops oldest packets upon queue saturation, ensuring real-time liveliness over stale history buffering.</li>
+        <li><code>linger = 0</code>: Discards unsent frames immediately on shutdown, preventing <code>EADDRINUSE</code> port collisions on quick restart.</li>
+        <li>Direct Protobuf serialization (<code>Send&lt;ProtoMessage&gt;()</code>) allocating exact bytes via <code>ByteSizeLong()</code> into <code>zmq::message_t</code>.</li>
+      </ul>
+    </li>
+    <li><strong>ZmqSubscriber (<code>lib/zmq/zmq_subscriber.h</code>):</strong>
+      <ul>
+        <li>Owns <code>zmq::context_t ctx_(1)</code> and <code>zmq::socket_t sub_</code> (type <code>sub</code>).</li>
+        <li>Sets <code>subscribe = ""</code> for promiscuous telemetry ingestion.</li>
+        <li>Handles POSIX <code>EINTR</code> signals safely, enabling clean <code>Ctrl+C</code> termination.</li>
+        <li>Supports non-blocking queue polling via <code>zmq::recv_flags::dontwait</code>.</li>
+        <li>Validates message integrity via <code>ParseFromArray()</code>, rejecting corrupted packets.</li>
+      </ul>
+    </li>
+  </ul>
+
+  <hr>
+
+  <h2>7. Verification &amp; Automated Tests</h2>
   <ul>
     <li><strong>SimpleTests (8 tests):</strong> Velocity clamping, elastic boundary reflections, pitch boundary bounds, noise envelope, stack serialization, default player initialization, publisher transport, and asynchronous engine stop.</li>
     <li><strong>SubscriberTests (9 tests):</strong> Serialization roundtrip, corrupted payload recovery, initial tick speed baselines, multi-tick accuracy, Protobuf overload speed computation, multi-sensor tracking independence, live stream ingestion, callback dispatch, and asynchronous engine stop.</li>
-    <li><strong>SimpleViewerTests (14 tests):</strong> CLI options parsing, metric coordinate projection math, 16-color distinct palette wrapping, encapsulated sensor track speed derivation, motion trail capping, color/timestamp encapsulation, canvas non-zero pixel rendering, ZeroMQ single and batched packet ingestion via <code>Step()</code>, full visual composition rendering, asynchronous engine lifecycle stop, and headless snapshot generation writing validated image files to disk.</li>
+    <li><strong>SimpleViewerTests (25 tests):</strong> CLI options parsing, metric coordinate projection math, 16-color distinct palette wrapping, encapsulated sensor track speed derivation, motion trail capping, color/timestamp encapsulation, non-positive $\Delta t$ invariance, 3D elevation encapsulation, direct pitch renderer methods, ZeroMQ single and batched packet ingestion via <code>Step()</code>, full visual composition rendering, asynchronous engine lifecycle stop, and headless snapshot generation writing validated image files to disk.</li>
+    <li><strong>ZmqTests (8 tests):</strong> Publisher socket options (<code>sndhwm == 1000</code>, <code>linger == 0</code>), Protobuf message transmission, subscriber options, non-blocking empty queue polling, corrupted payload rejection, end-to-end publish/subscribe roundtrip, streaming packet ordering, and zero-linger immediate rebinding.</li>
+    <li><strong>UtilTests (4 tests):</strong> <code>ScopedEngineRun</code> RAII lifecycle guard, signal handler restoration, and exception safety state recovery.</li>
   </ul>
 
 </body>

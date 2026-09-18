@@ -287,7 +287,53 @@ Fading alpha lines connect consecutive history coordinates to visualize agent ve
 
 ---
 
-## 6. Verification & Automated Tests
+## 6. ZeroMQ Transport Protocol & Messaging Architecture (`lib/zmq`)
+
+High-frequency telemetry distribution across the LPS pipeline is decoupled through a dedicated, header-only C++20 transport library located in [`lib/zmq/`](../lib/zmq/) ([Technical Specification](../lib/zmq/README.md)).
+
+### 6.1 Brokerless Messaging vs. Traditional Message Brokers
+Traditional enterprise messaging topologies (RabbitMQ, Kafka) route traffic through an intermediary broker daemon. In microsecond-critical sports analytics pipelines, this introduces severe drawbacks:
+1. **Network Hop Overhead**: Each message incurs a double hop ($\text{Publisher} \to \text{Broker} \to \text{Subscriber}$), doubling network transit latency.
+2. **Broker Serialization & Disk Bottlenecks**: Broker queues require acknowledgment handling, persistent transaction logging, and memory coordination.
+3. **Operational Complexity**: Requires managing external service daemons, container orchestrators, and network routing configurations.
+
+**ZeroMQ eliminates the broker entirely**:
+- Sockets connect directly peer-to-peer over `tcp://` or Unix domain sockets (`ipc://`).
+- Sockets handle background I/O asynchronously via a lightweight internal thread pool (`zmq::context_t`).
+- Senders push directly into lock-free in-memory queues, achieving millions of messages per second with microsecond delivery latency.
+
+### 6.2 Message-Oriented Framing
+Standard BSD/TCP sockets operate on continuous raw byte streams where packet boundaries are undefined. Applications running over raw TCP must implement custom packet framing, delimiter scanning, or length-prefixed protocol headers.
+
+ZeroMQ enforces **atomic discrete message boundaries** (`zmq::message_t`). Senders transmit a discrete frame of bytes, and receivers receive the exact, self-contained frame. This maps 1:1 with Protocol Buffers serialization.
+
+### 6.3 ZeroMQ RAII Components in `kinexon_zmq`
+
+#### 1. `kinexon::ZmqPublisher` ([`lib/zmq/zmq_publisher.h`](../lib/zmq/zmq_publisher.h))
+- **Dedicated I/O Context**: Owns `zmq::context_t ctx_(1)` managing one dedicated background I/O thread.
+- **High-Water Mark (`sndhwm = 1000`)**: Caps egress queue memory. When a slow consumer lags, ZeroMQ drops the oldest telemetry messages. This is a critical design choice for real-time LPS: **current liveliness takes strict precedence over historical buffering**.
+- **Zero Linger (`linger = 0`)**: On process termination, unsent packets in the queue are immediately discarded. This releases bound ports immediately, completely preventing `EADDRINUSE` port collision when restarting processes quickly.
+- **Direct Wire Serialization**:
+  ```cpp
+  template <typename ProtoMessage>
+  void Send(const ProtoMessage& msg) {
+    zmq::message_t zmsg(msg.ByteSizeLong());
+    msg.SerializeToArray(zmsg.data(), static_cast<int>(zmsg.size()));
+    pub_.send(zmsg, zmq::send_flags::none);
+  }
+  ```
+  Pre-computes exact serialized wire size via `msg.ByteSizeLong()` and serializes bytes directly into the ZeroMQ frame buffer with zero intermediate heap copies.
+
+#### 2. `kinexon::ZmqSubscriber` ([`lib/zmq/zmq_subscriber.h`](../lib/zmq/zmq_subscriber.h))
+- **Promiscuous Subscription**: Automatically sets `sockopt::subscribe = ""` upon connection to ingest all telemetry messages without topic prefix filtering.
+- **Zero Linger (`linger = 0`)**: Immediate socket teardown on scope exit.
+- **Signal Interrupt Recovery (`EINTR`)**: Catches `zmq::error_t` and checks `e.num() == EINTR`. If the process receives a `SIGINT` (`Ctrl+C`), it returns `false` gracefully rather than terminating with an unhandled exception.
+- **Non-Blocking Polling**: Supports `zmq::recv_flags::dontwait`, enabling GUI render loops to drain available packets without stalling frame rates.
+- **Wire Payload Validation**: Deserializes via `msg.ParseFromArray(...)`, verifying message structure and rejecting truncated or corrupted payloads.
+
+---
+
+## 7. Verification & Automated Tests
 
 All components across the repository are verified by GoogleTest unit suites (77 automated unit tests pass 100% across the full workspace):
 - **`SimpleTests` (8 tests):** Velocity clamping under extreme acceleration, elastic boundary reflection, pitch boundary enforcement, noise envelope bounds, Protocol Buffers wire serialization, default athlete pool initialization, ZeroMQ publisher transport, and asynchronous engine lifecycle stop via `ScopedEngineRun`.
@@ -295,3 +341,4 @@ All components across the repository are verified by GoogleTest unit suites (77 
 - **`SimpleViewerTests` (25 tests):** CLI parsing options (default, custom endpoint/snapshot, custom dimensions & FIFA preset), metric coordinate projection math, 16-color distinct palette wrapping, metric sensor track speed derivation, explicit sensor constructor & trail clearing, motion trail capping, color/timestamp encapsulation, non-positive $\Delta t$ invariance, 3D elevation encapsulation, direct pitch renderer methods (lawn & white markings, fading alpha trails with metric-to-screen projection, drop shadow player discs & core, HUD annotations, and composite rendering), ZeroMQ single and batched packet ingestion via `Step()`, full visual composition rendering, asynchronous engine lifecycle stop via `ScopedEngineRun`, headless snapshot image generation writing validated PNG files to disk, snapshot termination condition evaluation (`ShouldStopSnapshot`), engine config/tracks accessors, off-screen frame generation (`CreateCanvas` & `RenderFrame`), and active track lifecycle count & clear (`TrackCount` & `ClearTracks`).
 - **`ZmqTests` (8 tests in `lib/zmq/tests/zmq_test.cpp`):** ZeroMQ publisher socket options (`sndhwm == 1000`, `linger == 0`), zero-copy message sending, subscriber options, non-blocking empty queue draining (`recv_flags::dontwait`), corrupted non-protobuf payload rejection, end-to-end publish/subscribe Protobuf roundtrip, high-frequency multi-message streaming in order, and zero-linger immediate socket rebinding without collision.
 - **`UtilTests` (4 tests in `lib/util/tests/util_test.cpp`):** `ScopedEngineRun` RAII atomic flag enter/exit management, previous signal handler restoration on scope exit, `SIGINT` signal interception and engine stop, and exception safety state restoration during stack unwinding.
+

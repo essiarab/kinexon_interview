@@ -157,6 +157,54 @@ void ToProto(Position& out, uint64_t ts_ms, std::mt19937& rng) const {
 * **Boundary Safe**: `std::clamp(x_ + d_noise(rng), 0.0f, kFieldMax)` ensures simulated noise near the sidelines never projects coordinates outside the pitch boundary lines.
 * **Separation of Concerns**: Because `ToProto(...)` is a `const` member function, the player's internal physical state (`x_`, `y_`, `z_`) remains pristine and uncorrupted. Measurement noise exists only on the network wire, preventing numerical error from accumulating over time.
 
+---
+
+## ZeroMQ Transport Library (`lib/zmq`)
+
+Telemetry distribution between the generator, subscriber, and pitch viewer is handled by a custom, header-only C++20 transport library located in [`lib/zmq/`](lib/zmq/).
+
+### What is ZeroMQ (ØMQ)?
+**ZeroMQ** is an open-source, ultra-low-latency asynchronous messaging library and socket abstraction framework. Unlike centralized enterprise message brokers (e.g., RabbitMQ, Apache Kafka), ZeroMQ is **brokerless**:
+- **Zero Intermediary Hops**: Sockets communicate peer-to-peer directly over network (`tcp://`) or local Unix domain sockets (`ipc://`), eliminating broker processing bottlenecks and achieving microsecond message delivery.
+- **Message-Oriented Framing**: Unlike raw TCP streams that deliver an unstructured sequence of bytes (requiring manual framing, delimiter scanning, or custom header parsing), ZeroMQ sends and receives **atomic discrete messages** (`zmq::message_t`).
+- **Background I/O Multiplexing**: Sockets push messages into internal, lock-free queues serviced by background worker threads managed by a ZeroMQ context (`zmq::context_t`). Application threads are never blocked by network handshakes under normal load.
+- **Backpressure via High-Water Mark (HWM)**: Sockets enforce queue size limits to protect system memory from slow or stalling downstream consumers.
+
+### Library Components in `lib/zmq`
+
+For complete technical specifications, see [`lib/zmq/README.md`](lib/zmq/README.md).
+
+| Component | Header | Core Capabilities |
+| :--- | :--- | :--- |
+| **`ZmqPublisher`** | [`lib/zmq/zmq_publisher.h`](lib/zmq/zmq_publisher.h) | • RAII lifecycle management of `zmq::context_t` and `PUB` socket.<br/>• Configured with `sndhwm = 1000` to drop stale packets on queue saturation, preserving real-time telemetry freshness.<br/>• Zero linger (`linger = 0`) ensuring instant socket close and eliminating port collision upon rapid restart.<br/>• Direct single-allocation Protobuf wire serialization (`Send<ProtoMessage>()`). |
+| **`ZmqSubscriber`** | [`lib/zmq/zmq_subscriber.h`](lib/zmq/zmq_subscriber.h) | • RAII lifecycle management of `zmq::context_t` and `SUB` socket.<br/>• Subscribes to all telemetry updates (`subscribe = ""`).<br/>• Catches POSIX `EINTR` signal interrupts gracefully without throwing, enabling clean `Ctrl+C` shutdown.<br/>• Supports non-blocking queue draining (`zmq::recv_flags::dontwait`).<br/>• Validates wire payloads with Protobuf `ParseFromArray()`. |
+| **`ZmqTests`** | [`lib/zmq/tests/zmq_test.cpp`](lib/zmq/tests/zmq_test.cpp) | 8 automated unit & integration tests covering socket options, zero-linger rebinding, non-blocking polling, corrupted payload rejection, and streaming packet order. |
+
+```mermaid
+flowchart LR
+    subgraph Generator Process
+        GEN[SimpleEngine] -->|Send msg| PUB[ZmqPublisher<br/>sndhwm: 1000, linger: 0]
+    end
+
+    subgraph Network / IPC Transport
+        PUB -->|tcp://*:5556| BUS((ZeroMQ Socket Bus))
+    end
+
+    subgraph Subscriber Process
+        BUS -->|Recv msg| SUB[ZmqSubscriber]
+        SUB --> AUDIT[SubscriberEngine<br/>Speed Derivation]
+    end
+
+    subgraph Viewer Process
+        BUS -->|Recv msg (dontwait)| SUBV[ZmqSubscriber]
+        SUBV --> VIEW[SimpleViewerEngine<br/>OpenCV Canvas]
+    end
+```
+
+---
+
+## Prerequisites
+
 On Ubuntu / Debian (including WSL):
 
 ```bash
