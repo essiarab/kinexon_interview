@@ -111,20 +111,36 @@ inline SimpleViewConfig ParseSimpleViewerCommandLine(int argc, char* argv[]) {
       config.endpoint = argv[++i];
     } else if ((norm_arg == "--length" || norm_arg == "-l" || norm_arg == "--field-length") &&
                i + 1 < argc) {
-      config.field_length_m = std::stof(argv[++i]);
-      config.RecalculateDimensions();
+      try {
+        config.field_length_m = std::stof(argv[++i]);
+        config.RecalculateDimensions();
+      } catch (const std::exception& e) {
+        std::cerr << "Invalid numeric argument for " << norm_arg << ": " << argv[i] << "\n";
+      }
     } else if ((norm_arg == "--width" || norm_arg == "-w" || norm_arg == "--field-width") &&
                i + 1 < argc) {
-      config.field_width_m = std::stof(argv[++i]);
-      config.RecalculateDimensions();
+      try {
+        config.field_width_m = std::stof(argv[++i]);
+        config.RecalculateDimensions();
+      } catch (const std::exception& e) {
+        std::cerr << "Invalid numeric argument for " << norm_arg << ": " << argv[i] << "\n";
+      }
     } else if (norm_arg == "--fifa" || norm_arg == "--fifa-regulation") {
       config.SetDimensions(105.0f, 68.0f);
     } else if (norm_arg == "--snapshot" && i + 1 < argc) {
       config.snapshot_path = argv[++i];
     } else if (norm_arg == "--frames" && i + 1 < argc) {
-      config.snapshot_frames = std::stoi(argv[++i]);
+      try {
+        config.snapshot_frames = std::stoi(argv[++i]);
+      } catch (const std::exception& e) {
+        std::cerr << "Invalid numeric argument for " << norm_arg << ": " << argv[i] << "\n";
+      }
     } else if ((norm_arg == "--duration" || norm_arg == "--snapshot-duration") && i + 1 < argc) {
-      config.snapshot_duration_s = std::stof(argv[++i]);
+      try {
+        config.snapshot_duration_s = std::stof(argv[++i]);
+      } catch (const std::exception& e) {
+        std::cerr << "Invalid numeric argument for " << norm_arg << ": " << argv[i] << "\n";
+      }
     }
   }
   return config;

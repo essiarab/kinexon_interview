@@ -628,6 +628,26 @@ TEST(SimpleViewerCommandLineTest, SnapshotFramesFlag) {
   EXPECT_EQ(config.snapshot_frames, 45);
 }
 
+TEST(SimpleViewerCommandLineTest, InvalidNumericArguments) {
+  char arg0[] = "simple_viewer";
+  char arg1[] = "--length";
+  char arg2[] = "not_a_number";
+  char arg3[] = "--width";
+  char arg4[] = "invalid_width";
+  char arg5[] = "--frames";
+  char arg6[] = "bad_frames";
+  char arg7[] = "--duration";
+  char arg8[] = "invalid_duration";
+  char* argv[] = {arg0, arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8};
+
+  SimpleViewConfig config = ParseSimpleViewerCommandLine(9, argv);
+
+  EXPECT_FLOAT_EQ(config.field_length_m, kFieldLengthM);
+  EXPECT_FLOAT_EQ(config.field_width_m, kFieldWidthM);
+  EXPECT_EQ(config.snapshot_frames, 15);
+  EXPECT_FLOAT_EQ(config.snapshot_duration_s, 0.0f);
+}
+
 TEST(SimpleViewerEngineLifecycleTest, RunInteractiveStepsAndExitsCleanly) {
   const std::string endpoint = "ipc:///tmp/kinexon_sim_simple_viewer_interactive_test.ipc";
   SimpleViewConfig config;
