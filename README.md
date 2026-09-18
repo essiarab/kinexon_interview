@@ -1,5 +1,7 @@
 # Kinexon LPS Position Generator & Pitch Viewer
 
+[![CI](https://github.com/essiarab/kinexon/actions/workflows/ci.yml/badge.svg)](https://github.com/essiarab/kinexon/actions/workflows/ci.yml)
+
 A high-performance C++20 real-time simulation, monitoring, and visualization suite for Local Positioning Systems (LPS) in professional sports analytics.
 
 The platform provides an end-to-end LPS pipeline:
