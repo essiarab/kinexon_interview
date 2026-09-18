@@ -12,8 +12,63 @@
 
 #include "position.pb.h"
 #include "simple_player.h"
+#include "simple_sensor_track.h"
 
 namespace {
+
+void BenchmarkSensorTrackUpdate() {
+  std::cout << "\n=================================================================\n";
+  std::cout << " Benchmark 3: SimpleSensorTrack::Update (Visualization Track Update)\n";
+  std::cout << "=================================================================\n";
+
+  kinexon::simple_viewer::SimpleSensorTrack track(1);
+  kinexon::Position msg;
+  msg.set_sensorid(1);
+
+  std::mt19937 rng(1337);
+  std::uniform_real_distribution<float> dist_pos(0.0f, 100.0f);
+
+  // Warm-up phase
+  for (int i = 0; i < 50'000; ++i) {
+    msg.set_timestamp_ms(1000 + i * 100);
+    auto* pos = msg.mutable_position_m();
+    pos->set_x_m(dist_pos(rng));
+    pos->set_y_m(dist_pos(rng));
+    pos->set_z_m(1.5f);
+    track.Update(msg);
+  }
+
+  // Generate test dataset to avoid RNG overhead inside timed loop
+  constexpr int kIterations = 10'000'000;
+  std::vector<kinexon::Position> msgs(1000);
+  for (int i = 0; i < 1000; ++i) {
+    msgs[i].set_sensorid(1);
+    msgs[i].set_timestamp_ms(1000 + i * 100);
+    auto* pos = msgs[i].mutable_position_m();
+    pos->set_x_m(dist_pos(rng));
+    pos->set_y_m(dist_pos(rng));
+    pos->set_z_m(1.5f);
+  }
+
+  const auto start = std::chrono::high_resolution_clock::now();
+
+  for (int i = 0; i < kIterations; ++i) {
+    track.Update(msgs[i % 1000]);
+  }
+
+  const auto end = std::chrono::high_resolution_clock::now();
+  const auto total_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(end - start).count();
+  const double ns_per_op = static_cast<double>(total_ns) / kIterations;
+  const double ops_per_sec = (1.0e9 / static_cast<double>(total_ns)) * kIterations;
+
+  std::cout << " Iterations:    " << kIterations << "\n";
+  std::cout << " Total Time:    " << (total_ns / 1.0e6) << " ms\n";
+  std::cout << " Latency:       " << std::fixed << std::setprecision(2) << ns_per_op
+            << " ns / op\n";
+  std::cout << " Throughput:    " << std::fixed << std::setprecision(0) << (ops_per_sec / 1.0e6)
+            << " million updates / sec\n";
+  std::cout << "=================================================================\n\n";
+}
 
 void BenchmarkKinematicStep() {
   std::cout << "\n=================================================================\n";
@@ -101,6 +156,7 @@ int main() {
 
   BenchmarkKinematicStep();
   BenchmarkSerialization();
+  BenchmarkSensorTrackUpdate();
 
   return 0;
 }
