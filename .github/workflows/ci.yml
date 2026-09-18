@@ -115,7 +115,7 @@ jobs:
         run: cmake --build build_san --parallel $(nproc)
 
       - name: Run CTest with ASan / UBSan
-        run: LSAN_OPTIONS=suppressions=${{ github.workspace }}/lsan.supp xvfb-run -a ctest --test-dir build_san --output-on-failure --verbose
+        run: xvfb-run -a ctest --test-dir build_san --output-on-failure --verbose
 
   docker-validation:
     name: Docker Build Validation

@@ -247,7 +247,7 @@ To verify zero memory leaks, out-of-bounds accesses, and undefined behavior, con
 ```bash
 cmake -B build_san -DCMAKE_BUILD_TYPE=Debug -DENABLE_SANITIZERS=ON
 cmake --build build_san -j
-LSAN_OPTIONS=suppressions=lsan.supp ctest --test-dir build_san --output-on-failure
+ctest --test-dir build_san --output-on-failure
 ```
 
 ---

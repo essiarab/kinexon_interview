@@ -172,6 +172,17 @@ target_include_directories(util_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/lib)
 target_link_libraries(util_tests PRIVATE kinexon_zmq GTest::gtest_main)
 add_test(NAME UtilTests COMMAND util_tests)
 
+# Configure LeakSanitizer suppressions automatically for all test targets
+if(ENABLE_SANITIZERS)
+  set(ALL_TEST_NAMES SimpleTests SubscriberTests ZmqTests UtilTests)
+  if(BUILD_VIEWER)
+    list(APPEND ALL_TEST_NAMES SimpleViewerTests)
+  endif()
+  set_tests_properties(${ALL_TEST_NAMES}
+      PROPERTIES ENVIRONMENT "LSAN_OPTIONS=suppressions=${CMAKE_CURRENT_SOURCE_DIR}/tools/lsan.supp"
+  )
+endif()
+
 # ============================================================================
 # 7. Performance Micro-Benchmarks
 # ============================================================================

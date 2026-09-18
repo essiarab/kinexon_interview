@@ -12,7 +12,7 @@
     "*.cpp": "cpp"
   },
   "files.exclude": {
-    "**/.git": true,
-    "**/build": false
+    "**/.*": true,
+    "**/tools": true
   }
 }
