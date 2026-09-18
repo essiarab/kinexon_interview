@@ -49,6 +49,7 @@ class SimplePitchRenderer {
                          const std::unordered_map<uint64_t, SimpleSensorTrack>& tracks,
                          const SimpleViewConfig& config) {
     for (const auto& [sid, track] : tracks) {
+      (void)sid;
       const auto& trail = track.Trail();
       for (size_t i = 1; i < trail.size(); ++i) {
         float alpha = static_cast<float>(i) / static_cast<float>(trail.size());
