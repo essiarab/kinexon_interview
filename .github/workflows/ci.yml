@@ -30,7 +30,8 @@ jobs:
             libprotobuf-dev \
             protobuf-compiler \
             libzmq3-dev \
-            libopencv-dev
+            libopencv-dev \
+            xvfb
 
       - name: Configure CMake
         run: |
@@ -42,7 +43,7 @@ jobs:
         run: cmake --build build --parallel $(nproc)
 
       - name: Execute CTest Unit Test Suites
-        run: ctest --test-dir build --output-on-failure --verbose
+        run: xvfb-run -a ctest --test-dir build --output-on-failure --verbose
 
   docker-validation:
     name: Docker Build Validation
