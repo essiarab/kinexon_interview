@@ -11,6 +11,7 @@ The platform provides an end-to-end LPS pipeline:
 
 For detailed architectural specifications, mathematical models, and data contracts, see:
 - 📄 **[`docs/DESIGN_SIMPLE.md`](docs/DESIGN_SIMPLE.md)** ([HTML Preview](docs/DESIGN_SIMPLE.html)): Baseline Generator, Telemetry Subscriber, and Simple Viewer design specifications.
+- 📄 **[`lib/zmq/README.md`](lib/zmq/README.md)**: ZeroMQ transport library (`kinexon_zmq`), brokerless architecture, and RAII socket abstractions.
 
 ---
 
@@ -44,10 +45,10 @@ flowchart TD
     BUS -->|Subscribe| VIEW
 ```
 
-| Component | Target Binary | Role & Responsibility | Key Characteristics |
+| Component | Target Binary / Module | Role & Responsibility | Key Characteristics |
 | :--- | :--- | :--- | :--- |
 | **Simple Generator** | `./build/simple` | Outfield player simulation & telemetry publisher | Single-threaded, zero-allocation loop, semi-implicit Euler integration, elastic boundary reflection |
-| **Telemetry Bus** | `tcp://*:5556` | Low-latency multicast telemetry distribution | ZeroMQ PUB/SUB socket broadcasting serialized Protocol Buffers `Position` messages |
+| **Telemetry Bus** | [`lib/zmq`](lib/zmq/README.md) (`tcp://*:5556`) | Low-latency multicast telemetry distribution ([Technical Guide](lib/zmq/README.md)) | ZeroMQ PUB/SUB socket broadcasting serialized Protocol Buffers `Position` messages |
 | **Subscriber** | `./build/subscriber` | Real-time console stream auditor | Instantaneous velocity derivation ($v = \Delta d / \Delta t$), low-overhead CLI monitoring |
 | **Simple Viewer** | `./build/simple_viewer` | Minimalist 2D pitch visualizer | OpenCV canvas, pitch coordinate scaling, color-coded team markers, motion trails |
 
@@ -356,7 +357,8 @@ Or run test binaries directly:
 │           ├── CMakeLists.txt
 │           └── simple_viewer_test.cpp
 ├── lib/                        # Core shared modular libraries
-│   ├── zmq/                    # ZeroMQ pub/sub wrappers
+│   ├── zmq/                    # ZeroMQ pub/sub transport library
+│   │   ├── README.md           # ZeroMQ architecture & socket specification
 │   │   ├── CMakeLists.txt
 │   │   ├── zmq_publisher.h
 │   │   ├── zmq_subscriber.h
