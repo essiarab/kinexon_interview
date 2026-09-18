@@ -182,22 +182,22 @@ For complete technical specifications, see [`lib/zmq/README.md`](lib/zmq/README.
 
 ```mermaid
 flowchart LR
-    subgraph Generator Process
-        GEN[SimpleEngine] -->|Send msg| PUB[ZmqPublisher<br/>sndhwm: 1000, linger: 0]
+    subgraph GEN_PROC["Generator Process"]
+        GEN["SimpleEngine"] -->|"Send msg"| PUB["ZmqPublisher<br/>sndhwm: 1000, linger: 0"]
     end
 
-    subgraph Network / IPC Transport
-        PUB -->|tcp://*:5556| BUS((ZeroMQ Socket Bus))
+    subgraph TRANSPORT["Network / IPC Transport"]
+        PUB -->|"tcp://*:5556"| BUS(("ZeroMQ Socket Bus"))
     end
 
-    subgraph Subscriber Process
-        BUS -->|Recv msg| SUB[ZmqSubscriber]
-        SUB --> AUDIT[SubscriberEngine<br/>Speed Derivation]
+    subgraph SUB_PROC["Subscriber Process"]
+        BUS -->|"Recv msg"| SUB["ZmqSubscriber"]
+        SUB --> AUDIT["SubscriberEngine<br/>Speed Derivation"]
     end
 
-    subgraph Viewer Process
-        BUS -->|Recv msg (dontwait)| SUBV[ZmqSubscriber]
-        SUBV --> VIEW[SimpleViewerEngine<br/>OpenCV Canvas]
+    subgraph VIEW_PROC["Viewer Process"]
+        BUS -->|"Recv msg (dontwait)"| SUBV["ZmqSubscriber"]
+        SUBV --> VIEW["SimpleViewerEngine<br/>OpenCV Canvas"]
     end
 ```
 

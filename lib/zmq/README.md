@@ -36,25 +36,29 @@ ZeroMQ Brokerless Architecture (Zero Hop, Microsecond Latency):
 The `kinexon_zmq` library encapsulates the official modern C++ bindings (`cppzmq` / `<zmq.hpp>`) inside the `kinexon` namespace, providing two RAII abstractions:
 
 ```mermaid
-classDiagram
-    class ZmqPublisher {
-        -zmq::context_t ctx_
-        -zmq::socket_t pub_
-        +ZmqPublisher(endpoint)
-        +Send~ProtoMessage~(msg) void
-        +RawSocket() zmq::socket_t&
-    }
+flowchart TD
+    subgraph PUB["kinexon::ZmqPublisher"]
+        P1["Context: zmq::context_t (1 thread)"]
+        P2["Socket: zmq::socket_t (PUB)"]
+        P3["Options: sndhwm=1000, linger=0"]
+        P4["API: Send(const ProtoMessage& msg)"]
+        P1 --- P2 --- P3 --- P4
+    end
 
-    class ZmqSubscriber {
-        -zmq::context_t ctx_
-        -zmq::socket_t sub_
-        +ZmqSubscriber(endpoint)
-        +Recv~ProtoMessage~(msg, flags) bool
-        +RawSocket() zmq::socket_t&
-    }
+    subgraph BUS["ZeroMQ Transport Layer"]
+        ENDPOINT["Endpoint: tcp://*:5556 (or ipc://)"]
+    end
 
-    ZmqPublisher --> "tcp://*:5556" : Binds & Publishes
-    "tcp://*:5556" --> ZmqSubscriber : Connects & Consumes
+    subgraph SUB["kinexon::ZmqSubscriber"]
+        S1["Context: zmq::context_t (1 thread)"]
+        S2["Socket: zmq::socket_t (SUB)"]
+        S3["Options: subscribe='', linger=0"]
+        S4["API: Recv(ProtoMessage& msg, flags)"]
+        S1 --- S2 --- S3 --- S4
+    end
+
+    P2 -->|"Bind & Publish"| ENDPOINT
+    ENDPOINT -->|"Connect & Subscribe"| S2
 ```
 
 ---
