@@ -156,5 +156,82 @@ TEST(SimpleTests, EngineStepAdvancesPlayersAndPublishes) {
   EXPECT_EQ(engine.Players().size(), kNumSensors);
 }
 
+// Verifies that SimpleEngine defaults to exactly 10 players and 10 Hz frequency.
+TEST(SimpleTests, EngineDefaultsToTenPlayersAndTenHz) {
+  const std::string endpoint = "ipc:///tmp/kinexon_sim_engine_defaults_test.ipc";
+  SimpleEngine engine(endpoint);
+  EXPECT_EQ(engine.Players().size(), 10ULL);
+  EXPECT_EQ(engine.FrequencyHz(), 10);
+}
+
+// Verifies that SimpleEngine accepts custom athlete counts and update rates.
+TEST(SimpleTests, EngineAcceptsCustomPlayerCountAndFrequency) {
+  const std::string endpoint = "ipc:///tmp/kinexon_sim_engine_custom_test.ipc";
+  SimpleEngine engine(endpoint, 22, 20);
+  EXPECT_EQ(engine.Players().size(), 22ULL);
+  EXPECT_EQ(engine.FrequencyHz(), 20);
+}
+
+// Verifies that CLI parsing defaults to 10 players and 10 Hz.
+TEST(SimpleTests, CommandLineParserDefaultsToTenPlayersAndTenHz) {
+  char* argv[] = {const_cast<char*>("simple")};
+  const auto cfg = ParseSimpleGeneratorCommandLine(1, argv);
+  EXPECT_FALSE(cfg.error);
+  EXPECT_FALSE(cfg.help_requested);
+  EXPECT_EQ(cfg.endpoint, "tcp://*:5556");
+  EXPECT_EQ(cfg.num_players, 10ULL);
+  EXPECT_EQ(cfg.frequency_hz, 10);
+}
+
+// Verifies that positional arguments are rejected (no backwards compatibility for positional
+// endpoint).
+TEST(SimpleTests, CommandLineParserRejectsPositionalArguments) {
+  char* argv[] = {const_cast<char*>("simple"), const_cast<char*>("tcp://*:5556")};
+  const auto cfg = ParseSimpleGeneratorCommandLine(2, argv);
+  EXPECT_TRUE(cfg.error);
+  EXPECT_NE(cfg.error_msg.find("positional"), std::string::npos);
+}
+
+// Verifies that CLI parser accepts valid flags for endpoint, players, and frequency.
+TEST(SimpleTests, CommandLineParserAcceptsCustomFlags) {
+  char* argv[] = {const_cast<char*>("simple"),
+                  const_cast<char*>("-e"),
+                  const_cast<char*>("tcp://127.0.0.1:9999"),
+                  const_cast<char*>("-n"),
+                  const_cast<char*>("22"),
+                  const_cast<char*>("-r"),
+                  const_cast<char*>("20")};
+  const auto cfg = ParseSimpleGeneratorCommandLine(7, argv);
+  EXPECT_FALSE(cfg.error);
+  EXPECT_EQ(cfg.endpoint, "tcp://127.0.0.1:9999");
+  EXPECT_EQ(cfg.num_players, 22ULL);
+  EXPECT_EQ(cfg.frequency_hz, 20);
+}
+
+// Verifies that CLI parser handles -h and --help cleanly.
+TEST(SimpleTests, CommandLineParserHandlesHelpFlag) {
+  char* argv_short[] = {const_cast<char*>("simple"), const_cast<char*>("-h")};
+  const auto cfg_short = ParseSimpleGeneratorCommandLine(2, argv_short);
+  EXPECT_TRUE(cfg_short.help_requested);
+  EXPECT_FALSE(cfg_short.error);
+
+  char* argv_long[] = {const_cast<char*>("simple"), const_cast<char*>("--help")};
+  const auto cfg_long = ParseSimpleGeneratorCommandLine(2, argv_long);
+  EXPECT_TRUE(cfg_long.help_requested);
+  EXPECT_FALSE(cfg_long.error);
+}
+
+// Verifies that missing arguments for flags trigger error.
+TEST(SimpleTests, CommandLineParserRejectsMissingFlagValues) {
+  char* argv_e[] = {const_cast<char*>("simple"), const_cast<char*>("-e")};
+  EXPECT_TRUE(ParseSimpleGeneratorCommandLine(2, argv_e).error);
+
+  char* argv_n[] = {const_cast<char*>("simple"), const_cast<char*>("-n")};
+  EXPECT_TRUE(ParseSimpleGeneratorCommandLine(2, argv_n).error);
+
+  char* argv_r[] = {const_cast<char*>("simple"), const_cast<char*>("-r")};
+  EXPECT_TRUE(ParseSimpleGeneratorCommandLine(2, argv_r).error);
+}
+
 }  // namespace
 }  // namespace kinexon

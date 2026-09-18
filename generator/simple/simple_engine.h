@@ -23,12 +23,79 @@
 namespace kinexon {
 
 // ============================================================================
+// Generator Configuration & CLI Parsing
+// ============================================================================
+
+struct SimpleGeneratorConfig {
+  std::string endpoint{"tcp://*:5556"};
+  size_t num_players{kNumSensors};  // 10 players
+  int frequency_hz{kFrequencyHz};   // 10 Hz
+  bool help_requested{false};
+  bool error{false};
+  std::string error_msg;
+};
+
+inline void PrintSimpleGeneratorUsage(const char* prog) {
+  std::cout << "Kinexon Simple LPS Telemetry Generator\n"
+            << "Usage: " << prog << " [OPTIONS]\n\n"
+            << "Options:\n"
+            << "  -e, --endpoint <url>   ZeroMQ publisher endpoint (default: tcp://*:5556)\n"
+            << "  -n, --players <count>  Number of athletes to simulate (default: 10)\n"
+            << "  -r, --rate <hz>        Simulation tick rate in Hz (default: 10)\n"
+            << "  -h, --help             Display this help message and exit\n\n"
+            << "Examples:\n"
+            << "  " << prog << "\n"
+            << "  " << prog << " -e tcp://*:5556 -n 10 -r 10\n"
+            << "  " << prog << " --players 22 --rate 20\n";
+}
+
+inline SimpleGeneratorConfig ParseSimpleGeneratorCommandLine(int argc, char* argv[]) {
+  SimpleGeneratorConfig config;
+  for (int i = 1; i < argc; ++i) {
+    const std::string arg = argv[i];
+    if (arg == "-h" || arg == "--help") {
+      config.help_requested = true;
+      return config;
+    } else if (arg == "-e" || arg == "--endpoint") {
+      if (i + 1 >= argc) {
+        config.error = true;
+        config.error_msg = arg + " requires an endpoint URL.";
+        return config;
+      }
+      config.endpoint = argv[++i];
+    } else if (arg == "-n" || arg == "--players") {
+      if (i + 1 >= argc) {
+        config.error = true;
+        config.error_msg = arg + " requires a player count.";
+        return config;
+      }
+      config.num_players = static_cast<size_t>(std::max(1, std::atoi(argv[++i])));
+    } else if (arg == "-r" || arg == "--rate") {
+      if (i + 1 >= argc) {
+        config.error = true;
+        config.error_msg = arg + " requires a frequency in Hz.";
+        return config;
+      }
+      config.frequency_hz = std::max(1, std::atoi(argv[++i]));
+    } else {
+      config.error = true;
+      config.error_msg = "Unknown option or unexpected positional argument: " + arg;
+      return config;
+    }
+  }
+  return config;
+}
+
+// ============================================================================
 // Simulation Engine
 // ============================================================================
 
 /// \brief Encapsulates the baseline kinematic tracking simulation lifecycle.
 class SimpleEngine {
  public:
+  explicit SimpleEngine(const SimpleGeneratorConfig& config)
+      : SimpleEngine(config.endpoint, config.num_players, config.frequency_hz) {}
+
   explicit SimpleEngine(std::string endpoint = "tcp://*:5556", size_t num_players = kNumSensors,
                         int frequency_hz = kFrequencyHz)
       : endpoint_(std::move(endpoint)),
