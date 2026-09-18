@@ -33,6 +33,7 @@ include(FetchContent)
 
 find_package(cppzmq QUIET)
 if(NOT cppzmq_FOUND)
+  set(CPPZMQ_BUILD_TESTS OFF CACHE BOOL "" FORCE)
   FetchContent_Declare(
     cppzmq
     GIT_REPOSITORY https://github.com/zeromq/cppzmq.git
