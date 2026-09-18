@@ -79,12 +79,9 @@ $$\text{Random Acceleration } (a_x, a_y) \implies \text{Velocity Update } (v_x, 
   y_ = std::clamp(y_ + vy_ * dt, 0.0f, kFieldMax);
   ```
 
-### 2. Scalar Speed Derivation & Clamping (`std::hypot`)
-To enforce biological human sprinting limits, scalar speed is evaluated using the Euclidean norm:
+### 2. Scalar Speed Clamping vs. Naive Broken Approaches
 
-$$\text{Speed} = \|\vec{v}\|_2 = \sqrt{v_x^2 + v_y^2}$$
-
-In C++, [`std::hypot(vx_, vy_)`](generator/simple/simple_player.h) calculates $\sqrt{v_x^2 + v_y^2}$ safely without intermediate floating-point overflow or underflow:
+To enforce biological human sprinting limits without violating physical laws, the engine performs **true scalar magnitude normalization** using [`std::hypot(vx_, vy_)`](generator/simple/simple_player.h):
 
 ```cpp
 const float speed = std::hypot(vx_, vy_);
@@ -95,14 +92,40 @@ if (speed > kMaxVelocity) {
 }
 ```
 
-* **Sprint Cap**: `kMaxVelocity = 8.5f` ($8.5\text{ m/s} \approx 30.6\text{ km/h}$).
-* **Concrete Scaling Example**:
-  If random impulses accelerate an athlete to $v_x = 8.0\text{ m/s}$ and $v_y = 6.0\text{ m/s}$:
-  $$\text{speed} = \sqrt{8.0^2 + 6.0^2} = \sqrt{64.0 + 36.0} = 10.0\text{ m/s}$$
-  Since $10.0 > 8.5\text{ m/s}$, the velocity components are scaled by $\frac{8.5}{10.0} = 0.85$:
-  $$v_x' = 8.0 \times 0.85 = \mathbf{6.8\text{ m/s}}, \quad v_y' = 6.0 \times 0.85 = \mathbf{5.1\text{ m/s}}$$
-  $$\text{speed}' = \sqrt{6.8^2 + 5.1^2} = \sqrt{46.24 + 26.01} = \sqrt{72.25} = \mathbf{8.5\text{ m/s}}$$
-  The player's exact movement heading direction is perfectly preserved while magnitude is clamped.
+#### Why the Naive Component-Wise Clamping is Broken:
+A common beginner mistake is clamping $v_x$ and $v_y$ independently:
+```cpp
+// ❌ BROKEN NAIVE CLAMPING — BREAKS REAL-WORLD PHYSICS
+vx_ = std::clamp(vx_, -kMaxVelocity, kMaxVelocity);
+vy_ = std::clamp(vy_, -kMaxVelocity, kMaxVelocity);
+```
+This introduces two catastrophic physical anomalies:
+
+1. **The Diagonal Speed Cheat (+41.4% Unphysical Boost)**:
+   If an athlete sprints diagonally with $v_x = 8.5\text{ m/s}$ and $v_y = 8.5\text{ m/s}$, both components pass through `std::clamp` untouched. However, the true scalar speed is:
+   $$\text{Speed} = \sqrt{8.5^2 + 8.5^2} = \sqrt{72.25 + 72.25} = \sqrt{144.5} \approx \mathbf{12.02\text{ m/s}} \quad (\approx \mathbf{43.3\text{ km/h}})$$
+   This exceeds Olympic 100m sprint world records! Independent component clamping produces an artificial **square speed envelope** where diagonal sprinters move $\sqrt{2} \approx 1.414\times$ faster than horizontal/vertical runners.
+2. **Heading Vector Distortion (Artificial Steering / Swerving Glitch)**:
+   If an athlete accelerates to $v_x = 10.0\text{ m/s}$ and $v_y = 2.0\text{ m/s}$, naive clamping clips $v_x$ to $8.5\text{ m/s}$ while leaving $v_y = 2.0\text{ m/s}$ untouched:
+   * **Original Heading Angle**: $\theta = \operatorname{atan2}(2.0, 10.0) = \mathbf{11.3^\circ}$
+   * **Distorted Clamped Heading**: $\theta' = \operatorname{atan2}(2.0, 8.5) = \mathbf{13.2^\circ}$
+   The athlete unnaturally swerves off course simply because they hit the speed threshold.
+
+#### Why True Scalar Clamping is Physically Sound:
+By computing the Euclidean norm $\|\vec{v}\|_2 = \sqrt{v_x^2 + v_y^2}$ and scaling both components by the uniform scalar factor $\alpha = \frac{v_{\max}}{\|\vec{v}\|_2}$:
+1. **Direction Angle is 100% Preserved**:
+   $$\frac{v_y'}{v_x'} = \frac{v_y \cdot \alpha}{v_x \cdot \alpha} = \frac{v_y}{v_x} \implies \theta' = \theta$$
+   The player continues running in the exact intended direction with zero angular deviation.
+2. **Circular (Isotropic) Speed Boundary**:
+   Speed is bounded strictly within a circle of radius $v_{\max} = 8.5\text{ m/s}$ in all $360^\circ$ directions.
+3. **Concrete Math Example**:
+   If an acceleration impulse produces $(v_x, v_y) = (8.0, 6.0)\text{ m/s}$:
+   $$\text{speed} = \operatorname{hypot}(8.0, 6.0) = \sqrt{8.0^2 + 6.0^2} = \sqrt{64.0 + 36.0} = 10.0\text{ m/s}$$
+   Scale factor: $\alpha = \frac{8.5}{10.0} = 0.85$.
+   Scaled components:
+   $$v_x' = 8.0 \times 0.85 = \mathbf{6.8\text{ m/s}}, \quad v_y' = 6.0 \times 0.85 = \mathbf{5.1\text{ m/s}}$$
+   Resulting magnitude:
+   $$\text{speed}' = \sqrt{6.8^2 + 5.1^2} = \sqrt{46.24 + 26.01} = \sqrt{72.25} = \mathbf{8.5\text{ m/s}}$$
 
 ### 3. Elastic Boundary Reflection
 When an athlete reaches the pitch perimeter ($100.0 \times 100.0\text{ m}$), an elastic collision inverts the normal velocity component:

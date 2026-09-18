@@ -108,16 +108,40 @@ $$\mathbf{a}_t \xrightarrow{\text{integrates to}} \mathbf{v}_{t+1} \xrightarrow{
    $$v_y(t + \Delta t) = v_y(t) + a_y \Delta t$$
    *Physical Significance*: The entity persists velocity components (`vx_`, `vy_`) between steps rather than accelerations. When acceleration is negligible, athletes naturally coast forward with continuous linear momentum, generating realistic curvilinear locomotion instead of disjointed random teleportation.
 
-#### 3.3.2 Speed Clamping via `std::hypot`
-To reflect biological limits of human running without skewing heading angles, scalar speed is evaluated using the Euclidean $L_2$ norm:
+#### 3.3.2 Speed Clamping: True Scalar Normalization vs. Naive Component Clamping
+To enforce biological human sprinting limits ($v_{\max} = 8.5\text{ m/s} \approx 30.6\text{ km/h}$) without skewing kinematics, the engine evaluates scalar speed via the Euclidean $L_2$ norm:
 
 $$\|\mathbf{v}\|_2 = \sqrt{v_x^2 + v_y^2}$$
 
-In C++, [`std::hypot(vx_, vy_)`](../generator/simple/simple_player.h) calculates the hypotenuse without intermediate overflow or underflow. If the scalar speed exceeds $v_{\max} = 8.5\text{ m/s}$ ($\approx 30.6\text{ km/h}$), velocity components are scaled proportionally:
+##### The Broken Alternative: Independent Component Clamping
+A naive approach would clamp Cartesian components independently:
+$$\begin{cases} v_x \leftarrow \operatorname{clamp}(v_x, -v_{\max}, +v_{\max}) \\ v_y \leftarrow \operatorname{clamp}(v_y, -v_{\max}, +v_{\max}) \end{cases}$$
+
+This creates two critical physical violations:
+1. **The Diagonal Speed Cheat (+41.4% Unphysical Boost):**
+   When an athlete sprints diagonally at $(v_x, v_y) = (8.5, 8.5)\text{ m/s}$, neither component violates the clamp bounds. However, their true velocity magnitude is:
+   $$\|\mathbf{v}\|_2 = \sqrt{8.5^2 + 8.5^2} = \sqrt{144.5} \approx \mathbf{12.02\text{ m/s}} \quad (\approx \mathbf{43.3\text{ km/h}})$$
+   This generates an artificial **square velocity envelope** where diagonal sprinters outpace Olympic sprinters ($\sqrt{2} \approx 1.414\times$ faster than cardinal directions).
+2. **Heading Angle Distortion (Steering Glitch):**
+   If an athlete reaches $(v_x, v_y) = (10.0, 2.0)\text{ m/s}$, independent clamping reduces $v_x \to 8.5$ while leaving $v_y = 2.0$. The trajectory angle shifts:
+   $$\theta_{\text{original}} = \operatorname{atan2}(2.0, 10.0) = \mathbf{11.3^\circ} \;\longrightarrow\; \theta_{\text{clamped}} = \operatorname{atan2}(2.0, 8.5) = \mathbf{13.2^\circ}$$
+   The athlete unnaturally swerves off course simply because they hit the velocity cap.
+
+##### The Physically Sound Solution: True Scalar Normalization
+The engine calculates scalar speed using [`std::hypot(vx_, vy_)`](../generator/simple/simple_player.h) (which prevents intermediate IEEE-754 overflow/underflow) and scales the 2D vector uniformly:
 
 $$\mathbf{v} \leftarrow \begin{cases} \mathbf{v} \cdot \dfrac{v_{\max}}{\|\mathbf{v}\|_2} & \text{if } \|\mathbf{v}\|_2 > v_{\max} \\ \mathbf{v} & \text{otherwise} \end{cases}$$
 
-*Example*: If an impulse pushes velocity to $(v_x, v_y) = (8.0, 6.0)\text{ m/s}$, the magnitude is $\|\mathbf{v}\|_2 = \sqrt{64 + 36} = 10.0\text{ m/s}$. Scaling factor $\alpha = \frac{8.5}{10.0} = 0.85$ yields $\mathbf{v}' = (6.8, 5.1)\text{ m/s}$, maintaining identical directional orientation while capping speed at exactly $8.5\text{ m/s}$.
+1. **Angular Invariance (Zero Swerving):**
+   $$\frac{v_y'}{v_x'} = \frac{v_y \cdot \frac{v_{\max}}{\|\mathbf{v}\|_2}}{v_x \cdot \frac{v_{\max}}{\|\mathbf{v}\|_2}} = \frac{v_y}{v_x} \implies \theta' = \theta$$
+   The movement direction vector is preserved with mathematical perfection.
+2. **Isotropic (Circular) Velocity Limit:**
+   Maximum speed is bounded by an exact circle of radius $8.5\text{ m/s}$ in all $360^\circ$ directions.
+3. **Numerical Example:**
+   Given $(v_x, v_y) = (8.0, 6.0)\text{ m/s}$:
+   $$\|\mathbf{v}\|_2 = \sqrt{8.0^2 + 6.0^2} = 10.0\text{ m/s} > 8.5\text{ m/s}$$
+   $$\alpha = \frac{8.5}{10.0} = 0.85 \implies v_x' = 8.0 \times 0.85 = \mathbf{6.8\text{ m/s}}, \quad v_y' = 6.0 \times 0.85 = \mathbf{5.1\text{ m/s}}$$
+   $$\|\mathbf{v}'\|_2 = \sqrt{6.8^2 + 5.1^2} = \sqrt{46.24 + 26.01} = \sqrt{72.25} = \mathbf{8.5\text{ m/s}}$$
 
 #### 3.3.3 Position Integration & Elastic Boundary Reflection
 The position is integrated along the updated velocity vector:

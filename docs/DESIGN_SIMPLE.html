@@ -110,6 +110,46 @@
       padding: 16px 20px;
       margin: 16px 0;
     }
+    .math-card-danger {
+      background: #1e1315;
+      border: 1px solid #da3633;
+      border-left: 4px solid #f85149;
+      border-radius: 8px;
+      padding: 16px 20px;
+      margin: 16px 0;
+    }
+    .math-card-success {
+      background: #101c15;
+      border: 1px solid #238636;
+      border-left: 4px solid #3fb950;
+      border-radius: 8px;
+      padding: 16px 20px;
+      margin: 16px 0;
+    }
+    .comparison-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 16px;
+      margin: 16px 0;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      font-size: 0.8em;
+      font-weight: 600;
+      border-radius: 4px;
+      margin-bottom: 8px;
+    }
+    .badge-danger {
+      background: rgba(248, 81, 73, 0.2);
+      color: #f85149;
+      border: 1px solid #f85149;
+    }
+    .badge-success {
+      background: rgba(63, 185, 80, 0.2);
+      color: #3fb950;
+      border: 1px solid #3fb950;
+    }
   </style>
 </head>
 <body>
@@ -178,22 +218,75 @@ int main(int argc, char* argv[]) {
   return kinexon::SimpleEngine(endpoint).Run();
 }</code></pre>
 
-  <h3>3.3 Kinematics, Velocity Momentum &amp; Measurement Noise</h3>
+  <h3>3.3 Kinematics, Velocity Momentum &amp; Clamping</h3>
+
+  <h4>3.3.1 Discrete 2-Step Motion Update Chain ($a \to v \to x$)</h4>
+  <p>The entity updates its physical state at 10&nbsp;Hz ($\Delta t = 0.1\text{ s}$) following discrete Newtonian kinematics:</p>
   <div class="math-card">
-    <p><strong>1. The 2-Step Motion Update Chain ($a \to v \to x$):</strong></p>
-    $$a_x \sim \mathcal{U}(-3.5, +3.5)\text{ m/s}^2, \quad a_y \sim \mathcal{U}(-3.5, +3.5)\text{ m/s}^2$$
+    $$a_x \sim \mathcal{U}(-a_{\max}, +a_{\max}), \quad a_y \sim \mathcal{U}(-a_{\max}, +a_{\max}), \quad a_{\max} = 3.5\text{ m/s}^2$$
     $$v_x(t + \Delta t) = v_x(t) + a_x \Delta t, \quad v_y(t + \Delta t) = v_y(t) + a_y \Delta t$$
-    <p><em>Inertia &amp; Momentum:</em> Athletes store velocity in state (<code>vx_</code>, <code>vy_</code>), coasting forward when acceleration is near zero to form smooth trajectory curves instead of disjointed teleportation.</p>
-    <p><strong>2. Scalar Speed Clamping via <code>std::hypot</code>:</strong></p>
+    <p><em>Inertia &amp; Momentum Persistence:</em> The entity persists velocity components (<code>vx_</code>, <code>vy_</code>) between ticks rather than accelerations. When acceleration is negligible, athletes naturally coast forward with continuous linear momentum, generating realistic curvilinear locomotion instead of disjointed random teleportation.</p>
+  </div>
+
+  <h4>3.3.2 Speed Clamping: True Scalar Normalization vs. Naive Component Clamping</h4>
+  <p>To enforce biological human sprinting limits ($v_{\max} = 8.5\text{ m/s} \approx 30.6\text{ km/h}$) without skewing kinematics, the engine evaluates scalar speed via the Euclidean $L_2$ norm:
     $$\|\mathbf{v}\|_2 = \sqrt{v_x^2 + v_y^2}$$
-    $$\mathbf{v} \leftarrow \begin{cases} \mathbf{v} \cdot \dfrac{8.5}{\|\mathbf{v}\|_2} & \text{if } \|\mathbf{v}\|_2 > 8.5\text{ m/s} \\ \mathbf{v} & \text{otherwise} \end{cases}$$
-    <p><strong>3. Position Integration &amp; Elastic Boundary Reflection:</strong></p>
+  </p>
+
+  <div class="comparison-grid">
+    <div class="math-card-danger">
+      <span class="badge badge-danger">BROKEN NAIVE APPROACH</span>
+      <h5 style="margin: 4px 0 8px 0; color: #f85149; font-size: 1.05em;">Independent Component Clamping</h5>
+      <pre style="margin: 8px 0; padding: 10px;"><code>vx_ = std::clamp(vx_, -v_max, v_max);
+vy_ = std::clamp(vy_, -v_max, v_max);</code></pre>
+      <p><strong>Fatal Flaw 1 &mdash; Diagonal Speed Cheat (+41.4% Boost):</strong></p>
+      $$\text{At } (v_x, v_y) = (8.5, 8.5)\text{ m/s}:$$
+      $$\|\mathbf{v}\|_2 = \sqrt{8.5^2 + 8.5^2} \approx \mathbf{12.02\text{ m/s}} \quad (\mathbf{43.3\text{ km/h}})$$
+      <p>Neither component breaches the limit, but diagonal speed exceeds Olympic 100m sprint limits! Creates an artificial <strong>square speed envelope</strong> where diagonal sprinters outrun cardinal sprinters by $\sqrt{2} \approx 1.414\times$.</p>
+      <p><strong>Fatal Flaw 2 &mdash; Heading Angle Distortion (Swerving Glitch):</strong></p>
+      $$\text{At } (v_x, v_y) = (10.0, 2.0)\text{ m/s}:$$
+      $$\theta_{\text{original}} = \operatorname{atan2}(2.0, 10.0) = \mathbf{11.3^\circ}$$
+      $$\theta_{\text{clamped}} = \operatorname{atan2}(2.0, 8.5) = \mathbf{13.2^\circ}$$
+      <p>Clamping $v_x \to 8.5$ while leaving $v_y$ alone unnaturally steers the athlete off course.</p>
+    </div>
+
+    <div class="math-card-success">
+      <span class="badge badge-success">PHYSICALLY SOUND SOLUTION</span>
+      <h5 style="margin: 4px 0 8px 0; color: #3fb950; font-size: 1.05em;">True Scalar Normalization</h5>
+      <pre style="margin: 8px 0; padding: 10px;"><code>const float speed = std::hypot(vx_, vy_);
+if (speed &gt; kMaxVelocity) {
+  const float scale = kMaxVelocity / speed;
+  vx_ *= scale;
+  vy_ *= scale;
+}</code></pre>
+      <p><strong>Invariant 1 &mdash; Angular Invariance (Zero Swerving):</strong></p>
+      $$\frac{v_y'}{v_x'} = \frac{v_y \cdot \alpha}{v_x \cdot \alpha} = \frac{v_y}{v_x} \implies \mathbf{\theta' = \theta}$$
+      <p>Heading vector angle is preserved with mathematical perfection &mdash; $0^\circ$ angular deflection.</p>
+      <p><strong>Invariant 2 &mdash; Isotropic Circular Speed Limit:</strong></p>
+      $$\|\mathbf{v}'\|_2 = \|\mathbf{v} \cdot \tfrac{v_{\max}}{\|\mathbf{v}\|_2}\|_2 = v_{\max} = \mathbf{8.5\text{ m/s}}$$
+      <p>Enforces an exact spherical/circular speed bound across all $360^\circ$ locomotion azimuths.</p>
+      <p><strong>Concrete Numerical Example:</strong></p>
+      $$\text{Given } (v_x, v_y) = (8.0, 6.0)\text{ m/s} \implies \|\mathbf{v}\| = 10.0\text{ m/s}$$
+      $$\alpha = \frac{8.5}{10.0} = 0.85 \implies v_x' = 6.8\text{ m/s}, \; v_y' = 5.1\text{ m/s}$$
+      $$\|\mathbf{v}'\|_2 = \sqrt{6.8^2 + 5.1^2} = \sqrt{72.25} = \mathbf{8.5\text{ m/s}}$$
+    </div>
+  </div>
+
+  <h4>3.3.3 Position Integration &amp; Elastic Boundary Reflection</h4>
+  <div class="math-card">
     $$x(t + \Delta t) = \operatorname{clamp}(x(t) + v_x(t + \Delta t) \Delta t, \, 0, \, 100), \quad y(t + \Delta t) = \operatorname{clamp}(y(t) + v_y(t + \Delta t) \Delta t, \, 0, \, 100)$$
-    $$x \le 0 \lor x \ge 100 \implies v_x \leftarrow -v_x, \qquad y \le 0 \lor y \ge 100 \implies v_y \leftarrow -v_y$$
-    <p><strong>4. Telemetry Measurement Noise Jitter ($\pm 30\text{ cm}$):</strong></p>
+    <p>When an athlete contacts the perimeter boundary ($100.0\text{ m} \times 100.0\text{ m}$), an elastic collision inverts the normal velocity component:</p>
+    $$x \le 0 \implies v_x \leftarrow +|v_x|, \quad x \ge 100 \implies v_x \leftarrow -|v_x|$$
+    $$y \le 0 \implies v_y \leftarrow +|v_y|, \quad y \ge 100 \implies v_y \leftarrow -|v_y|$$
+  </div>
+
+  <h4>3.3.4 Spatial Telemetry Measurement Noise Jitter</h4>
+  <div class="math-card">
+    <p>Spatial noise is injected during Protocol Buffers serialization in <code>SimplePlayer::ToProto</code> to emulate UWB radio multipath and tag jitter ($\pm 30\text{ cm}$):</p>
     $$\tilde{x} = \operatorname{clamp}(x + \delta_x, \, 0, \, 100), \quad \delta_x \sim \mathcal{U}(-0.30, +0.30)\text{ m}$$
     $$\tilde{y} = \operatorname{clamp}(y + \delta_y, \, 0, \, 100), \quad \delta_y \sim \mathcal{U}(-0.30, +0.30)\text{ m}$$
-    <p><em>Separation of Concerns:</em> Injected strictly during <code>ToProto(...) const</code> serialization. Ground-truth physical coordinates remain uncorrupted by sensor jitter across time steps.</p>
+    $$\tilde{z} = \max(0, \, z + \delta_z), \quad \delta_z \sim \mathcal{U}(-0.30, +0.30)\text{ m}$$
+    <p><em>Separation of Physical State and Sensor Jitter:</em> <code>ToProto(...) const</code> is read-only. The ground-truth coordinates (<code>x_</code>, <code>y_</code>, <code>z_</code>) remain pure, preventing measurement noise from accumulating or corrupting physical motion integration across successive steps.</p>
   </div>
 
   <hr>
