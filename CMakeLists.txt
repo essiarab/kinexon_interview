@@ -188,7 +188,7 @@ endif()
 # ============================================================================
 if(BUILD_BENCHMARKS)
   add_executable(benchmark_simple benchmark/benchmark_simple.cpp)
-  target_include_directories(benchmark_simple PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/generator/simple)
+  target_include_directories(benchmark_simple PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/generator/simple ${CMAKE_CURRENT_SOURCE_DIR}/subscriber)
   target_link_libraries(benchmark_simple PRIVATE kinexon_proto Threads::Threads)
 endif()
 

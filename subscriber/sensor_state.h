@@ -31,7 +31,9 @@ struct SensorState {
     if (last_ts > 0 && ts > last_ts) {
       const double dt = static_cast<double>(ts - last_ts) / 1000.0;
       if (dt > 0.0) {
-        speed = std::hypot(x - last_x, y - last_y) / dt;
+        const double dx = static_cast<double>(x - last_x);
+        const double dy = static_cast<double>(y - last_y);
+        speed = std::sqrt(dx * dx + dy * dy) / dt;
       }
     }
     last_ts = ts;

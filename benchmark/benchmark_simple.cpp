@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "position.pb.h"
+#include "sensor_state.h"
 #include "simple_player.h"
 
 namespace {
@@ -92,6 +93,49 @@ void BenchmarkSerialization() {
   std::cout << "=================================================================\n\n";
 }
 
+void BenchmarkSensorStateUpdate() {
+  std::cout << "\n=================================================================\n";
+  std::cout << " Benchmark 3: SensorState::Update (Speed Derivation)\n";
+  std::cout << "=================================================================\n";
+
+  kinexon::SensorState state;
+  state.Update(1000, 10.0f, 20.0f);
+
+  constexpr int kIterations = 10'000'000;
+
+  // Warm-up phase
+  for (int i = 0; i < 50'000; ++i) {
+    const uint64_t ts = 1000 + i * 100;
+    const float x = 10.0f + (i % 100) * 0.1f;
+    const float y = 20.0f + (i % 100) * 0.1f;
+    state.Update(ts, x, y);
+  }
+
+  double sum_speed = 0.0;
+  const auto start = std::chrono::high_resolution_clock::now();
+
+  for (int i = 0; i < kIterations; ++i) {
+    const uint64_t ts = 1000 + i * 100;
+    const float x = 10.0f + (i % 100) * 0.1f;
+    const float y = 20.0f + (i % 100) * 0.1f;
+    sum_speed += state.Update(ts, x, y);
+  }
+
+  const auto end = std::chrono::high_resolution_clock::now();
+  const auto total_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(end - start).count();
+  const double ns_per_op = static_cast<double>(total_ns) / kIterations;
+  const double ops_per_sec = (1.0e9 / static_cast<double>(total_ns)) * kIterations;
+
+  std::cout << " Iterations:    " << kIterations << "\n";
+  std::cout << " Total Time:    " << (total_ns / 1.0e6) << " ms\n";
+  std::cout << " Latency:       " << std::fixed << std::setprecision(2) << ns_per_op
+            << " ns / op\n";
+  std::cout << " Throughput:    " << std::fixed << std::setprecision(0) << (ops_per_sec / 1.0e6)
+            << " million updates / sec\n";
+  std::cout << " Sum Check:     " << sum_speed << "\n";
+  std::cout << "=================================================================\n\n";
+}
+
 }  // namespace
 
 int main() {
@@ -101,6 +145,7 @@ int main() {
 
   BenchmarkKinematicStep();
   BenchmarkSerialization();
+  BenchmarkSensorStateUpdate();
 
   return 0;
 }
