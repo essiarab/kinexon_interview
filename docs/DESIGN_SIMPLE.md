@@ -92,19 +92,53 @@ int main(int argc, char* argv[]) {
 }
 ```
 
-### 3.3 Kinematics & Elastic Boundaries
-Each athlete state $(x, y, v_x, v_y)$ is integrated each tick ($f = 10\text{ Hz}$, $\Delta t = 100\text{ ms}$):
+### 3.3 Kinematics, Velocity Momentum & Measurement Noise
+Each athlete state $(x, y, v_x, v_y)$ is integrated on every tick ($f = 10\text{ Hz}$, $\Delta t = 100\text{ ms}$) through a 4-stage numerical pipeline in [`generator/simple/simple_player.h`](../generator/simple/simple_player.h):
+
+#### 3.3.1 The 2-Step Motion Update Chain ($a \to v \to x$)
+The generator employs a **semi-implicit Euler integration scheme**. Randomness is injected into the second derivative (acceleration), which propagates down to velocity and position:
+
+$$\mathbf{a}_t \xrightarrow{\text{integrates to}} \mathbf{v}_{t+1} \xrightarrow{\text{integrates to}} \mathbf{x}_{t+1}$$
+
 1. **Stochastic Acceleration Impulse:**
+   Random planar accelerations are sampled from a zero-mean uniform distribution:
    $$a_x \sim \mathcal{U}(-a_{\max}, +a_{\max}), \quad a_y \sim \mathcal{U}(-a_{\max}, +a_{\max}), \quad a_{\max} = 3.5\text{ m/s}^2$$
-2. **Velocity Update & Clamping:**
-   $$v_x \leftarrow v_x + a_x \Delta t, \quad v_y \leftarrow v_y + a_y \Delta t$$
-   $$\|\mathbf{v}\|_2 = \sqrt{v_x^2 + v_y^2}$$
-   $$\mathbf{v} \leftarrow \begin{cases} \mathbf{v} \cdot \dfrac{8.5}{\|\mathbf{v}\|_2} & \text{if } \|\mathbf{v}\|_2 > 8.5\text{ m/s} \\ \mathbf{v} & \text{otherwise} \end{cases}$$
-3. **Position Integration:**
-   $$x \leftarrow x + v_x \Delta t, \quad y \leftarrow y + v_y \Delta t$$
-4. **Elastic Boundary Bounce:**
-   $$x \le 0 \lor x \ge 100 \implies v_x \leftarrow -v_x$$
-   $$y \le 0 \lor y \ge 100 \implies v_y \leftarrow -v_y$$
+2. **Velocity Update & Momentum Persistence:**
+   $$v_x(t + \Delta t) = v_x(t) + a_x \Delta t$$
+   $$v_y(t + \Delta t) = v_y(t) + a_y \Delta t$$
+   *Physical Significance*: The entity persists velocity components (`vx_`, `vy_`) between steps rather than accelerations. When acceleration is negligible, athletes naturally coast forward with continuous linear momentum, generating realistic curvilinear locomotion instead of disjointed random teleportation.
+
+#### 3.3.2 Speed Clamping via `std::hypot`
+To reflect biological limits of human running without skewing heading angles, scalar speed is evaluated using the Euclidean $L_2$ norm:
+
+$$\|\mathbf{v}\|_2 = \sqrt{v_x^2 + v_y^2}$$
+
+In C++, [`std::hypot(vx_, vy_)`](../generator/simple/simple_player.h) calculates the hypotenuse without intermediate overflow or underflow. If the scalar speed exceeds $v_{\max} = 8.5\text{ m/s}$ ($\approx 30.6\text{ km/h}$), velocity components are scaled proportionally:
+
+$$\mathbf{v} \leftarrow \begin{cases} \mathbf{v} \cdot \dfrac{v_{\max}}{\|\mathbf{v}\|_2} & \text{if } \|\mathbf{v}\|_2 > v_{\max} \\ \mathbf{v} & \text{otherwise} \end{cases}$$
+
+*Example*: If an impulse pushes velocity to $(v_x, v_y) = (8.0, 6.0)\text{ m/s}$, the magnitude is $\|\mathbf{v}\|_2 = \sqrt{64 + 36} = 10.0\text{ m/s}$. Scaling factor $\alpha = \frac{8.5}{10.0} = 0.85$ yields $\mathbf{v}' = (6.8, 5.1)\text{ m/s}$, maintaining identical directional orientation while capping speed at exactly $8.5\text{ m/s}$.
+
+#### 3.3.3 Position Integration & Elastic Boundary Reflection
+The position is integrated along the updated velocity vector:
+
+$$x(t + \Delta t) = \text{clamp}(x(t) + v_x(t + \Delta t) \Delta t, \, 0, \, 100)$$
+$$y(t + \Delta t) = \text{clamp}(y(t) + v_y(t + \Delta t) \Delta t, \, 0, \, 100)$$
+
+When an athlete reaches the pitch boundary line ($x \le 0 \lor x \ge 100$ or $y \le 0 \lor y \ge 100$), an elastic collision inverts the normal velocity component:
+
+$$\begin{cases} v_x \leftarrow -|v_x| & \text{if } x \ge 100 \\ v_x \leftarrow +|v_x| & \text{if } x \le 0 \end{cases}, \qquad \begin{cases} v_y \leftarrow -|v_y| & \text{if } y \ge 100 \\ v_y \leftarrow +|v_y| & \text{if } y \le 0 \end{cases}$$
+
+#### 3.3.4 Spatial Telemetry Measurement Noise Jitter
+To faithfully replicate radio-frequency tracking inaccuracies (such as UWB multipath and tag antenna orientation jitter), spatial noise is injected during Protocol Buffers serialization in `SimplePlayer::ToProto`:
+
+$$\tilde{x} = \text{clamp}(x + \delta_x, \, 0, \, 100), \quad \delta_x \sim \mathcal{U}(-\epsilon, +\epsilon)$$
+$$\tilde{y} = \text{clamp}(y + \delta_y, \, 0, \, 100), \quad \delta_y \sim \mathcal{U}(-\epsilon, +\epsilon)$$
+$$\tilde{z} = \max(0, \, z + \delta_z), \quad \delta_z \sim \mathcal{U}(-\epsilon, +\epsilon)$$
+
+* **Jitter Envelope**: $\epsilon = 0.30\text{ m}$ ($\pm 30\text{ cm}$).
+* **Boundary Invariant**: Clamping guarantees coordinates in transmitted packets never breach pitch lines.
+* **Separation of Physical State and Sensor Jitter**: `ToProto` is a `const` member function. The ground-truth coordinates (`x_`, `y_`, `z_`) remain mathematically pure, preventing measurement noise from accumulating or corrupting physical integration across subsequent time steps.
 
 ---
 

@@ -178,14 +178,22 @@ int main(int argc, char* argv[]) {
   return kinexon::SimpleEngine(endpoint).Run();
 }</code></pre>
 
-  <h3>3.3 Kinematics &amp; Elastic Boundaries</h3>
+  <h3>3.3 Kinematics, Velocity Momentum &amp; Measurement Noise</h3>
   <div class="math-card">
+    <p><strong>1. The 2-Step Motion Update Chain ($a \to v \to x$):</strong></p>
     $$a_x \sim \mathcal{U}(-3.5, +3.5)\text{ m/s}^2, \quad a_y \sim \mathcal{U}(-3.5, +3.5)\text{ m/s}^2$$
-    $$v_x \leftarrow v_x + a_x \Delta t, \quad v_y \leftarrow v_y + a_y \Delta t$$
+    $$v_x(t + \Delta t) = v_x(t) + a_x \Delta t, \quad v_y(t + \Delta t) = v_y(t) + a_y \Delta t$$
+    <p><em>Inertia &amp; Momentum:</em> Athletes store velocity in state (<code>vx_</code>, <code>vy_</code>), coasting forward when acceleration is near zero to form smooth trajectory curves instead of disjointed teleportation.</p>
+    <p><strong>2. Scalar Speed Clamping via <code>std::hypot</code>:</strong></p>
+    $$\|\mathbf{v}\|_2 = \sqrt{v_x^2 + v_y^2}$$
     $$\mathbf{v} \leftarrow \begin{cases} \mathbf{v} \cdot \dfrac{8.5}{\|\mathbf{v}\|_2} & \text{if } \|\mathbf{v}\|_2 > 8.5\text{ m/s} \\ \mathbf{v} & \text{otherwise} \end{cases}$$
-    $$x \leftarrow x + v_x \Delta t, \quad y \leftarrow y + v_y \Delta t$$
-    $$x \le 0 \lor x \ge 100 \implies v_x \leftarrow -v_x$$
-    $$y \le 0 \lor y \ge 100 \implies v_y \leftarrow -v_y$$
+    <p><strong>3. Position Integration &amp; Elastic Boundary Reflection:</strong></p>
+    $$x(t + \Delta t) = \operatorname{clamp}(x(t) + v_x(t + \Delta t) \Delta t, \, 0, \, 100), \quad y(t + \Delta t) = \operatorname{clamp}(y(t) + v_y(t + \Delta t) \Delta t, \, 0, \, 100)$$
+    $$x \le 0 \lor x \ge 100 \implies v_x \leftarrow -v_x, \qquad y \le 0 \lor y \ge 100 \implies v_y \leftarrow -v_y$$
+    <p><strong>4. Telemetry Measurement Noise Jitter ($\pm 30\text{ cm}$):</strong></p>
+    $$\tilde{x} = \operatorname{clamp}(x + \delta_x, \, 0, \, 100), \quad \delta_x \sim \mathcal{U}(-0.30, +0.30)\text{ m}$$
+    $$\tilde{y} = \operatorname{clamp}(y + \delta_y, \, 0, \, 100), \quad \delta_y \sim \mathcal{U}(-0.30, +0.30)\text{ m}$$
+    <p><em>Separation of Concerns:</em> Injected strictly during <code>ToProto(...) const</code> serialization. Ground-truth physical coordinates remain uncorrupted by sensor jitter across time steps.</p>
   </div>
 
   <hr>

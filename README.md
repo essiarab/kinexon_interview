@@ -53,7 +53,86 @@ flowchart TD
 
 ---
 
-## Prerequisites
+## Kinematics, Motion Model & Noise Simulation
+
+The Simple Generator simulates realistic athlete movement and radio-frequency tracking noise using a multi-stage kinematic pipeline implemented in [`generator/simple/simple_player.h`](generator/simple/simple_player.h):
+
+### 1. The 2-Step Motion Update Chain ($a \to v \to x$)
+Rather than picking random coordinates out of thin air (which would cause erratic teleportation), athletes follow a **semi-implicit Euler kinematic integration**:
+
+$$\text{Random Acceleration } (a_x, a_y) \implies \text{Velocity Update } (v_x, v_y) \implies \text{Position Update } (x, y)$$
+
+* **Step 1: Random Acceleration Impulse**:
+  On each 10 Hz tick ($\Delta t = 0.1\text{ s}$), stochastic acceleration is drawn from a uniform distribution:
+  ```cpp
+  std::uniform_real_distribution<float> d_acc(-kMaxAcceleration, kMaxAcceleration);
+  vx_ += d_acc(rng) * dt;
+  vy_ += d_acc(rng) * dt;
+  ```
+  Where `kMaxAcceleration = 3.5f` ($\text{m/s}^2$). Accelerations are transient perturbations that modify velocity.
+* **Step 2: Velocity Persistence & Momentum**:
+  The `SimplePlayer` entity stores velocity (`vx_`, `vy_`) across ticks. If acceleration on a subsequent tick is zero, the athlete **coasts forward** naturally at their current speed, generating smooth human trajectory curvature rather than jagged motion.
+* **Step 3: Position Integration**:
+  The position is advanced along the updated velocity vector:
+  ```cpp
+  x_ = std::clamp(x_ + vx_ * dt, 0.0f, kFieldMax);
+  y_ = std::clamp(y_ + vy_ * dt, 0.0f, kFieldMax);
+  ```
+
+### 2. Scalar Speed Derivation & Clamping (`std::hypot`)
+To enforce biological human sprinting limits, scalar speed is evaluated using the Euclidean norm:
+
+$$\text{Speed} = \|\vec{v}\|_2 = \sqrt{v_x^2 + v_y^2}$$
+
+In C++, [`std::hypot(vx_, vy_)`](generator/simple/simple_player.h) calculates $\sqrt{v_x^2 + v_y^2}$ safely without intermediate floating-point overflow or underflow:
+
+```cpp
+const float speed = std::hypot(vx_, vy_);
+if (speed > kMaxVelocity) {
+  const float scale = kMaxVelocity / speed;
+  vx_ *= scale;
+  vy_ *= scale;
+}
+```
+
+* **Sprint Cap**: `kMaxVelocity = 8.5f` ($8.5\text{ m/s} \approx 30.6\text{ km/h}$).
+* **Concrete Scaling Example**:
+  If random impulses accelerate an athlete to $v_x = 8.0\text{ m/s}$ and $v_y = 6.0\text{ m/s}$:
+  $$\text{speed} = \sqrt{8.0^2 + 6.0^2} = \sqrt{64.0 + 36.0} = 10.0\text{ m/s}$$
+  Since $10.0 > 8.5\text{ m/s}$, the velocity components are scaled by $\frac{8.5}{10.0} = 0.85$:
+  $$v_x' = 8.0 \times 0.85 = \mathbf{6.8\text{ m/s}}, \quad v_y' = 6.0 \times 0.85 = \mathbf{5.1\text{ m/s}}$$
+  $$\text{speed}' = \sqrt{6.8^2 + 5.1^2} = \sqrt{46.24 + 26.01} = \sqrt{72.25} = \mathbf{8.5\text{ m/s}}$$
+  The player's exact movement heading direction is perfectly preserved while magnitude is clamped.
+
+### 3. Elastic Boundary Reflection
+When an athlete reaches the pitch perimeter ($100.0 \times 100.0\text{ m}$), an elastic collision inverts the normal velocity component:
+
+```cpp
+if (x_ <= 0.0f || x_ >= kFieldMax) vx_ = (x_ <= 0.0f ? std::abs(vx_) : -std::abs(vx_));
+if (y_ <= 0.0f || y_ >= kFieldMax) vy_ = (y_ <= 0.0f ? std::abs(vy_) : -std::abs(vy_));
+```
+
+This reflects the athlete back into the playable pitch area, maintaining continuous roaming.
+
+### 4. Telemetry Measurement Noise Jitter (LPS Sensor Error)
+To simulate ultra-wideband (UWB) radio-frequency positioning noise, stochastic jitter is injected strictly during Protocol Buffers serialization in [`SimplePlayer::ToProto`](generator/simple/simple_player.h):
+
+```cpp
+void ToProto(Position& out, uint64_t ts_ms, std::mt19937& rng) const {
+  std::uniform_real_distribution<float> d_noise(-kNoiseMagnitudeM, kNoiseMagnitudeM);
+  out.set_sensorid(id_);
+  out.set_timestamp_ms(ts_ms);
+
+  auto* pos = out.mutable_position_m();
+  pos->set_x_m(std::clamp(x_ + d_noise(rng), 0.0f, kFieldMax));
+  pos->set_y_m(std::clamp(y_ + d_noise(rng), 0.0f, kFieldMax));
+  pos->set_z_m(std::max(0.0f, z_ + d_noise(rng)));
+}
+```
+
+* **Noise Magnitude**: `kNoiseMagnitudeM = 0.30f` ($\pm 30\text{ cm}$ spatial jitter envelope).
+* **Boundary Safe**: `std::clamp(x_ + d_noise(rng), 0.0f, kFieldMax)` ensures simulated noise near the sidelines never projects coordinates outside the pitch boundary lines.
+* **Separation of Concerns**: Because `ToProto(...)` is a `const` member function, the player's internal physical state (`x_`, `y_`, `z_`) remains pristine and uncorrupted. Measurement noise exists only on the network wire, preventing numerical error from accumulating over time.
 
 On Ubuntu / Debian (including WSL):
 
