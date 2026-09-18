@@ -342,3 +342,8 @@ All components across the repository are verified by GoogleTest unit suites (77 
 - **`ZmqTests` (8 tests in `lib/zmq/tests/zmq_test.cpp`):** ZeroMQ publisher socket options (`sndhwm == 1000`, `linger == 0`), zero-copy message sending, subscriber options, non-blocking empty queue draining (`recv_flags::dontwait`), corrupted non-protobuf payload rejection, end-to-end publish/subscribe Protobuf roundtrip, high-frequency multi-message streaming in order, and zero-linger immediate socket rebinding without collision.
 - **`UtilTests` (4 tests in [`lib/util/tests/util_test.cpp`](../lib/util/tests/util_test.cpp)):** [`ScopedEngineRun`](../lib/util/README.md) RAII atomic flag enter/exit management, previous signal handler restoration on scope exit, `SIGINT` signal interception and engine stop, and exception safety state restoration during stack unwinding.
 
+---
+
+## 8. Out-of-Scope Capabilities & Future Roadmap
+
+For technical capabilities identified for future architectural phases (including Helbing Social Force inter-agent collision avoidance, Hookean boundary steering, goalkeeper penalty box spatial confinement, biomechanical running gait vertical oscillation, multi-threaded MPSC concurrency, and digital low-pass velocity filtering), see the [Future Roadmap & Out-of-Scope Features](../README.md#future-roadmap--out-of-scope-features) chapter in the main repository [`README.md`](../README.md).
