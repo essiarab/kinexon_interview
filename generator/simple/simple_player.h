@@ -47,8 +47,10 @@ class SimplePlayer {
     vx_ += d_acc(rng) * dt;
     vy_ += d_acc(rng) * dt;
 
-    const float speed = std::hypot(vx_, vy_);
-    if (speed > kMaxVelocity) {
+    constexpr float kMaxVelocitySq = kMaxVelocity * kMaxVelocity;
+    const float speed_sq = vx_ * vx_ + vy_ * vy_;
+    if (speed_sq > kMaxVelocitySq) {
+      const float speed = std::sqrt(speed_sq);
       const float scale = kMaxVelocity / speed;
       vx_ *= scale;
       vy_ *= scale;
@@ -82,7 +84,7 @@ class SimplePlayer {
   float Z() const { return z_; }
   float Vx() const { return vx_; }
   float Vy() const { return vy_; }
-  float Speed() const { return std::hypot(vx_, vy_); }
+  float Speed() const { return std::sqrt(vx_ * vx_ + vy_ * vy_); }
 
  private:
   uint64_t id_{0};
