@@ -30,7 +30,6 @@ jobs:
             libprotobuf-dev \
             protobuf-compiler \
             libzmq3-dev \
-            libcppzmq-dev \
             libopencv-dev
 
       - name: Configure CMake

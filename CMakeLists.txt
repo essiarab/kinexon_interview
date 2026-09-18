@@ -26,11 +26,20 @@ enable_testing()
 # Dependencies
 # ============================================================================
 find_package(Protobuf REQUIRED)
-find_package(cppzmq REQUIRED)
 find_package(OpenCV REQUIRED)
 find_package(Threads REQUIRED)
 
 include(FetchContent)
+
+find_package(cppzmq QUIET)
+if(NOT cppzmq_FOUND)
+  FetchContent_Declare(
+    cppzmq
+    GIT_REPOSITORY https://github.com/zeromq/cppzmq.git
+    GIT_TAG v4.10.0
+  )
+  FetchContent_MakeAvailable(cppzmq)
+endif()
 
 # ============================================================================
 # 1. Shared Protocol Buffers Library (kinexon_proto)

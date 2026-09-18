@@ -59,8 +59,9 @@ On Ubuntu / Debian (including WSL):
 
 ```bash
 sudo apt-get update
-sudo apt-get install -y build-essential cmake libprotobuf-dev protobuf-compiler libzmq3-dev libcppzmq-dev libopencv-dev
+sudo apt-get install -y build-essential cmake libprotobuf-dev protobuf-compiler libzmq3-dev libopencv-dev
 ```
+*(Note: `cppzmq` C++ headers are automatically resolved via CMake `FetchContent` if not pre-installed on the host system).*
 
 ---
 

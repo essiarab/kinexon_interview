@@ -4,7 +4,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential cmake protobuf-compiler libprotobuf-dev \
-    libzmq3-dev libcppzmq-dev libopencv-dev ca-certificates git \
+    libzmq3-dev libopencv-dev ca-certificates git \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
