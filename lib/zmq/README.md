@@ -8,14 +8,16 @@ A header-only, RAII-governed C++20 transport library encapsulating **ZeroMQ (ØM
 
 **ZeroMQ (ØMQ / `libzmq`)** is an open-source, high-performance asynchronous messaging library and concurrency framework. Unlike traditional enterprise message brokers (such as RabbitMQ, Apache Kafka, or ActiveMQ), ZeroMQ operates **without a centralized broker daemon**.
 
-```
-Traditional Broker Architecture (High Latency, Bottleneck):
-[Producer]  ---> (TCP) --->  [Broker Daemon (RabbitMQ/Kafka)]  ---> (TCP) --->  [Consumer]
-                                 ^ Stored on disk/server
+```mermaid
+flowchart TD
+    subgraph TRADITIONAL["Traditional Broker Architecture (High Latency Bottleneck)"]
+        P["Producer"] -->|"TCP"| B["Broker Daemon (RabbitMQ / Kafka)<br/>Disk Storage & Routing"]
+        B -->|"TCP"| C["Consumer"]
+    end
 
-ZeroMQ Brokerless Architecture (Zero Hop, Microsecond Latency):
-[Publisher (simple)]  ==================== (Direct TCP/IPC) ====================>  [Subscribers]
-                          No broker, in-process queues, direct sockets
+    subgraph BROKERLESS["ZeroMQ Brokerless Architecture (Zero Hop, Microsecond Latency)"]
+        PUB["Publisher (simple)"] -->|"Direct TCP / IPC (In-Process Queue)"| SUB["Subscribers (subscriber / viewer)"]
+    end
 ```
 
 ### Key Technical Concepts of ZeroMQ

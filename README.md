@@ -172,6 +172,18 @@ Telemetry distribution between the generator, subscriber, and pitch viewer is ha
 - **Background I/O Multiplexing**: Sockets push messages into internal, lock-free queues serviced by background worker threads managed by a ZeroMQ context (`zmq::context_t`). Application threads are never blocked by network handshakes under normal load.
 - **Backpressure via High-Water Mark (HWM)**: Sockets enforce queue size limits to protect system memory from slow or stalling downstream consumers.
 
+```mermaid
+flowchart TD
+    subgraph TRADITIONAL["Traditional Broker Architecture (High Latency Bottleneck)"]
+        P["Producer"] -->|"TCP"| B["Broker Daemon (RabbitMQ / Kafka)<br/>Disk Storage & Routing"]
+        B -->|"TCP"| C["Consumer"]
+    end
+
+    subgraph BROKERLESS["ZeroMQ Brokerless Architecture (Zero Hop, Microsecond Latency)"]
+        PUB["Publisher (simple)"] -->|"Direct TCP / IPC (In-Process Queue)"| SUB["Subscribers (subscriber / viewer)"]
+    end
+```
+
 ### Library Components in `lib/zmq`
 
 For complete technical specifications, see [`lib/zmq/README.md`](lib/zmq/README.md).
