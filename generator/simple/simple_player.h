@@ -43,7 +43,8 @@ class SimplePlayer {
 
   /// \brief Integrates acceleration, clamps sprint velocity, and performs elastic bounces.
   void Step(float dt, std::mt19937& rng) {
-    std::uniform_real_distribution<float> d_acc(-kMaxAcceleration, kMaxAcceleration);
+    static thread_local std::uniform_real_distribution<float> d_acc(-kMaxAcceleration,
+                                                                    kMaxAcceleration);
     vx_ += d_acc(rng) * dt;
     vy_ += d_acc(rng) * dt;
 
@@ -65,7 +66,8 @@ class SimplePlayer {
 
   /// \brief Serializes state into a Protobuf message, injecting realistic spatial noise.
   void ToProto(Position& out, uint64_t ts_ms, std::mt19937& rng) const {
-    std::uniform_real_distribution<float> d_noise(-kNoiseMagnitudeM, kNoiseMagnitudeM);
+    static thread_local std::uniform_real_distribution<float> d_noise(-kNoiseMagnitudeM,
+                                                                      kNoiseMagnitudeM);
     out.set_sensorid(id_);
     out.set_timestamp_ms(ts_ms);
 
