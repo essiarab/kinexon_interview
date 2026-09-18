@@ -28,30 +28,26 @@ For detailed architectural specifications, mathematical models, and data contrac
 
 ## Architecture Overview
 
-```text
-+-------------------------------------------------+
-|            Simple Generator (simple)            |
-| • Single-threaded zero-allocation simulation   |
-| • Semi-implicit Euler integration (x += v*dt)   |
-| • Standard 100x100m pitch roaming               |
-| • Speed clamping [0, 8.0 m/s]                   |
-| • Elastic boundary reflection with restitution  |
-+------------------------+------------------------+
-                         |
-                         | ZeroMQ PUB (tcp://*:5556)
-                         | Protobuf Stream (Position)
-                         v
-        +----------------+----------------+
-        |                                 |
-        v                                 v
-+-----------------------+ +-----------------------------------+
-| Subscriber (subscriber)| |     Simple Viewer (simple_viewer)  |
-| • Real-time stream    | | • Minimalist 2D pitch visualizer  |
-|   auditing            | | • Pitch coordinate mapping        |
-| • Instantaneous speed | | • Team marker rendering           |
-|   derivation (m/s)    | | • Fading motion breadcrumbs       |
-+-----------------------+ +-----------------------------------+
+```mermaid
+flowchart TD
+    GEN["<b>Simple Generator</b> (<code>simple</code>)<br/>• Single-threaded zero-allocation simulation<br/>• Semi-implicit Euler integration (x += v·dt)<br/>• Standard 100x100m pitch roaming<br/>• Speed clamping [0, 8.0 m/s]<br/>• Elastic boundary reflection with restitution"]
+
+    BUS(["<b>ZeroMQ PUB Bus</b> (<code>tcp://*:5556</code>)<br/>Protobuf Stream (<code>Position</code>)"])
+
+    SUB["<b>Subscriber</b> (<code>subscriber</code>)<br/>• Real-time stream auditing<br/>• Instantaneous speed derivation (m/s)"]
+    VIEW["<b>Simple Viewer</b> (<code>simple_viewer</code>)<br/>• Minimalist 2D pitch visualizer<br/>• Pitch coordinate mapping<br/>• Team marker rendering<br/>• Fading motion breadcrumbs"]
+
+    GEN -->|Publish Telemetry| BUS
+    BUS -->|Subscribe| SUB
+    BUS -->|Subscribe| VIEW
 ```
+
+| Component | Target Binary | Role & Responsibility | Key Characteristics |
+| :--- | :--- | :--- | :--- |
+| **Simple Generator** | `./build/simple` | Outfield player simulation & telemetry publisher | Single-threaded, zero-allocation loop, semi-implicit Euler integration, elastic boundary reflection |
+| **Telemetry Bus** | `tcp://*:5556` | Low-latency multicast telemetry distribution | ZeroMQ PUB/SUB socket broadcasting serialized Protocol Buffers `Position` messages |
+| **Subscriber** | `./build/subscriber` | Real-time console stream auditor | Instantaneous velocity derivation ($v = \Delta d / \Delta t$), low-overhead CLI monitoring |
+| **Simple Viewer** | `./build/simple_viewer` | Minimalist 2D pitch visualizer | OpenCV canvas, pitch coordinate scaling, color-coded team markers, motion trails |
 
 ---
 
