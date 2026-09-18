@@ -20,9 +20,25 @@ else()
   add_compile_options(-Wall -Wextra -Wpedantic)
 endif()
 
-enable_testing()
-
+# Build options
 option(BUILD_VIEWER "Build OpenCV-based viewer targets" ON)
+option(BUILD_BENCHMARKS "Build micro-benchmarks" ON)
+option(ENABLE_SANITIZERS "Enable AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
+option(ENABLE_COVERAGE "Enable gcov code coverage instrumentation" OFF)
+
+if(ENABLE_SANITIZERS AND NOT MSVC)
+  message(STATUS "Enabling AddressSanitizer and UndefinedBehaviorSanitizer")
+  add_compile_options(-fsanitize=address,undefined -fno-omit-frame-pointer)
+  add_link_options(-fsanitize=address,undefined)
+endif()
+
+if(ENABLE_COVERAGE AND NOT MSVC)
+  message(STATUS "Enabling code coverage instrumentation")
+  add_compile_options(--coverage -O0 -g)
+  add_link_options(--coverage)
+endif()
+
+enable_testing()
 
 # ============================================================================
 # Dependencies
@@ -155,3 +171,13 @@ add_executable(util_tests lib/util/tests/util_test.cpp)
 target_include_directories(util_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/lib)
 target_link_libraries(util_tests PRIVATE kinexon_zmq GTest::gtest_main)
 add_test(NAME UtilTests COMMAND util_tests)
+
+# ============================================================================
+# 7. Performance Micro-Benchmarks
+# ============================================================================
+if(BUILD_BENCHMARKS)
+  add_executable(benchmark_simple benchmark/benchmark_simple.cpp)
+  target_include_directories(benchmark_simple PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/generator/simple)
+  target_link_libraries(benchmark_simple PRIVATE kinexon_proto Threads::Threads)
+endif()
+

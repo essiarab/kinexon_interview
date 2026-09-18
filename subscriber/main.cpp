@@ -1,12 +1,47 @@
 // Copyright 2026 Kinexon Simulation Platform. All rights reserved.
 //
-// Ultra-minimal entry point for the ZeroMQ telemetry subscriber application.
+// Entry point for the ZeroMQ telemetry subscriber application.
 
+#include <iostream>
 #include <string>
 
 #include "subscriber_engine.h"
 
+namespace {
+
+void PrintUsage(const char* prog) {
+  std::cout
+      << "Kinexon Simple LPS Telemetry Subscriber\n"
+      << "Usage: " << prog << " [OPTIONS]\n\n"
+      << "Options:\n"
+      << "  -e, --endpoint <url>   ZeroMQ subscriber endpoint (default: tcp://localhost:5556)\n"
+      << "  -h, --help             Display this help message and exit\n\n"
+      << "Examples:\n"
+      << "  " << prog << "\n"
+      << "  " << prog << " -e tcp://127.0.0.1:5556\n";
+}
+
+}  // namespace
+
 int main(int argc, char* argv[]) {
-  const std::string endpoint = (argc > 1) ? argv[1] : "tcp://localhost:5556";
+  std::string endpoint = "tcp://localhost:5556";
+
+  for (int i = 1; i < argc; ++i) {
+    const std::string arg = argv[i];
+    if (arg == "-h" || arg == "--help") {
+      PrintUsage(argv[0]);
+      return 0;
+    } else if ((arg == "-e" || arg == "--endpoint") && i + 1 < argc) {
+      endpoint = argv[++i];
+    } else if (arg.rfind("-", 0) != 0) {
+      // Positional endpoint argument for backwards compatibility
+      endpoint = arg;
+    } else {
+      std::cerr << "Unknown option: " << arg << "\n";
+      PrintUsage(argv[0]);
+      return 1;
+    }
+  }
+
   return kinexon::SubscriberEngine(endpoint).Run();
 }

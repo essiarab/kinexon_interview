@@ -3,11 +3,10 @@
 // Dedicated unit tests for the ZeroMQ transport library (lib/zmq).
 
 #include <chrono>
+#include <gtest/gtest.h>
 #include <string>
 #include <thread>
 #include <vector>
-
-#include <gtest/gtest.h>
 #include <zmq.hpp>
 
 #include "position.pb.h"

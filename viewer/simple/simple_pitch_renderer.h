@@ -6,12 +6,12 @@
 #define KINEXON_SIMPLE_PITCH_RENDERER_H_
 
 #include <iomanip>
+#include <opencv2/core.hpp>
+#include <opencv2/imgproc.hpp>
 #include <sstream>
 #include <string>
 #include <unordered_map>
 
-#include <opencv2/core.hpp>
-#include <opencv2/imgproc.hpp>
 #include "simple_sensor_track.h"
 #include "simple_view_config.h"
 
@@ -36,8 +36,8 @@ class SimplePitchRenderer {
 
     // 3. Halfway line
     float half_len = config.field_length_m / 2.0f;
-    cv::line(canvas, config.ToScreen(half_len, 0.0f), config.ToScreen(half_len, config.field_width_m),
-             Palette::kWhiteLines, 2, cv::LINE_AA);
+    cv::line(canvas, config.ToScreen(half_len, 0.0f),
+             config.ToScreen(half_len, config.field_width_m), Palette::kWhiteLines, 2, cv::LINE_AA);
 
     // 4. Center circle (9.15m radius) and center spot
     cv::Point center = config.ToScreen(half_len, config.field_width_m / 2.0f);
@@ -78,8 +78,8 @@ class SimplePitchRenderer {
       std::stringstream speed_ss;
       speed_ss << std::fixed << std::setprecision(1) << track.Speed() << "m/s";
 
-      cv::putText(canvas, id_text, cv::Point(pos.x + 14, pos.y + 4),
-                  cv::FONT_HERSHEY_SIMPLEX, 0.45, Palette::kTextPrimary, 1, cv::LINE_AA);
+      cv::putText(canvas, id_text, cv::Point(pos.x + 14, pos.y + 4), cv::FONT_HERSHEY_SIMPLEX, 0.45,
+                  Palette::kTextPrimary, 1, cv::LINE_AA);
       cv::putText(canvas, speed_ss.str(), cv::Point(pos.x + 14, pos.y + 16),
                   cv::FONT_HERSHEY_SIMPLEX, 0.35, Palette::kTextSecondary, 1, cv::LINE_AA);
     }
@@ -88,10 +88,11 @@ class SimplePitchRenderer {
   static void DrawHud(cv::Mat& canvas, size_t active_sensors, const SimpleViewConfig& config) {
     // Top Header Banner (y = 22)
     std::stringstream ss;
-    ss << "Kinexon Simple LPS Viewer | Active: " << active_sensors << " Sensors | Field: "
-       << static_cast<int>(config.field_length_m) << "x" << static_cast<int>(config.field_width_m) << "m";
-    cv::putText(canvas, ss.str(), cv::Point(config.margin_px, 22),
-                cv::FONT_HERSHEY_SIMPLEX, 0.48, Palette::kTextPrimary, 1, cv::LINE_AA);
+    ss << "Kinexon Simple LPS Viewer | Active: " << active_sensors
+       << " Sensors | Field: " << static_cast<int>(config.field_length_m) << "x"
+       << static_cast<int>(config.field_width_m) << "m";
+    cv::putText(canvas, ss.str(), cv::Point(config.margin_px, 22), cv::FONT_HERSHEY_SIMPLEX, 0.48,
+                Palette::kTextPrimary, 1, cv::LINE_AA);
 
     std::string hotkey = "[Q] / [Esc] Quit";
     cv::Size hotkey_size = cv::getTextSize(hotkey, cv::FONT_HERSHEY_SIMPLEX, 0.42, 1, nullptr);
@@ -101,13 +102,13 @@ class SimplePitchRenderer {
 
     // Bottom Footer Legend
     int bottom_y = config.canvas_height_px - 16;
-    std::string legend = "Simple 2D tracking view | Instantaneous velocity (m/s) | S1-S10 individual sensor colors";
-    cv::putText(canvas, legend, cv::Point(config.margin_px, bottom_y),
-                cv::FONT_HERSHEY_SIMPLEX, 0.36, Palette::kTextSecondary, 1, cv::LINE_AA);
+    std::string legend =
+        "Simple 2D tracking view | Instantaneous velocity (m/s) | S1-S10 individual sensor colors";
+    cv::putText(canvas, legend, cv::Point(config.margin_px, bottom_y), cv::FONT_HERSHEY_SIMPLEX,
+                0.36, Palette::kTextSecondary, 1, cv::LINE_AA);
   }
 
-  static void Render(cv::Mat& canvas,
-                     const SimpleViewConfig& config,
+  static void Render(cv::Mat& canvas, const SimpleViewConfig& config,
                      const std::unordered_map<uint64_t, SimpleSensorTrack>& tracks) {
     DrawPitch(canvas, config);
     DrawTrails(canvas, tracks, config);

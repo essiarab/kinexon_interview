@@ -12,6 +12,7 @@
 #include <cmath>
 #include <cstdint>
 #include <random>
+#include <vector>
 
 #include "position.pb.h"
 
@@ -21,12 +22,12 @@ namespace kinexon {
 // Physical and Kinematic Constants
 // ============================================================================
 
-constexpr float kFieldMax = 100.0f;          ///< Baseline square field size in meters.
-constexpr float kMaxVelocity = 8.5f;         ///< Human sprinting velocity cap in m/s (~30.6 km/h).
-constexpr float kMaxAcceleration = 3.5f;     ///< Peak player acceleration in m/s^2.
-constexpr float kNoiseMagnitudeM = 0.30f;    ///< Spatial measurement jitter envelope (+/- 30 cm).
-constexpr uint32_t kNumSensors = 10;         ///< Default athlete count.
-constexpr int kFrequencyHz = 10;             ///< Nominal simulation broadcast rate.
+constexpr float kFieldMax = 100.0f;        ///< Baseline square field size in meters.
+constexpr float kMaxVelocity = 8.5f;       ///< Human sprinting velocity cap in m/s (~30.6 km/h).
+constexpr float kMaxAcceleration = 3.5f;   ///< Peak player acceleration in m/s^2.
+constexpr float kNoiseMagnitudeM = 0.30f;  ///< Spatial measurement jitter envelope (+/- 30 cm).
+constexpr uint32_t kNumSensors = 10;       ///< Default athlete count.
+constexpr int kFrequencyHz = 10;           ///< Nominal simulation broadcast rate.
 
 // ============================================================================
 // Athlete Entity & Kinematics
@@ -56,8 +57,10 @@ class SimplePlayer {
     x_ = std::clamp(x_ + vx_ * dt, 0.0f, kFieldMax);
     y_ = std::clamp(y_ + vy_ * dt, 0.0f, kFieldMax);
 
-    if (x_ <= 0.0f || x_ >= kFieldMax) vx_ = (x_ <= 0.0f ? std::abs(vx_) : -std::abs(vx_));
-    if (y_ <= 0.0f || y_ >= kFieldMax) vy_ = (y_ <= 0.0f ? std::abs(vy_) : -std::abs(vy_));
+    if (x_ <= 0.0f || x_ >= kFieldMax)
+      vx_ = (x_ <= 0.0f ? std::abs(vx_) : -std::abs(vx_));
+    if (y_ <= 0.0f || y_ >= kFieldMax)
+      vy_ = (y_ <= 0.0f ? std::abs(vy_) : -std::abs(vy_));
   }
 
   /// \brief Serializes state into a Protobuf message, injecting realistic spatial noise.
@@ -91,15 +94,26 @@ class SimplePlayer {
 };
 
 inline uint64_t NowMs() {
-  return static_cast<uint64_t>(
-      std::chrono::duration_cast<std::chrono::milliseconds>(
-          std::chrono::system_clock::now().time_since_epoch()).count());
+  return static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::milliseconds>(
+                                   std::chrono::system_clock::now().time_since_epoch())
+                                   .count());
 }
 
 inline std::array<SimplePlayer, kNumSensors> CreateDefaultPlayers() {
   std::array<SimplePlayer, kNumSensors> players;
   for (uint64_t id = 1; id <= kNumSensors; ++id) {
     players[id - 1] = SimplePlayer(id, 20.0f + id * 5.0f, 20.0f + id * 5.0f, 1.5f, 0.0f, 0.0f);
+  }
+  return players;
+}
+
+inline std::vector<SimplePlayer> CreateCustomPlayers(size_t count) {
+  std::vector<SimplePlayer> players;
+  players.reserve(count);
+  for (uint64_t id = 1; id <= count; ++id) {
+    const float init_x = 10.0f + static_cast<float>((id - 1) % 10) * 8.0f;
+    const float init_y = 10.0f + static_cast<float>(((id - 1) / 10) % 10) * 8.0f;
+    players.emplace_back(id, init_x, init_y, 1.5f, 0.0f, 0.0f);
   }
   return players;
 }

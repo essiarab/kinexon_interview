@@ -21,9 +21,9 @@ namespace kinexon {
 /// \brief Pure data structure representing the last known sensor coordinate fix
 /// and encapsulating instantaneous velocity derivation.
 struct SensorState {
-  uint64_t last_ts{0};     ///< Epoch timestamp of last packet in milliseconds.
-  float last_x{0.0f};      ///< Pitch coordinate X in meters.
-  float last_y{0.0f};      ///< Pitch coordinate Y in meters.
+  uint64_t last_ts{0};  ///< Epoch timestamp of last packet in milliseconds.
+  float last_x{0.0f};   ///< Pitch coordinate X in meters.
+  float last_y{0.0f};   ///< Pitch coordinate Y in meters.
 
   /// \brief Updates sensor fix and returns instantaneous velocity in m/s.
   double Update(uint64_t ts, float x, float y) {
@@ -55,8 +55,8 @@ struct SensorState {
 inline void PrintTelemetry(const Position& msg, double speed) {
   std::printf("Sensor %02lu | t=%lums | pos: (%6.2f, %6.2f, %4.2f)m | speed: %4.2f m/s\n",
               static_cast<unsigned long>(msg.sensorid()),
-              static_cast<unsigned long>(msg.timestamp_ms()),
-              msg.position_m().x_m(), msg.position_m().y_m(), msg.position_m().z_m(), speed);
+              static_cast<unsigned long>(msg.timestamp_ms()), msg.position_m().x_m(),
+              msg.position_m().y_m(), msg.position_m().z_m(), speed);
 }
 
 /// \brief Optional callback handler invoked on each ingested telemetry packet.

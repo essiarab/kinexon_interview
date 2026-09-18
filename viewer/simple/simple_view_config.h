@@ -7,9 +7,9 @@
 
 #include <cmath>
 #include <cstdint>
-#include <string>
-
+#include <iostream>
 #include <opencv2/core.hpp>
+#include <string>
 
 namespace kinexon {
 namespace simple_viewer {
@@ -42,10 +42,9 @@ struct SimpleViewConfig {
   std::string snapshot_path;
   int snapshot_frames{15};
   float snapshot_duration_s{0.0f};
+  bool help_requested{false};
 
-  SimpleViewConfig() {
-    RecalculateDimensions();
-  }
+  SimpleViewConfig() { RecalculateDimensions(); }
 
   void SetDimensions(float length_m, float width_m) {
     field_length_m = length_m;
@@ -78,19 +77,44 @@ struct SimpleViewConfig {
   }
 };
 
+inline void PrintViewerUsage(const char* prog) {
+  std::cout
+      << "Kinexon Simple 2D Pitch Visualizer\n"
+      << "Usage: " << prog << " [OPTIONS]\n\n"
+      << "Options:\n"
+      << "  --endpoint <url>         ZeroMQ subscriber endpoint (default: tcp://localhost:5556)\n"
+      << "  -l, --length <meters>    Pitch length in meters (default: 100.0)\n"
+      << "  -w, --width <meters>     Pitch width in meters (default: 100.0)\n"
+      << "  --fifa                   Configure standard FIFA regulation pitch (105x68m)\n"
+      << "  --snapshot <path>        Save canvas screenshot to image file and exit\n"
+      << "  --frames <count>         Number of frames before saving snapshot (default: 15)\n"
+      << "  --duration <seconds>     Seconds to capture before saving snapshot\n"
+      << "  -h, --help               Display this help message and exit\n\n"
+      << "Examples:\n"
+      << "  " << prog << "\n"
+      << "  " << prog << " --fifa\n"
+      << "  " << prog << " --snapshot /tmp/pitch.png --frames 30\n";
+}
+
 inline SimpleViewConfig ParseSimpleViewerCommandLine(int argc, char* argv[]) {
   SimpleViewConfig config;
   for (int i = 1; i < argc; ++i) {
     std::string norm_arg(argv[i]);
     for (char& c : norm_arg) {
-      if (c == '_') c = '-';
+      if (c == '_')
+        c = '-';
     }
-    if (norm_arg == "--endpoint" && i + 1 < argc) {
+    if (norm_arg == "-h" || norm_arg == "--help") {
+      config.help_requested = true;
+      return config;
+    } else if (norm_arg == "--endpoint" && i + 1 < argc) {
       config.endpoint = argv[++i];
-    } else if ((norm_arg == "--length" || norm_arg == "-l" || norm_arg == "--field-length") && i + 1 < argc) {
+    } else if ((norm_arg == "--length" || norm_arg == "-l" || norm_arg == "--field-length") &&
+               i + 1 < argc) {
       config.field_length_m = std::stof(argv[++i]);
       config.RecalculateDimensions();
-    } else if ((norm_arg == "--width" || norm_arg == "-w" || norm_arg == "--field-width") && i + 1 < argc) {
+    } else if ((norm_arg == "--width" || norm_arg == "-w" || norm_arg == "--field-width") &&
+               i + 1 < argc) {
       config.field_width_m = std::stof(argv[++i]);
       config.RecalculateDimensions();
     } else if (norm_arg == "--fifa" || norm_arg == "--fifa-regulation") {

@@ -27,9 +27,7 @@ class SubscriberEngine {
  public:
   explicit SubscriberEngine(std::string endpoint = "tcp://localhost:5556",
                             TelemetryHandler on_telemetry = PrintTelemetry)
-      : endpoint_(std::move(endpoint)),
-        sub_(endpoint_),
-        on_telemetry_(std::move(on_telemetry)) {
+      : endpoint_(std::move(endpoint)), sub_(endpoint_), on_telemetry_(std::move(on_telemetry)) {
     sub_.RawSocket().set(zmq::sockopt::rcvtimeo, 250);
   }
 

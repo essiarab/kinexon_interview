@@ -7,7 +7,6 @@
 
 #include <cerrno>
 #include <string>
-
 #include <zmq.hpp>
 
 namespace kinexon {

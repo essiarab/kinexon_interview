@@ -4,9 +4,8 @@
 
 #include <atomic>
 #include <csignal>
-#include <stdexcept>
-
 #include <gtest/gtest.h>
+#include <stdexcept>
 
 #include "util/scoped_engine_run.h"
 

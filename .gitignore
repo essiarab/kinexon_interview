@@ -1,5 +1,5 @@
 # Build directories
-build/
+build*/
 bin/
 lib_out/
 
@@ -21,7 +21,6 @@ compile_commands.json
 *.gcov
 
 # IDE and OS files
-.vscode/
 .idea/
 .DS_Store
 Thumbs.db

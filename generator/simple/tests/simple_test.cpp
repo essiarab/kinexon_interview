@@ -5,11 +5,11 @@
 
 #include <chrono>
 #include <cmath>
+#include <gtest/gtest.h>
 #include <random>
 #include <thread>
-
-#include <gtest/gtest.h>
 #include <zmq.hpp>
+
 #include "position.pb.h"
 #include "simple_engine.h"
 #include "simple_player.h"
@@ -135,9 +135,7 @@ TEST(SimpleTests, EngineLifecycleCanBeStopped) {
   SimpleEngine engine(endpoint);
   EXPECT_FALSE(engine.IsRunning());
 
-  std::thread runner([&]() {
-    engine.Run();
-  });
+  std::thread runner([&]() { engine.Run(); });
 
   while (!engine.IsRunning()) {
     std::this_thread::yield();

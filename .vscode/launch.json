@@ -1,0 +1,85 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Debug Simple Generator",
+      "type": "cppdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/simple",
+      "args": ["--endpoint", "tcp://*:5556", "--players", "10", "--rate", "10"],
+      "stopAtEntry": false,
+      "cwd": "${workspaceFolder}",
+      "environment": [],
+      "externalConsole": false,
+      "MIMode": "gdb",
+      "setupCommands": [
+        {
+          "description": "Enable pretty-printing for gdb",
+          "text": "-enable-pretty-printing",
+          "ignoreFailures": true
+        }
+      ],
+      "preLaunchTask": "Build All (Release)"
+    },
+    {
+      "name": "Debug Subscriber",
+      "type": "cppdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/subscriber",
+      "args": ["--endpoint", "tcp://localhost:5556"],
+      "stopAtEntry": false,
+      "cwd": "${workspaceFolder}",
+      "environment": [],
+      "externalConsole": false,
+      "MIMode": "gdb",
+      "setupCommands": [
+        {
+          "description": "Enable pretty-printing for gdb",
+          "text": "-enable-pretty-printing",
+          "ignoreFailures": true
+        }
+      ],
+      "preLaunchTask": "Build All (Release)"
+    },
+    {
+      "name": "Debug Simple Viewer",
+      "type": "cppdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/simple_viewer",
+      "args": ["--endpoint", "tcp://localhost:5556"],
+      "stopAtEntry": false,
+      "cwd": "${workspaceFolder}",
+      "environment": [],
+      "externalConsole": false,
+      "MIMode": "gdb",
+      "setupCommands": [
+        {
+          "description": "Enable pretty-printing for gdb",
+          "text": "-enable-pretty-printing",
+          "ignoreFailures": true
+        }
+      ],
+      "preLaunchTask": "Build All (Release)"
+    },
+    {
+      "name": "Debug Unit Tests (SimpleTests)",
+      "type": "cppdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/simple_tests",
+      "args": [],
+      "stopAtEntry": false,
+      "cwd": "${workspaceFolder}",
+      "environment": [],
+      "externalConsole": false,
+      "MIMode": "gdb",
+      "setupCommands": [
+        {
+          "description": "Enable pretty-printing for gdb",
+          "text": "-enable-pretty-printing",
+          "ignoreFailures": true
+        }
+      ],
+      "preLaunchTask": "Build All (Release)"
+    }
+  ]
+}

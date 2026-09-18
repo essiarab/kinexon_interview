@@ -8,9 +8,9 @@
 #include <cmath>
 #include <cstdint>
 #include <deque>
+#include <opencv2/core.hpp>
 #include <vector>
 
-#include <opencv2/core.hpp>
 #include "position.pb.h"
 
 namespace kinexon {
@@ -21,32 +21,32 @@ namespace simple_viewer {
 // ============================================================================
 
 namespace Palette {
-  const cv::Scalar kGrass(22, 68, 22);             ///< Solid dark green pitch lawn.
-  const cv::Scalar kWhiteLines(240, 240, 240);      ///< Boundary and center markings.
-  const cv::Scalar kTextPrimary(255, 255, 255);     ///< Primary high-contrast text.
-  const cv::Scalar kTextSecondary(200, 200, 200);   ///< Secondary annotations.
+const cv::Scalar kGrass(22, 68, 22);             ///< Solid dark green pitch lawn.
+const cv::Scalar kWhiteLines(240, 240, 240);     ///< Boundary and center markings.
+const cv::Scalar kTextPrimary(255, 255, 255);    ///< Primary high-contrast text.
+const cv::Scalar kTextSecondary(200, 200, 200);  ///< Secondary annotations.
 
-  inline cv::Scalar GetSensorColor(uint64_t sensor_id) {
-    static const std::vector<cv::Scalar> kColors = {
-        cv::Scalar(0, 0, 255),      // S1: Red
-        cv::Scalar(255, 140, 0),    // S2: Deep Sky Blue
-        cv::Scalar(0, 215, 255),    // S3: Gold
-        cv::Scalar(255, 0, 255),    // S4: Magenta
-        cv::Scalar(0, 255, 255),    // S5: Yellow
-        cv::Scalar(255, 191, 0),    // S6: Sky Blue
-        cv::Scalar(180, 105, 255),  // S7: Light Pink
-        cv::Scalar(0, 165, 255),    // S8: Orange
-        cv::Scalar(50, 205, 50),    // S9: Lime Green
-        cv::Scalar(226, 43, 138),   // S10: Violet
-        cv::Scalar(128, 0, 255),    // S11: Purple
-        cv::Scalar(0, 255, 128),    // S12: Spring Green
-        cv::Scalar(255, 0, 128),    // S13: Rose
-        cv::Scalar(255, 215, 0),    // S14: Amber
-        cv::Scalar(60, 180, 75),    // S15: Grass Green
-        cv::Scalar(70, 240, 240)    // S16: Aqua
-    };
-    return kColors[(sensor_id - 1) % kColors.size()];
-  }
+inline cv::Scalar GetSensorColor(uint64_t sensor_id) {
+  static const std::vector<cv::Scalar> kColors = {
+      cv::Scalar(0, 0, 255),      // S1: Red
+      cv::Scalar(255, 140, 0),    // S2: Deep Sky Blue
+      cv::Scalar(0, 215, 255),    // S3: Gold
+      cv::Scalar(255, 0, 255),    // S4: Magenta
+      cv::Scalar(0, 255, 255),    // S5: Yellow
+      cv::Scalar(255, 191, 0),    // S6: Sky Blue
+      cv::Scalar(180, 105, 255),  // S7: Light Pink
+      cv::Scalar(0, 165, 255),    // S8: Orange
+      cv::Scalar(50, 205, 50),    // S9: Lime Green
+      cv::Scalar(226, 43, 138),   // S10: Violet
+      cv::Scalar(128, 0, 255),    // S11: Purple
+      cv::Scalar(0, 255, 128),    // S12: Spring Green
+      cv::Scalar(255, 0, 128),    // S13: Rose
+      cv::Scalar(255, 215, 0),    // S14: Amber
+      cv::Scalar(60, 180, 75),    // S15: Grass Green
+      cv::Scalar(70, 240, 240)    // S16: Aqua
+  };
+  return kColors[(sensor_id - 1) % kColors.size()];
+}
 }  // namespace Palette
 
 // ============================================================================
@@ -59,7 +59,8 @@ constexpr size_t kMaxTrailLength = 25;
 // Sensor Tracking State
 // ============================================================================
 
-/// \brief Encapsulated historical sensor state, instantaneous velocity, and metric breadcrumb trail.
+/// \brief Encapsulated historical sensor state, instantaneous velocity, and metric breadcrumb
+/// trail.
 class SimpleSensorTrack {
  public:
   SimpleSensorTrack() = default;

@@ -6,7 +6,6 @@
 #define KINEXON_LIB_ZMQ_PUBLISHER_H_
 
 #include <string>
-
 #include <zmq.hpp>
 
 namespace kinexon {

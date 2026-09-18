@@ -1,0 +1,6 @@
+# LeakSanitizer suppressions for third-party GUI/font rendering libraries (OpenCV, Fontconfig, GLib)
+leak:libfontconfig
+leak:libglib-2.0
+leak:libfreetype
+leak:libX11
+leak:libgobject-2.0

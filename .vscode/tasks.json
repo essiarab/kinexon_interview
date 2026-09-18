@@ -1,0 +1,50 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Build All (Release)",
+      "type": "shell",
+      "command": "cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release && cmake --build build -j",
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "problemMatcher": ["$gcc"]
+    },
+    {
+      "label": "Build All (Sanitizers ASan/UBSan)",
+      "type": "shell",
+      "command": "cmake -B build_san -G Ninja -DCMAKE_BUILD_TYPE=Debug -DENABLE_SANITIZERS=ON && cmake --build build_san -j",
+      "group": "build",
+      "problemMatcher": ["$gcc"]
+    },
+    {
+      "label": "Run Unit Tests",
+      "type": "shell",
+      "command": "xvfb-run -a ctest --test-dir build --output-on-failure --verbose",
+      "group": {
+        "kind": "test",
+        "isDefault": true
+      },
+      "dependsOn": "Build All (Release)"
+    },
+    {
+      "label": "Run Sanitizer Tests",
+      "type": "shell",
+      "command": "xvfb-run -a ctest --test-dir build_san --output-on-failure --verbose",
+      "group": "test",
+      "dependsOn": "Build All (Sanitizers ASan/UBSan)"
+    },
+    {
+      "label": "Run Micro-Benchmarks",
+      "type": "shell",
+      "command": "./build/benchmark_simple",
+      "dependsOn": "Build All (Release)"
+    },
+    {
+      "label": "Format Codebase (clang-format)",
+      "type": "shell",
+      "command": "find generator subscriber viewer lib benchmark -name '*.h' -o -name '*.cpp' | xargs clang-format -i"
+    }
+  ]
+}

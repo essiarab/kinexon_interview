@@ -5,13 +5,13 @@
 
 #include <chrono>
 #include <cmath>
+#include <gtest/gtest.h>
 #include <string>
 #include <thread>
 #include <unordered_map>
 #include <utility>
 #include <vector>
 
-#include <gtest/gtest.h>
 #include "position.pb.h"
 #include "sensor_state.h"
 #include "subscriber_engine.h"
@@ -156,7 +156,8 @@ TEST(SubscriberZeroMQTest, ZmqSubscriberReceivesAndParsesStream) {
 // 4. SubscriberEngine Single-Tick & Callback Handler Test
 // ============================================================================
 
-/// \brief Verifies that SubscriberEngine::Step processes packets and dispatches to TelemetryHandler.
+/// \brief Verifies that SubscriberEngine::Step processes packets and dispatches to
+/// TelemetryHandler.
 TEST(SubscriberEngineTest, StepProcessesMessageAndInvokesCallback) {
   const std::string endpoint = "ipc:///tmp/kinexon_sim_engine_unit_test.ipc";
   zmq::context_t pub_context(1);
@@ -195,9 +196,7 @@ TEST(SubscriberEngineTest, EngineLifecycleCanBeStopped) {
   SubscriberEngine engine(endpoint);
   EXPECT_FALSE(engine.IsRunning());
 
-  std::thread runner([&]() {
-    engine.Run();
-  });
+  std::thread runner([&]() { engine.Run(); });
 
   while (!engine.IsRunning()) {
     std::this_thread::yield();
@@ -269,9 +268,7 @@ TEST(SubscriberEngineTest, EngineRunsWithDefaultTelemetryHandler) {
   msg.SerializeToString(&payload);
   pub.send(zmq::message_t(payload.data(), payload.size()), zmq::send_flags::none);
 
-  std::thread runner([&]() {
-    engine.Run();
-  });
+  std::thread runner([&]() { engine.Run(); });
 
   while (!engine.IsRunning()) {
     std::this_thread::yield();

@@ -3,10 +3,10 @@
 // Unit tests for the minimalist Simple Viewer.
 
 #include <chrono>
+#include <gtest/gtest.h>
 #include <thread>
 #include <vector>
 
-#include <gtest/gtest.h>
 #include "simple_pitch_renderer.h"
 #include "simple_sensor_track.h"
 #include "simple_view_config.h"
@@ -491,9 +491,7 @@ TEST(SimpleViewerEngineTest, EngineLifecycleCanBeStopped) {
 
   EXPECT_FALSE(viewer.IsRunning());
 
-  std::thread runner([&]() {
-    viewer.Run();
-  });
+  std::thread runner([&]() { viewer.Run(); });
 
   while (!viewer.IsRunning()) {
     std::this_thread::yield();
@@ -638,9 +636,7 @@ TEST(SimpleViewerEngineLifecycleTest, RunInteractiveStepsAndExitsCleanly) {
 
   EXPECT_FALSE(viewer.IsRunning());
 
-  std::thread runner([&]() {
-    viewer.Run();
-  });
+  std::thread runner([&]() { viewer.Run(); });
 
   while (!viewer.IsRunning()) {
     std::this_thread::yield();

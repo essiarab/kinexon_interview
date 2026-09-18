@@ -12,10 +12,25 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  code-formatting:
+    name: Code Formatting (clang-format)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Install clang-format
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang-format
+
+      - name: Verify Formatting
+        run: |
+          find generator subscriber viewer lib benchmark -name "*.h" -o -name "*.cpp" | xargs clang-format --dry-run --Werror
+
   build-and-test:
     name: Build & Test (Ubuntu C++20)
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
@@ -37,7 +52,8 @@ jobs:
         run: |
           cmake -B build -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
-            -DCMAKE_CXX_STANDARD=20
+            -DCMAKE_CXX_STANDARD=20 \
+            -DBUILD_BENCHMARKS=ON
 
       - name: Build All Targets
         run: cmake --build build --parallel $(nproc)
@@ -45,10 +61,51 @@ jobs:
       - name: Execute CTest Unit Test Suites
         run: xvfb-run -a ctest --test-dir build --output-on-failure --verbose
 
+      - name: Run Micro-Benchmarks
+        run: ./build/benchmark_simple
+
+      - name: Validate CLI Arguments & Help Menus
+        run: |
+          ./build/simple --help
+          ./build/subscriber --help
+          ./build/simple_viewer --help
+
+  sanitizers:
+    name: Runtime Sanitizers (ASan / UBSan)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Install System Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential \
+            cmake \
+            ninja-build \
+            libprotobuf-dev \
+            protobuf-compiler \
+            libzmq3-dev \
+            libopencv-dev \
+            xvfb
+
+      - name: Configure CMake with Sanitizers
+        run: |
+          cmake -B build_san -G Ninja \
+            -DCMAKE_BUILD_TYPE=Debug \
+            -DCMAKE_CXX_STANDARD=20 \
+            -DENABLE_SANITIZERS=ON
+
+      - name: Build Targets with Sanitizers
+        run: cmake --build build_san --parallel $(nproc)
+
+      - name: Run CTest with ASan / UBSan
+        run: LSAN_OPTIONS=suppressions=${{ github.workspace }}/lsan.supp xvfb-run -a ctest --test-dir build_san --output-on-failure --verbose
+
   docker-validation:
     name: Docker Build Validation
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4

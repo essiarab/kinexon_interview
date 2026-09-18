@@ -8,13 +8,13 @@
 #include <atomic>
 #include <chrono>
 #include <iostream>
+#include <opencv2/highgui.hpp>
+#include <opencv2/imgproc.hpp>
 #include <string>
 #include <thread>
 #include <unordered_map>
 #include <utility>
 
-#include <opencv2/highgui.hpp>
-#include <opencv2/imgproc.hpp>
 #include "position.pb.h"
 #include "simple_pitch_renderer.h"
 #include "simple_sensor_track.h"
@@ -43,9 +43,7 @@ class SimpleViewerEngine {
   }
 
   /// \brief Renders all visual layers (pitch, trails, athletes, HUD) to canvas.
-  void Render(cv::Mat& canvas) const {
-    SimplePitchRenderer::Render(canvas, config_, tracks_);
-  }
+  void Render(cv::Mat& canvas) const { SimplePitchRenderer::Render(canvas, config_, tracks_); }
 
   /// \brief Allocates an uninitialized canvas sized according to configured pitch geometry.
   cv::Mat CreateCanvas() const {
@@ -88,7 +86,8 @@ class SimpleViewerEngine {
 
     std::cout << "[SimpleViewer] Listening on " << config_.endpoint << "\n"
               << "[SimpleViewer] Pitch: " << config_.field_length_m << "x" << config_.field_width_m
-              << "m | Resolution: " << config_.canvas_width_px << "x" << config_.canvas_height_px << std::endl;
+              << "m | Resolution: " << config_.canvas_width_px << "x" << config_.canvas_height_px
+              << std::endl;
 
     while (running_) {
       Step();
@@ -106,12 +105,11 @@ class SimpleViewerEngine {
   /// \brief Runs headless off-screen rendering until target frames/duration, saving image.
   int RunSnapshot() {
     if (config_.snapshot_duration_s > 0.0f) {
-      std::cout << "[SimpleViewer] Capturing snapshot after "
-                << config_.snapshot_duration_s << "s to "
-                << config_.snapshot_path << "..." << std::endl;
+      std::cout << "[SimpleViewer] Capturing snapshot after " << config_.snapshot_duration_s
+                << "s to " << config_.snapshot_path << "..." << std::endl;
     } else {
-      std::cout << "[SimpleViewer] Capturing " << config_.snapshot_frames
-                << " frames to " << config_.snapshot_path << "..." << std::endl;
+      std::cout << "[SimpleViewer] Capturing " << config_.snapshot_frames << " frames to "
+                << config_.snapshot_path << "..." << std::endl;
     }
 
     int frames_captured = 0;
@@ -132,17 +130,19 @@ class SimpleViewerEngine {
 
     cv::Mat frame = RenderFrame();
     cv::imwrite(config_.snapshot_path, frame);
-    std::cout << "[SimpleViewer] Saved snapshot to " << config_.snapshot_path
-              << " (" << tracks_.size() << " sensors rendered)" << std::endl;
+    std::cout << "[SimpleViewer] Saved snapshot to " << config_.snapshot_path << " ("
+              << tracks_.size() << " sensors rendered)" << std::endl;
     return 0;
   }
 
   bool ShouldStopSnapshot(int frames_captured, double elapsed) const {
     if (config_.snapshot_duration_s > 0.0f) {
-      if (tracks_.empty() && elapsed > 10.0) return true;
+      if (tracks_.empty() && elapsed > 10.0)
+        return true;
       return elapsed >= config_.snapshot_duration_s;
     }
-    if (frames_captured >= config_.snapshot_frames) return true;
+    if (frames_captured >= config_.snapshot_frames)
+      return true;
     return tracks_.empty() && elapsed > 5.0;
   }
 
