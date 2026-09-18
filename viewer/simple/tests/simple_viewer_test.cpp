@@ -628,6 +628,23 @@ TEST(SimpleViewerCommandLineTest, SnapshotFramesFlag) {
   EXPECT_EQ(config.snapshot_frames, 45);
 }
 
+TEST(SimpleViewerCommandLineTest, PrintViewerUsage) {
+  testing::internal::CaptureStdout();
+  PrintViewerUsage("test_simple_viewer");
+  std::string output = testing::internal::GetCapturedStdout();
+
+  EXPECT_NE(output.find("Kinexon Simple 2D Pitch Visualizer"), std::string::npos);
+  EXPECT_NE(output.find("Usage: test_simple_viewer [OPTIONS]"), std::string::npos);
+  EXPECT_NE(output.find("--endpoint <url>"), std::string::npos);
+  EXPECT_NE(output.find("-l, --length <meters>"), std::string::npos);
+  EXPECT_NE(output.find("-w, --width <meters>"), std::string::npos);
+  EXPECT_NE(output.find("--fifa"), std::string::npos);
+  EXPECT_NE(output.find("--snapshot <path>"), std::string::npos);
+  EXPECT_NE(output.find("--frames <count>"), std::string::npos);
+  EXPECT_NE(output.find("--duration <seconds>"), std::string::npos);
+  EXPECT_NE(output.find("-h, --help"), std::string::npos);
+}
+
 TEST(SimpleViewerEngineLifecycleTest, RunInteractiveStepsAndExitsCleanly) {
   const std::string endpoint = "ipc:///tmp/kinexon_sim_simple_viewer_interactive_test.ipc";
   SimpleViewConfig config;
