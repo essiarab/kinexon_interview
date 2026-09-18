@@ -21,6 +21,5 @@ if ($RemainingArgs) {
     $argsList += $RemainingArgs
 }
 
-$cmd = "cd /mnt/c/Users/essia/Kinexon/kinexon && ./run.sh " + ($argsList -join " ")
-Write-Host "==> Executing in WSL: $cmd" -ForegroundColor Cyan
-wsl bash -c $cmd
+Write-Host "==> Executing in WSL: ./run.sh $argsList" -ForegroundColor Cyan
+wsl bash ./run.sh @argsList
