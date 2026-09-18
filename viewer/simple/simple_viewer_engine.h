@@ -28,7 +28,8 @@ namespace simple_viewer {
 
 /// \brief Validates if a snapshot file path is safe against path traversal attacks.
 /// \param path_str File path to validate.
-/// \return True if the path resolves within allowed directories (current working directory or temp directory).
+/// \return True if the path resolves within allowed directories (current working directory or temp
+/// directory).
 inline bool IsSnapshotPathSafe(const std::string& path_str) {
   if (path_str.empty()) {
     return false;
@@ -39,7 +40,8 @@ inline bool IsSnapshotPathSafe(const std::string& path_str) {
     std::filesystem::path canonical_path = std::filesystem::weakly_canonical(abs_path);
 
     std::filesystem::path cwd = std::filesystem::weakly_canonical(std::filesystem::current_path());
-    std::filesystem::path tmp = std::filesystem::weakly_canonical(std::filesystem::temp_directory_path());
+    std::filesystem::path tmp =
+        std::filesystem::weakly_canonical(std::filesystem::temp_directory_path());
 
     auto is_subpath = [](const std::filesystem::path& child, const std::filesystem::path& base) {
       auto [a, b] = std::mismatch(base.begin(), base.end(), child.begin(), child.end());
