@@ -78,8 +78,8 @@ class SimplePitchRenderer {
 
       cv::putText(canvas, id_text, cv::Point(pos.x + 14, pos.y + 4), cv::FONT_HERSHEY_SIMPLEX, 0.45,
                   Palette::kTextPrimary, 1, cv::LINE_AA);
-      cv::putText(canvas, speed_text, cv::Point(pos.x + 14, pos.y + 16),
-                  cv::FONT_HERSHEY_SIMPLEX, 0.35, Palette::kTextSecondary, 1, cv::LINE_AA);
+      cv::putText(canvas, speed_text, cv::Point(pos.x + 14, pos.y + 16), cv::FONT_HERSHEY_SIMPLEX,
+                  0.35, Palette::kTextSecondary, 1, cv::LINE_AA);
     }
   }
 
