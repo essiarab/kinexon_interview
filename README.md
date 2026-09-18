@@ -402,31 +402,31 @@ The current release focuses on a hardened, deterministic, zero-allocation baseli
 
 | Feature Area | Baseline Implementation | Out-of-Scope Future Enhancement |
 | :--- | :--- | :--- |
-| **Inter-Agent Collision Avoidance** | Independent particles; agents pass through each other | **Helbing Social Force Model**: Microscopic repulsive potential field ($R_{\text{comfort}} = 3.0\text{ m}$) ensuring tactical spacing and collision avoidance. |
-| **Pitch Boundary Interaction** | Specular hard elastic bounce at perimeter lines ($x, y \in \{0, 100\}$) | **Hookean Soft Margin Steering**: Progressive restorative potential well ($8\text{ m}$ buffer) guiding athletes into smooth curvilinear turns away from sidelines. |
-| **Role-Specific Spatial Manifolds** | 10 identical outfield roamers across full pitch | **Sticky Goalkeepers**: Hard confinement of goalkeepers (Home #1, Away #6) to regulation 18-yard penalty areas ($16.5\text{ m} \times 40.32\text{ m}$). |
-| **Vertical Kinematic Dynamics** | Fixed $z = 1.50\text{ m}$ elevation (+ measurement jitter) | **Biomechanical Running Gait**: Harmonic spring-mass oscillation ($Z(t) = Z_{\text{base}} + A\sin(\omega t)$) modeling $5\text{ cm}$ COM stride bounce. |
+| **Inter-Agent Collision Avoidance** | Independent particles; agents pass through each other | **Helbing Social Force Model**: Microscopic repulsive potential field ($R_{\text{comfort}} = 3.0$ m) ensuring tactical spacing and collision avoidance. |
+| **Pitch Boundary Interaction** | Specular hard elastic bounce at perimeter lines ($x, y \in \{0, 100\}$) | **Hookean Soft Margin Steering**: Progressive restorative potential well ($8$ m buffer) guiding athletes into smooth curvilinear turns away from sidelines. |
+| **Role-Specific Spatial Manifolds** | 10 identical outfield roamers across full pitch | **Sticky Goalkeepers**: Hard confinement of goalkeepers (Home #1, Away #6) to regulation 18-yard penalty areas ($16.5$ m $\times 40.32$ m). |
+| **Vertical Kinematic Dynamics** | Fixed $z = 1.50$ m elevation (+ measurement jitter) | **Biomechanical Running Gait**: Harmonic spring-mass oscillation ($Z(t) = Z_{\text{base}} + A\sin(\omega t)$) modeling $5$ cm COM stride bounce. |
 | **Execution Concurrency** | Single-threaded sequential tick and publish loop | **Multi-Threaded MPSC Architecture**: Persistent C++20 `ThreadPool` + lock-free `SpatialRegistry` (`alignas(64)`) + MPSC `BoundedQueue` ring buffer. |
 | **Velocity Telemetry Smoothing** | Raw discrete finite-difference speed ($v = \Delta d / \Delta t$) | **Digital Low-Pass Filter**: Exponential Moving Average (EMA, $\alpha = 0.35$) in visualizers/subscribers to suppress RF noise spikes. |
-| **Pitch Geometry & Markings** | Standard square $100\text{ m} \times 100\text{ m}$ pitch | **FIFA Regulation Markings**: Official IFAB $105\text{ m} \times 68\text{ m}$ dimensions with goal areas, penalty 'D' arcs, and corner quadrants. |
+| **Pitch Geometry & Markings** | Standard square $100$ m $\times 100$ m pitch | **FIFA Regulation Markings**: Official IFAB $105$ m $\times 68$ m dimensions with goal areas, penalty 'D' arcs, and corner quadrants. |
 
 ### 1. Inter-Agent Collision Avoidance (Helbing Social Force Model)
 - **Baseline**: Athletes are modeled as non-interacting particles whose trajectories can intersect freely without mutual awareness.
 - **Roadmap Enhancement**: Integration of a microscopic socio-physical force model (Helbing & Molnár) where each athlete $i$ experiences repulsive steering forces from nearby athletes $j$:
   $$\mathbf{F}_{ij}^{\text{rep}} = A_i \exp\left(\frac{r_{ij} - d_{ij}}{B_i}\right) \hat{\mathbf{n}}_{ij}$$
-  where $d_{ij} = \|\mathbf{x}_i - \mathbf{x}_j\|$ is Euclidean distance, $r_{ij} = r_i + r_j$ is personal comfort radius ($3.0\text{ m}$), and $A_i, B_i$ are socio-repulsive constants.
+  where $d_{ij} = \Vert{}\mathbf{x}_i - \mathbf{x}_j\Vert{}$ is Euclidean distance, $r_{ij} = r_i + r_j$ is personal comfort radius ($3.0$ m), and $A_i, B_i$ are socio-repulsive constants.
 - **Out-of-Scope Rationale**: Requires $O(N^2)$ neighbor lookups (or spatial binning / quadtree indices) and non-linear numerical solvers. Left out-of-scope to ensure absolute $O(N)$ computational determinism in the baseline engine (~12.8 ns/step).
 
 ### 2. Pitch Boundary Interaction (Hookean Soft Margin Steering)
 - **Baseline**: Specular elastic reflection when coordinates exceed boundary thresholds ($x, y \in \{0.0, 100.0\}$), abruptly negating the normal velocity vector component.
-- **Roadmap Enhancement**: Continuous restorative Hookean spring acceleration activated inside an $8.0\text{ m}$ boundary buffer zone:
+- **Roadmap Enhancement**: Continuous restorative Hookean spring acceleration activated inside an $8.0$ m boundary buffer zone:
   $$\mathbf{a}_{\text{restore}} = -k_{\text{boundary}} \cdot (d_{\text{edge}} - d_{\text{margin}}) \cdot \hat{\mathbf{n}}_{\text{wall}}$$
   Athletes organically decelerate and execute smooth curvilinear turns away from touchlines and goal lines before reaching the pitch boundary.
 - **Out-of-Scope Rationale**: Requires continuous spatial margin checking and proportional acceleration damping; baseline elastic reflection is sufficient for basic trajectory confinement.
 
 ### 3. Role-Specific Spatial Manifolds (Sticky Goalkeepers & Zonal Roles)
 - **Baseline**: All 10 simulated athletes are homogeneous outfield roamers traversing the entire pitch uniformly.
-- **Roadmap Enhancement**: Specialized positional roles, including goalkeeper spatial confinement (Home #1 and Away #6) restricted to IFAB 18-yard penalty boxes ($16.5\text{ m} \times 40.32\text{ m}$):
+- **Roadmap Enhancement**: Specialized positional roles, including goalkeeper spatial confinement (Home #1 and Away #6) restricted to IFAB 18-yard penalty boxes ($16.5$ m $\times 40.32$ m):
   $$x_{\text{GK}} \in [0.0, 16.5],\quad y_{\text{GK}} \in [13.84, 54.16]$$
   Goalkeepers track side-to-side laterally along the goal line and retreat rapidly when displaced toward the edge of their penalty box.
 - **Out-of-Scope Rationale**: Tactical formation rules and role-based state machines introduce sports-tactical complexity beyond core LPS telemetry generation.
@@ -447,17 +447,15 @@ The current release focuses on a hardened, deterministic, zero-allocation baseli
 - **Out-of-Scope Rationale**: The single-threaded baseline already achieves ~78 million updates/second, far outstripping the requirements of 10–22 players at 20–100 Hz. Introducing thread pools and lock-free queues adds synchronization complexity, race condition risks, and debugging overhead not required for baseline workloads.
 
 ### 6. Velocity Telemetry Smoothing (Digital Low-Pass Filter)
-- **Baseline**: Subscribers and viewers compute instantaneous speed via raw finite difference ($v_t = \|\mathbf{x}_t - \mathbf{x}_{t-1}\| / \Delta t$). Under $\pm 30\text{ cm}$ sensor noise, raw finite differences exhibit high-frequency velocity jitter spikes.
+- **Baseline**: Subscribers and viewers compute instantaneous speed via raw finite difference ($v_t = \Vert{}\mathbf{x}_t - \mathbf{x}_{t-1}\Vert{} / \Delta t$). Under $\pm 30$ cm sensor noise, raw finite differences exhibit high-frequency velocity jitter spikes.
 - **Roadmap Enhancement**: Discrete first-order Exponential Moving Average (EMA) low-pass filtering:
   $$v_{\text{smooth}, t} = \alpha \cdot v_t + (1 - \alpha) \cdot v_{\text{smooth}, t-1}$$
   with filter smoothing factor $\alpha = 0.35$, suppressing LPS radio noise while preserving true athlete acceleration transients.
 - **Out-of-Scope Rationale**: Baseline subscribers and viewers are kept intentionally stateless and un-opinionated, displaying raw wire telemetry without filter lag or phase distortion.
 
 ### 7. Authentic FIFA Regulation Pitch Geometry
-- **Baseline**: A square $100.0\text{ m} \times 100.0\text{ m}$ pitch canvas.
+- **Baseline**: A square $100.0$ m $\times 100.0$ m pitch canvas.
 - **Roadmap Enhancement**: Official IFAB Law 1 standard pitch geometry:
-  - Rectangular pitch dimensions ($105.0\text{ m} \times 68.0\text{ m}$).
-  - Full pitch markings: Center circle ($r = 9.15\text{ m}$), penalty areas ($16.5\text{ m} \times 40.32\text{ m}$), goal areas ($5.5\text{ m} \times 18.32\text{ m}$), penalty spots ($11.0\text{ m}$ from goal lines), penalty "D" arcs, and corner quadrants ($r = 1.0\text{ m}$).
-- **Out-of-Scope Rationale**: Square $100\text{ m} \times 100\text{ m}$ boundaries offer isotropic spatial kinematics and 1:1 aspect ratio visualization, eliminating canvas distortion on square displays.
-
-
+  - Rectangular pitch dimensions ($105.0$ m $\times 68.0$ m).
+  - Full pitch markings: Center circle ($r = 9.15$ m), penalty areas ($16.5$ m $\times 40.32$ m), goal areas ($5.5$ m $\times 18.32$ m), penalty spots ($11.0$ m from goal lines), penalty "D" arcs, and corner quadrants ($r = 1.0$ m).
+- **Out-of-Scope Rationale**: Square $100$ m $\times 100$ m boundaries offer isotropic spatial kinematics and 1:1 aspect ratio visualization, eliminating canvas distortion on square displays.
