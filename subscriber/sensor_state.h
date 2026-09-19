@@ -42,6 +42,9 @@ struct SensorState {
 
   /// \brief Overload computing speed from a Protobuf Position message.
   double Update(const Position& msg) {
+    if (!msg.has_position_m()) {
+      return 0.0;
+    }
     return Update(msg.timestamp_ms(), msg.position_m().x_m(), msg.position_m().y_m());
   }
 
@@ -53,6 +56,12 @@ struct SensorState {
 
 /// \brief Formats and writes a single sensor telemetry row to standard output.
 inline void PrintTelemetry(const Position& msg, double speed) {
+  if (!msg.has_position_m()) {
+    std::printf("Sensor %02lu | t=%lums | pos: (   N/A,    N/A,  N/A)m | speed: %4.2f m/s\n",
+                static_cast<unsigned long>(msg.sensorid()),
+                static_cast<unsigned long>(msg.timestamp_ms()), speed);
+    return;
+  }
   std::printf("Sensor %02lu | t=%lums | pos: (%6.2f, %6.2f, %4.2f)m | speed: %4.2f m/s\n",
               static_cast<unsigned long>(msg.sensorid()),
               static_cast<unsigned long>(msg.timestamp_ms()), msg.position_m().x_m(),

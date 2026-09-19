@@ -223,6 +223,21 @@ TEST(SubscriberSpeedTest, NonMonotonicTimestampReturnsZeroAndPreservesState) {
   EXPECT_FLOAT_EQ(state.LastY(), 20.0f);
 }
 
+TEST(SubscriberSpeedTest, MissingPositionSubmessageHandledSafely) {
+  SensorState state;
+  state.Update(1000, 10.0f, 20.0f);
+
+  Position msg_no_pos;
+  msg_no_pos.set_sensorid(5);
+  msg_no_pos.set_timestamp_ms(1100);
+
+  double speed = state.Update(msg_no_pos);
+  EXPECT_DOUBLE_EQ(speed, 0.0);
+  EXPECT_EQ(state.LastTimestampMs(), 1000ULL);
+  EXPECT_FLOAT_EQ(state.LastX(), 10.0f);
+  EXPECT_FLOAT_EQ(state.LastY(), 20.0f);
+}
+
 TEST(SubscriberSpeedTest, ConstAccessorsReturnState) {
   SensorState state;
   state.Update(1500, 42.0f, 84.0f);
