@@ -86,18 +86,38 @@ class SimplePitchRenderer {
   }
 
   static void DrawHud(cv::Mat& canvas, size_t active_sensors, const SimpleViewConfig& config) {
-    // Top Header Banner (y = 22)
+    // 1. Semi-transparent dark background banners for HUD header & footer contrast
+    cv::Mat overlay;
+    canvas.copyTo(overlay);
+
+    int top_banner_height = config.margin_px - 10;
+    if (top_banner_height > 0) {
+      cv::rectangle(overlay, cv::Rect(0, 0, config.canvas_width_px, top_banner_height),
+                    cv::Scalar(15, 20, 25), -1);
+    }
+
+    int footer_start_y = config.canvas_height_px - config.margin_px + 10;
+    if (footer_start_y < config.canvas_height_px) {
+      cv::rectangle(overlay, cv::Rect(0, footer_start_y, config.canvas_width_px,
+                                      config.margin_px - 10),
+                    cv::Scalar(15, 20, 25), -1);
+    }
+
+    // Blend overlay with original canvas (0.75 original + 0.25 dark backdrop)
+    cv::addWeighted(overlay, 0.85, canvas, 0.15, 0, canvas);
+
+    // Top Header Banner (y = 24)
     std::stringstream ss;
     ss << "Kinexon Simple LPS Viewer | Active: " << active_sensors
        << " Sensors | Field: " << static_cast<int>(config.field_length_m) << "x"
        << static_cast<int>(config.field_width_m) << "m";
-    cv::putText(canvas, ss.str(), cv::Point(config.margin_px, 22), cv::FONT_HERSHEY_SIMPLEX, 0.48,
+    cv::putText(canvas, ss.str(), cv::Point(config.margin_px, 24), cv::FONT_HERSHEY_SIMPLEX, 0.48,
                 Palette::kTextPrimary, 1, cv::LINE_AA);
 
     std::string hotkey = "[Q] / [Esc] Quit";
     cv::Size hotkey_size = cv::getTextSize(hotkey, cv::FONT_HERSHEY_SIMPLEX, 0.42, 1, nullptr);
     cv::putText(canvas, hotkey,
-                cv::Point(config.canvas_width_px - config.margin_px - hotkey_size.width, 22),
+                cv::Point(config.canvas_width_px - config.margin_px - hotkey_size.width, 24),
                 cv::FONT_HERSHEY_SIMPLEX, 0.42, Palette::kTextSecondary, 1, cv::LINE_AA);
 
     // Bottom Footer Legend
