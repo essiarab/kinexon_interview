@@ -108,11 +108,41 @@ class SimplePitchRenderer {
                 0.36, Palette::kTextSecondary, 1, cv::LINE_AA);
   }
 
+  static void DrawEmptyState(cv::Mat& canvas, const SimpleViewConfig& config) {
+    cv::Point center = config.ToScreen(config.field_length_m / 2.0f, config.field_width_m / 2.0f);
+
+    std::string line1 = "Waiting for telemetry feed...";
+    std::string line2 = "Listening on " + config.endpoint;
+
+    int baseline = 0;
+    cv::Size size1 = cv::getTextSize(line1, cv::FONT_HERSHEY_SIMPLEX, 0.48, 1, &baseline);
+    cv::Size size2 = cv::getTextSize(line2, cv::FONT_HERSHEY_SIMPLEX, 0.38, 1, &baseline);
+
+    int box_w = std::max(size1.width, size2.width) + 36;
+    int box_h = 60;
+    cv::Rect box(center.x - box_w / 2, center.y - box_h / 2, box_w, box_h);
+
+    cv::Mat overlay;
+    canvas.copyTo(overlay);
+    cv::rectangle(overlay, box, cv::Scalar(15, 30, 15), -1);
+    cv::rectangle(overlay, box, Palette::kWhiteLines, 1, cv::LINE_AA);
+    cv::addWeighted(overlay, 0.75, canvas, 0.25, 0, canvas);
+
+    cv::putText(canvas, line1, cv::Point(center.x - size1.width / 2, center.y - 6),
+                cv::FONT_HERSHEY_SIMPLEX, 0.48, Palette::kTextPrimary, 1, cv::LINE_AA);
+    cv::putText(canvas, line2, cv::Point(center.x - size2.width / 2, center.y + 16),
+                cv::FONT_HERSHEY_SIMPLEX, 0.38, Palette::kTextSecondary, 1, cv::LINE_AA);
+  }
+
   static void Render(cv::Mat& canvas, const SimpleViewConfig& config,
                      const std::unordered_map<uint64_t, SimpleSensorTrack>& tracks) {
     DrawPitch(canvas, config);
-    DrawTrails(canvas, tracks, config);
-    DrawPlayers(canvas, tracks, config);
+    if (tracks.empty()) {
+      DrawEmptyState(canvas, config);
+    } else {
+      DrawTrails(canvas, tracks, config);
+      DrawPlayers(canvas, tracks, config);
+    }
     DrawHud(canvas, tracks.size(), config);
   }
 };
