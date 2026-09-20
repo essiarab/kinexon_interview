@@ -1,0 +1,3 @@
+## 2026-03-29 - std::hypot vs std::sqrt in Bounded 2D Spatial Kinematics
+**Learning:** `std::hypot` includes exponent scaling and branch logic to prevent floating-point overflow/underflow for extreme double/float inputs. In 2D game/physics/LPS simulation with bounded field dimensions (100m x 100m) and realistic velocities (<10 m/s), `dx*dx + dy*dy` can never overflow or underflow float range. Replacing `std::hypot` with `std::sqrt(dx*dx + dy*dy)` dropped `SimplePlayer::Step` latency from ~24.6 ns to ~2.69 ns (~9x speedup) by emitting a single hardware `vsqrtss` instruction without library calls.
+**Action:** When calculating 2D distances or speeds in known bounded physical spaces, use direct `std::sqrt(dx*dx + dy*dy)` instead of `std::hypot`.

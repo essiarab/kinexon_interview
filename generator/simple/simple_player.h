@@ -47,7 +47,9 @@ class SimplePlayer {
     vx_ += d_acc(rng) * dt;
     vy_ += d_acc(rng) * dt;
 
-    const float speed = std::hypot(vx_, vy_);
+    // Optimization: std::sqrt avoids std::hypot branching/scaling overhead.
+    // Bounded 2D player velocities cannot overflow/underflow float range.
+    const float speed = std::sqrt(vx_ * vx_ + vy_ * vy_);
     if (speed > kMaxVelocity) {
       const float scale = kMaxVelocity / speed;
       vx_ *= scale;
@@ -82,7 +84,8 @@ class SimplePlayer {
   float Z() const { return z_; }
   float Vx() const { return vx_; }
   float Vy() const { return vy_; }
-  float Speed() const { return std::hypot(vx_, vy_); }
+  // Optimization: direct std::sqrt for 2D speed calculation.
+  float Speed() const { return std::sqrt(vx_ * vx_ + vy_ * vy_); }
 
  private:
   uint64_t id_{0};

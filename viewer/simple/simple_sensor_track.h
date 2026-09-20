@@ -81,7 +81,10 @@ class SimpleSensorTrack {
 
     if (prev_ts > 0 && timestamp_ms_ > prev_ts) {
       double dt = static_cast<double>(timestamp_ms_ - prev_ts) / 1000.0;
-      double dist = std::hypot(x_ - prev_x, y_ - prev_y);
+      // Optimization: direct std::sqrt avoids std::hypot overflow/underflow scaling overhead.
+      double dx = static_cast<double>(x_ - prev_x);
+      double dy = static_cast<double>(y_ - prev_y);
+      double dist = std::sqrt(dx * dx + dy * dy);
       speed_mps_ = dist / dt;
     }
 
