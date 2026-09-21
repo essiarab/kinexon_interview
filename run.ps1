@@ -22,4 +22,4 @@ if ($RemainingArgs) {
 }
 
 Write-Host "==> Executing in WSL: ./run.sh $argsList" -ForegroundColor Cyan
-wsl bash ./run.sh @argsList
+wsl --cd "$PSScriptRoot" bash ./run.sh @argsList
