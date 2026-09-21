@@ -235,13 +235,20 @@ The dedicated minimalist viewer ([`viewer/simple/main.cpp`](viewer/simple/main.c
 
 ### 5.1 Modular Component Architecture
 1. **Pitch Display & Coordinate Projection ([`viewer/simple/simple_view_config.h`](viewer/simple/simple_view_config.h)):**
-   Encapsulates display geometry, canvas resolution, command-line parsing (`ParseSimpleViewerCommandLine`), and metric-to-screen coordinate mapping (`ToScreen()`, `ToPixels()`, `PitchRectPx()`).
-2. **Palette & Tracking State ([`viewer/simple/simple_sensor_track.h`](viewer/simple/simple_sensor_track.h)):**
+   Encapsulates display geometry, canvas resolution, command-line parsing (`ParseSimpleViewerCommandLine`), stadium preset helpers (`SetFifa()`, `SetNba()`, `SetStandard()`), and metric-to-screen coordinate mapping (`ToScreen()`, `ToPixels()`, `PitchRectPx()`).
+2. **Pluggable Pitch Strategy & Metric Painter ([`viewer/simple/pitch_renderer.h`](viewer/simple/pitch_renderer.h)):**
+   Defines the abstract strategy interface `IPitchRenderer` decoupling pitch rendering from visualizer orchestration, and the `PitchPainter` geometry toolkit mapping real-world metric drawing primitives (`DrawLineM`, `DrawRectM`, `DrawFilledRectM`, `DrawCircleM`, `DrawSpotM`, `DrawArcM`) directly into canvas pixel space.
+3. **Modular Stadium Presets & Factory:**
+   - [`standard_pitch.h`](viewer/simple/standard_pitch.h): `StandardPitchRenderer` ($100.0\text{ m} \times 100.0\text{ m}$, $8\text{ px/m}$, grass turf, center circle & spot).
+   - [`fifa.h`](viewer/simple/fifa.h): `FifaPitchRenderer` ($105.0\text{ m} \times 68.0\text{ m}$, $10\text{ px/m}$, alternating mown lawn stripes, 18-yard penalty areas, 6-yard goal areas, penalty spots/arcs, corner arcs, goal nets).
+   - [`nba.h`](viewer/simple/nba.h): `NbaCourtRenderer` ($28.65\text{ m} \times 15.24\text{ m}$, $28\text{ px/m}$, two-tone Royal Blue `#184C9E` playing surface & Crimson Red `#B83038` apron/keys/center circle, dashed free-throw circles, key rebounding ticks, 3-point corner straights, restricted arcs, backboard/rim assemblies).
+   - [`stadium_preset.h`](viewer/simple/stadium_preset.h): Preset resolver factory `CreatePitchRendererFromFlag(flag)`.
+4. **Palette & Tracking State ([`viewer/simple/simple_sensor_track.h`](viewer/simple/simple_sensor_track.h)):**
    Provides high-contrast sensor color mapping (`Palette::GetSensorColor`) and historical state management (`SimpleSensorTrack`) with rolling 25-point breadcrumb trails and instantaneous speed calculation.
-3. **Layered Pitch Renderer ([`viewer/simple/simple_pitch_renderer.h`](viewer/simple/simple_pitch_renderer.h)):**
-   Provides static rendering methods: pitch lawn and markings (`SimplePitchRenderer::DrawPitch`), fading alpha motion trails (`SimplePitchRenderer::DrawTrails`), athlete discs with drop shadows and speed tags (`SimplePitchRenderer::DrawPlayers`), header/footer HUD (`SimplePitchRenderer::DrawHud`), and full multi-layer composition (`SimplePitchRenderer::Render`).
-4. **Viewer Orchestration Engine ([`viewer/simple/simple_viewer_engine.h`](viewer/simple/simple_viewer_engine.h)):**
-   Encapsulates ZeroMQ ingestion via the shared `kinexon_zmq` library (`ZmqSubscriber`), non-blocking packet draining (`Step()`), frame rendering (`Render()`), and atomic lifecycle management (`Stop()`, `IsRunning()`). Symmetrically supports interactive ~60 FPS GUI display (`RunInteractive()`) and headless CI snapshot generation (`RunSnapshot()`).
+5. **Layered Pitch Renderer ([`viewer/simple/simple_pitch_renderer.h`](viewer/simple/simple_pitch_renderer.h)):**
+   Coordinates multi-layer rendering: delegating surface/line drawing to `IPitchRenderer`, fading alpha motion trails (`SimplePitchRenderer::DrawTrails`), athlete discs with drop shadows and speed tags (`SimplePitchRenderer::DrawPlayers`), header/footer HUD (`SimplePitchRenderer::DrawHud`), and full composite rendering (`SimplePitchRenderer::Render`).
+6. **Viewer Orchestration Engine ([`viewer/simple/simple_viewer_engine.h`](viewer/simple/simple_viewer_engine.h)):**
+   Encapsulates ZeroMQ ingestion via the shared `kinexon_zmq` library (`ZmqSubscriber`), non-blocking packet draining (`Step()`), pluggable `std::unique_ptr<IPitchRenderer>` management, frame rendering (`Render()`), and atomic lifecycle management (`Stop()`, `IsRunning()`). Symmetrically supports interactive ~60 FPS GUI display (`RunInteractive()`) and headless CI snapshot generation (`RunSnapshot()`).
 
 ### 5.2 Ultra-Lean Main Entry Point ([`viewer/simple/main.cpp`](viewer/simple/main.cpp))
 With engine and signal hooks encapsulated, `main.cpp` is an ultra-lean 10-line entry point delegating to `SimpleViewerEngine`:
@@ -255,16 +262,47 @@ int main(int argc, char* argv[]) {
 }
 ```
 
-### 5.3 Baseline Coordinate Projection
-Converts continuous real-world metric coordinates $(x, y) \in [0, 100]^2$ to canvas pixels $(u, v)$:
-$$u = \text{margin} + x \cdot \text{scale\_x}$$
-$$v = \text{margin} + (L_y - y) \cdot \text{scale\_y}$$
-Where:
-- $\text{scale\_x} = \text{scale\_y} = 8.0\text{ pixels/meter}$
-- Canvas Size: $900\text{ px} \times 900\text{ px}$ (including 50 px margins)
-- Clean pitch markings: Outer boundary rectangle, halfway line, center circle ($9.15\text{ m}$ radius), and center spot.
+### 5.3 Pluggable Strategy Architecture (`IPitchRenderer`)
+The viewer eliminates hardcoded pitch geometry by abstracting athletic surfaces behind the `IPitchRenderer` interface:
 
-### 5.4 Metric Breadcrumb Trail History & Velocity Tags
+```cpp
+class IPitchRenderer {
+ public:
+  virtual ~IPitchRenderer() = default;
+  [[nodiscard]] virtual std::string Name() const = 0;
+  [[nodiscard]] virtual std::string CliFlag() const = 0;
+  [[nodiscard]] virtual float DefaultLengthM() const = 0;
+  [[nodiscard]] virtual float DefaultWidthM() const = 0;
+  [[nodiscard]] virtual float DefaultScalePxPerM() const = 0;
+  [[nodiscard]] virtual cv::Scalar BackgroundColor() const = 0;
+  virtual void DrawPitch(cv::Mat& canvas, const SimpleViewConfig& config) const = 0;
+};
+```
+
+`SimpleViewerEngine` holds a `std::unique_ptr<IPitchRenderer>` initialized via `CreatePitchRendererFromFlag(config.stadium_flag)`. Custom renderers can be injected at runtime via constructor dependency injection or `SetPitchRenderer()`.
+
+### 5.4 Metric Coordinate Geometry via `PitchPainter`
+Rather than calculating pixel offsets manually, stadium implementations use `PitchPainter`, which accepts dimensions directly in meters:
+
+```cpp
+PitchPainter painter(canvas, config);
+painter.DrawLineM(x1, y1, x2, y2, color, thickness);       // Metric line segment
+painter.DrawRectM(x1, y1, x2, y2, color, thickness);       // Hollow metric rectangle
+painter.DrawFilledRectM(x1, y1, x2, y2, color);            // Filled metric rectangle
+painter.DrawCircleM(cx, cy, radius_m, color, thickness);   // Metric circle
+painter.DrawSpotM(cx, cy, color, radius_px);               // Circular spot
+painter.DrawArcM(cx, cy, radius_m, start_deg, end_deg);    // Elliptical arc
+```
+
+### 5.5 Step-by-Step Developer Guide: Adding a New Stadium
+To add a new stadium or court type (e.g. Ice Hockey, Tennis, Handball):
+
+1. **Implement `IPitchRenderer`**: Create `viewer/simple/<stadium>.h` defining dimensions, recommended scale, and drawing logic using `PitchPainter`.
+2. **Register in Factory**: In `viewer/simple/stadium_preset.h`, add an entry to `StadiumType` and match the CLI flag in `CreatePitchRendererFromFlag()`.
+3. **Add View Configuration Helper**: In `viewer/simple/simple_view_config.h`, add `Set<Stadium>()` setting length, width, scale, and stadium metadata, then add the flag to `ParseSimpleViewerCommandLine()`.
+4. **Update Runner Scripts**: In `run.sh` and `run.ps1`, add the CLI flag case translating the preset to `--length <L> --width <W>` for the generator and passing the flag to the viewer.
+
+### 5.6 Metric Breadcrumb Trail History & Velocity Tags
 `SimpleSensorTrack` is an encapsulated domain class maintaining a rolling buffer of 25 previous metric coordinates per sensor:
 ```cpp
 class SimpleSensorTrack {

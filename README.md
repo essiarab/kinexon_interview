@@ -106,7 +106,11 @@ This introduces two catastrophic physical anomalies:
 
 1. **The Diagonal Speed Cheat (+41.4% Unphysical Boost)**:
    If an athlete sprints diagonally with $v_x = 8.5\text{ m/s}$ and $v_y = 8.5\text{ m/s}$, both components pass through `std::clamp` untouched. However, the true scalar speed is:
-   $$\text{Speed} = \sqrt{8.5^2 + 8.5^2} = \sqrt{72.25 + 72.25} = \sqrt{144.5} \approx \mathbf{12.02\text{ m/s}} \quad (\approx \mathbf{43.3\text{ km/h}})$$
+
+   $$
+   \text{Speed} = \sqrt{8.5^2 + 8.5^2} = \sqrt{72.25 + 72.25} = \sqrt{144.5} \approx \mathbf{12.02\text{ m/s}} \quad (\approx \mathbf{43.3\text{ km/h}})
+   $$
+
    This exceeds Olympic 100m sprint world records! Independent component clamping produces an artificial **square speed envelope** where diagonal sprinters move $\sqrt{2} \approx 1.414\times$ faster than horizontal/vertical runners.
 2. **Heading Vector Distortion (Artificial Steering / Swerving Glitch)**:
    If an athlete accelerates to $v_x = 10.0\text{ m/s}$ and $v_y = 2.0\text{ m/s}$, naive clamping clips $v_x$ to $8.5\text{ m/s}$ while leaving $v_y = 2.0\text{ m/s}$ untouched:
@@ -117,18 +121,33 @@ This introduces two catastrophic physical anomalies:
 #### Why True Scalar Clamping is Physically Sound:
 By computing the Euclidean norm $\|\vec{v}\|_2 = \sqrt{v_x^2 + v_y^2}$ and scaling both components by the uniform scalar factor $\alpha = \frac{v_{\max}}{\|\vec{v}\|_2}$:
 1. **Direction Angle is 100% Preserved**:
-   $$\frac{v_y'}{v_x'} = \frac{v_y \cdot \alpha}{v_x \cdot \alpha} = \frac{v_y}{v_x} \implies \theta' = \theta$$
+
+   $$
+   \frac{v_y'}{v_x'} = \frac{v_y \cdot \alpha}{v_x \cdot \alpha} = \frac{v_y}{v_x} \implies \theta' = \theta
+   $$
+
    The player continues running in the exact intended direction with zero angular deviation.
 2. **Circular (Isotropic) Speed Boundary**:
    Speed is bounded strictly within a circle of radius $v_{\max} = 8.5\text{ m/s}$ in all $360^\circ$ directions.
 3. **Concrete Math Example**:
    If an acceleration impulse produces $(v_x, v_y) = (8.0, 6.0)\text{ m/s}$:
-   $$\text{speed} = \text{hypot}(8.0, 6.0) = \sqrt{8.0^2 + 6.0^2} = \sqrt{64.0 + 36.0} = 10.0\text{ m/s}$$
+
+   $$
+   \text{speed} = \text{hypot}(8.0, 6.0) = \sqrt{8.0^2 + 6.0^2} = \sqrt{64.0 + 36.0} = 10.0\text{ m/s}
+   $$
+
    Scale factor: $\alpha = \frac{8.5}{10.0} = 0.85$.
    Scaled components:
-   $$v_x' = 8.0 \times 0.85 = \mathbf{6.8\text{ m/s}}, \quad v_y' = 6.0 \times 0.85 = \mathbf{5.1\text{ m/s}}$$
+
+   $$
+   v_x' = 8.0 \times 0.85 = \mathbf{6.8\text{ m/s}}, \quad v_y' = 6.0 \times 0.85 = \mathbf{5.1\text{ m/s}}
+   $$
+
    Resulting magnitude:
-   $$\text{speed}' = \sqrt{6.8^2 + 5.1^2} = \sqrt{46.24 + 26.01} = \sqrt{72.25} = \mathbf{8.5\text{ m/s}}$$
+
+   $$
+   \text{speed}' = \sqrt{6.8^2 + 5.1^2} = \sqrt{46.24 + 26.01} = \sqrt{72.25} = \mathbf{8.5\text{ m/s}}
+   $$
 
 ### 3. Elastic Boundary Reflection
 When an athlete reaches the pitch perimeter ($100.0 \times 100.0\text{ m}$), an elastic collision inverts the normal velocity component:
@@ -249,16 +268,30 @@ This compiles the following targets into `./build`:
 
 ## Running the Application
 
-### Option 1: All-in-One Runner Script (`run.sh`)
+### Option 1: All-in-One Runner Script (`run.sh` & `run.ps1`)
 
-The project includes an all-in-one runner script that builds the project, launches the generator in the background, starts the subscriber or GUI pitch viewer in the foreground, and traps `SIGINT`/`SIGTERM` for clean process teardown:
+The project includes an all-in-one runner script that builds the project, launches the generator in the background with translated metric dimensions, starts the subscriber or GUI pitch viewer in the foreground, and traps `SIGINT`/`SIGTERM` for clean process teardown:
 
 ```bash
-# Run Simple Generator + Subscriber (default):
-./run.sh
+# Standard 100x100m square field (default):
+./run.sh                              # Generator + Subscriber CLI
+./run.sh --viewer                     # Generator + Simple Viewer (GUI)
 
-# Run Simple Generator + Simple Viewer (GUI):
-./run.sh --viewer
+# FIFA regulation soccer pitch (105x68m):
+./run.sh --fifa --viewer              # Translates to --length 105 --width 68 for generator
+
+# NBA regulation basketball court (28.65x15.24m):
+./run.sh --nba --viewer               # Translates to --length 28.65 --width 15.24 for generator
+
+# Custom metric field dimensions:
+./run.sh --viewer -l 120 -w 80
+```
+
+On Windows, use the native PowerShell runner `run.ps1`:
+```powershell
+.\run.ps1 -Viewer                     # Standard 100x100m Pitch
+.\run.ps1 -Fifa -Viewer               # FIFA 105x68m Pitch
+.\run.ps1 -Nba -Viewer                # NBA 28.65x15.24m Court
 ```
 
 ### Option 2: Manual Execution & CLI Flags
@@ -266,12 +299,19 @@ The project includes an all-in-one runner script that builds the project, launch
 All executables support standard command-line options and `--help` menus:
 
 #### Generator (`simple`):
+The generator is **pitch/sport-agnostic** and accepts metric dimensions directly:
 ```bash
 # View options
 ./build/simple --help
 
-# Simulate 22 athletes (full match) at 20 Hz:
-./build/simple --endpoint tcp://*:5556 --players 22 --rate 20
+# Standard 100x100m pitch roaming at 10 Hz:
+./build/simple
+
+# FIFA regulation dimensions (105x68m) with 22 players at 20 Hz:
+./build/simple --length 105 --width 68 --players 22 --rate 20
+
+# NBA court dimensions (28.65x15.24m) with 10 players:
+./build/simple --length 28.65 --width 15.24 --players 10
 ```
 
 #### Subscriber (`subscriber`):
@@ -281,11 +321,190 @@ All executables support standard command-line options and `--help` menus:
 ```
 
 #### 2D Pitch Viewer (`simple_viewer`):
+The viewer supports sport-specific stadium presets and adaptive pixel scaling:
 ```bash
+# View options
 ./build/simple_viewer --help
-./build/simple_viewer --fifa                       # Standard FIFA 105x68m pitch
-./build/simple_viewer --snapshot /tmp/pitch.png    # Save headless canvas snapshot
+
+# Built-in stadium presets:
+./build/simple_viewer --standard                    # Standard 100x100m square field (8 px/m)
+./build/simple_viewer --fifa                        # FIFA regulation soccer pitch (105x68m, 10 px/m)
+./build/simple_viewer --nba                         # NBA regulation basketball court (28.65x15.24m, 28 px/m)
+
+# Headless snapshot rendering (useful for CI / tests):
+./build/simple_viewer --fifa --snapshot /tmp/fifa.png --frames 15
+./build/simple_viewer --nba --snapshot /tmp/nba.png --duration 3.0
 ```
+
+---
+
+## Multi-Stadium Platform & Pluggable Architecture
+
+The visualizer features a modular, pitch-agnostic architecture based on the Strategy Pattern:
+
+```mermaid
+classDiagram
+    class IPitchRenderer {
+        <<interface>>
+        +Name() string
+        +CliFlag() string
+        +DefaultLengthM() float
+        +DefaultWidthM() float
+        +DefaultScalePxPerM() float
+        +BackgroundColor() cv::Scalar
+        +DrawPitch(canvas, config) void
+    }
+    class StandardPitchRenderer {
+        +DrawPitch(canvas, config) void
+    }
+    class FifaPitchRenderer {
+        +DrawPitch(canvas, config) void
+    }
+    class NbaCourtRenderer {
+        +DrawPitch(canvas, config) void
+    }
+    class PitchPainter {
+        -canvas: cv::Mat&
+        -config: SimpleViewConfig&
+        +DrawLineM(x1, y1, x2, y2, color, thickness)
+        +DrawRectM(x1, y1, x2, y2, color, thickness)
+        +DrawFilledRectM(x1, y1, x2, y2, color)
+        +DrawCircleM(cx, cy, radius_m, color, thickness)
+        +DrawSpotM(cx, cy, color, radius_px)
+        +DrawArcM(cx, cy, radius_m, start_deg, end_deg, color, thickness)
+    }
+
+    IPitchRenderer <|.. StandardPitchRenderer
+    IPitchRenderer <|.. FifaPitchRenderer
+    IPitchRenderer <|.. NbaCourtRenderer
+    IPitchRenderer ..> PitchPainter : utilizes
+```
+
+### Separation of Concerns
+1. **Generator is Sport-Agnostic**: The generator (`SimpleEngine` / `SimplePlayer`) only consumes real-world metric dimensions (`--length` and `--width`). Kinematic boundary reflections, position clamping, and measurement noise envelopes scale dynamically to whatever dimensions are provided. Sport flags like `--fifa` or `--nba` are silently ignored.
+2. **Viewer is Stadium-Aware**: Stadium presets, authentic surface colors, and sport regulation geometry are encapsulated entirely within `viewer/simple/`.
+3. **Runner Translates Presets**: The orchestration runner (`run.sh` / `run.ps1`) translates sport flags into explicit metric dimensions for the generator while passing the stadium preset flag to the viewer.
+
+### Supported Stadium Gallery
+
+| Stadium Preset | CLI Flag | Dimensions | Scale | Key Visual Features |
+| :--- | :--- | :--- | :--- | :--- |
+| **Standard Pitch** | `--standard` | $100.0\text{ m} \times 100.0\text{ m}$ | $8\text{ px/m}$ | Crisp grass turf (`#164416`), perimeter lines, halfway line, center circle ($r = 9.15\text{ m}$), center spot. |
+| **FIFA Soccer Pitch** | `--fifa` | $105.0\text{ m} \times 68.0\text{ m}$ | $10\text{ px/m}$ | 10 alternating mown lawn stripes, 18-yard penalty areas ($16.5\times 40.32\text{ m}$), 6-yard goal areas ($5.5\times 18.32\text{ m}$), penalty spots ($11\text{ m}$), penalty arcs ($r = 9.15\text{ m}$), corner quadrants ($r = 1\text{ m}$), external goal nets. |
+| **NBA Basketball Court** | `--nba` | $28.65\text{ m} \times 15.24\text{ m}$<br/>($94\text{ ft} \times 50\text{ ft}$) | $28\text{ px/m}$ | Two-tone arena palette: Royal Blue (`#184C9E`) playing surface, Crimson Red (`#B83038`) perimeter apron/keys/jump circle, solid/dashed free-throw circles, key rebounding ticks, 3-point arcs with corner straights, restricted arcs, backboards & rims. |
+
+---
+
+## Extending the Platform: How to Define a New Stadium
+
+Adding a new athletic field or court (e.g. Tennis, Ice Hockey, Rugby, Handball) requires zero changes to core libraries or the generator. Follow these 5 steps:
+
+### Step 1: Create the Pitch Renderer Header
+Create a new header in `viewer/simple/` (e.g. `viewer/simple/tennis.h`) implementing `IPitchRenderer`:
+
+```cpp
+// viewer/simple/tennis.h
+#ifndef KINEXON_SIMPLE_TENNIS_PITCH_H_
+#define KINEXON_SIMPLE_TENNIS_PITCH_H_
+
+#include "pitch_renderer.h"
+
+namespace kinexon::simple_viewer {
+
+class TennisCourtRenderer final : public IPitchRenderer {
+ public:
+  [[nodiscard]] std::string Name() const override { return "Tennis Court (23.77x10.97m)"; }
+  [[nodiscard]] std::string CliFlag() const override { return "--tennis"; }
+  [[nodiscard]] float DefaultLengthM() const override { return 23.77f; }
+  [[nodiscard]] float DefaultWidthM() const override { return 10.97f; }
+  [[nodiscard]] float DefaultScalePxPerM() const override { return 30.0f; }
+  [[nodiscard]] cv::Scalar BackgroundColor() const override { return cv::Scalar(40, 110, 50); }
+
+  void DrawPitch(cv::Mat& canvas, const SimpleViewConfig& config) const override {
+    // 1. Fill base court surface
+    canvas.setTo(BackgroundColor());
+
+    // 2. Use PitchPainter for metric coordinate geometry (meters -> screen pixels)
+    PitchPainter painter(canvas, config);
+    const float len = config.field_length_m;
+    const float wid = config.field_width_m;
+
+    // Perimeter boundary
+    painter.DrawRectM(0.0f, 0.0f, len, wid, Palette::kWhiteLines, 2);
+
+    // Net line at mid-court
+    const float mid_x = len / 2.0f;
+    painter.DrawLineM(mid_x, 0.0f, mid_x, wid, cv::Scalar(200, 200, 200), 3);
+
+    // Service boxes, tramlines, and center service line...
+    constexpr float kSinglesMargin = 1.37f;
+    painter.DrawLineM(0.0f, kSinglesMargin, len, kSinglesMargin, Palette::kWhiteLines, 2);
+    painter.DrawLineM(0.0f, wid - kSinglesMargin, len, wid - kSinglesMargin, Palette::kWhiteLines, 2);
+  }
+};
+
+}  // namespace kinexon::simple_viewer
+#endif
+```
+
+### Step 2: Leverage the `PitchPainter` Geometry Toolkit
+The `PitchPainter` helper utility provides high-level geometric primitives defined in real-world meters:
+* `painter.DrawLineM(x1, y1, x2, y2, color, thickness)`: Metric line segment.
+* `painter.DrawRectM(x1, y1, x2, y2, color, thickness)`: Hollow metric rectangle.
+* `painter.DrawFilledRectM(x1, y1, x2, y2, color)`: Solid filled metric rectangle.
+* `painter.DrawCircleM(cx, cy, radius_m, color, thickness)`: Metric circle.
+* `painter.DrawSpotM(cx, cy, color, radius_px)`: Fixed-radius center spot.
+* `painter.DrawArcM(cx, cy, radius_m, start_deg, end_deg, color, thickness)`: Elliptical arc.
+
+### Step 3: Register in the Stadium Factory
+In `viewer/simple/stadium_preset.h`:
+1. Add an enum value: `enum class StadiumType { kStandard, kFifa, kNba, kTennis, kCustom };`
+2. Include your header: `#include "tennis.h"`
+3. Add cases in `CreatePitchRenderer(StadiumType)` and `CreatePitchRendererFromFlag(const std::string& flag)`:
+   ```cpp
+   if (flag == "--tennis" || flag == "tennis") {
+     return std::make_unique<TennisCourtRenderer>();
+   }
+   ```
+
+### Step 4: Add Viewer Configuration Preset
+In `viewer/simple/simple_view_config.h`:
+1. Add a preset helper:
+   ```cpp
+   void SetTennis() {
+     field_length_m = 23.77f;
+     field_width_m = 10.97f;
+     scale_px_per_m = 30.0f;
+     stadium_flag = "--tennis";
+     stadium_name = "Tennis Court (23.77x10.97m)";
+     RecalculateDimensions();
+   }
+   ```
+2. Add flag matching in `ParseSimpleViewerCommandLine()`:
+   ```cpp
+   } else if (norm_arg == "--tennis") {
+     config.SetTennis();
+   }
+   ```
+
+### Step 5: Add Runner Script Dimension Translation
+In `run.sh`:
+```bash
+--tennis)
+    FIELD_LEN=23.77
+    FIELD_WID=10.97
+    STADIUM_FLAG="--tennis"
+    shift
+    ;;
+```
+And in `run.ps1`:
+```powershell
+[switch]$Tennis,
+...
+if ($Tennis) { $argsList += "--tennis" }
+```
+
+That's it! Your new stadium is immediately available via `./run.sh --tennis --viewer` or `simple_viewer --tennis`.
 
 ---
 
@@ -402,60 +621,89 @@ The current release focuses on a hardened, deterministic, zero-allocation baseli
 
 | Feature Area | Baseline Implementation | Out-of-Scope Future Enhancement |
 | :--- | :--- | :--- |
-| **Inter-Agent Collision Avoidance** | Independent particles; agents pass through each other | **Helbing Social Force Model**: Microscopic repulsive potential field ($R_{\text{comfort}} = 3.0$ m) ensuring tactical spacing and collision avoidance. |
-| **Pitch Boundary Interaction** | Specular hard elastic bounce at perimeter lines ($x, y \in \{0, 100\}$) | **Hookean Soft Margin Steering**: Progressive restorative potential well ($8$ m buffer) guiding athletes into smooth curvilinear turns away from sidelines. |
-| **Role-Specific Spatial Manifolds** | 10 identical outfield roamers across full pitch | **Sticky Goalkeepers**: Hard confinement of goalkeepers (Home #1, Away #6) to regulation 18-yard penalty areas ($16.5$ m $\times 40.32$ m). |
-| **Vertical Kinematic Dynamics** | Fixed $z = 1.50$ m elevation (+ measurement jitter) | **Biomechanical Running Gait**: Harmonic spring-mass oscillation ($Z(t) = Z_{\text{base}} + A\sin(\omega t)$) modeling $5$ cm COM stride bounce. |
+| **Inter-Agent Collision Avoidance** | Independent particles; agents pass through each other | **Helbing Social Force Model**: Microscopic repulsive potential field (3.0 m comfort radius) ensuring tactical spacing and collision avoidance. |
+| **Pitch Boundary Interaction** | Specular hard elastic bounce at perimeter lines (0 m and 100 m) | **Hookean Soft Margin Steering**: Progressive restorative potential well (8.0 m buffer) guiding athletes into smooth curvilinear turns away from sidelines. |
+| **Role-Specific Spatial Manifolds** | 10 identical outfield roamers across full pitch | **Sticky Goalkeepers**: Hard confinement of goalkeepers (Home #1, Away #6) to regulation 18-yard penalty areas (16.5 m × 40.32 m). |
+| **Vertical Kinematic Dynamics** | Fixed z = 1.50 m elevation (+ measurement jitter) | **Biomechanical Running Gait**: Harmonic spring-mass oscillation modeling 5 cm COM stride bounce. |
 | **Execution Concurrency** | Single-threaded sequential tick and publish loop | **Multi-Threaded MPSC Architecture**: Persistent C++20 `ThreadPool` + lock-free `SpatialRegistry` (`alignas(64)`) + MPSC `BoundedQueue` ring buffer. |
-| **Velocity Telemetry Smoothing** | Raw discrete finite-difference speed ($v = \Delta d / \Delta t$) | **Digital Low-Pass Filter**: Exponential Moving Average (EMA, $\alpha = 0.35$) in visualizers/subscribers to suppress RF noise spikes. |
-| **Pitch Geometry & Markings** | Standard square $100$ m $\times 100$ m pitch | **FIFA Regulation Markings**: Official IFAB $105$ m $\times 68$ m dimensions with goal areas, penalty 'D' arcs, and corner quadrants. |
+| **Velocity Telemetry Smoothing** | Raw discrete finite-difference speed ($v = \Delta d / \Delta t$) | **Digital Low-Pass Filter**: Exponential Moving Average (EMA, alpha = 0.35) in visualizers/subscribers to suppress RF noise spikes. |
+| **Pitch Geometry & Markings** | Standard square 100 m × 100 m pitch | **FIFA Regulation Markings**: Official IFAB 105 m × 68 m dimensions with goal areas, penalty 'D' arcs, and corner quadrants. |
 
 ### 1. Inter-Agent Collision Avoidance (Helbing Social Force Model)
-- **Baseline**: Athletes are modeled as non-interacting particles whose trajectories can intersect freely without mutual awareness.
-- **Roadmap Enhancement**: Integration of a microscopic socio-physical force model (Helbing & Molnár) where each athlete $i$ experiences repulsive steering forces from nearby athletes $j$:
-  $$\mathbf{F}_{ij}^{\text{rep}} = A_i \exp\left(\frac{r_{ij} - d_{ij}}{B_i}\right) \hat{\mathbf{n}}_{ij}$$
-  where $d_{ij} = \Vert{}\mathbf{x}_i - \mathbf{x}_j\Vert{}$ is Euclidean distance, $r_{ij} = r_i + r_j$ is personal comfort radius ($3.0$ m), and $A_i, B_i$ are socio-repulsive constants.
-- **Out-of-Scope Rationale**: Requires $O(N^2)$ neighbor lookups (or spatial binning / quadtree indices) and non-linear numerical solvers. Left out-of-scope to ensure absolute $O(N)$ computational determinism in the baseline engine (~12.8 ns/step).
+* **Baseline**: Athletes are modeled as non-interacting particles whose trajectories can intersect freely without mutual awareness.
+* **Roadmap Enhancement**: Integration of a microscopic socio-physical force model (Helbing & Molnár) where each athlete $i$ experiences repulsive steering forces from nearby athletes $j$:
+
+$$
+\mathbf{F}_{ij}^{\text{rep}} = A_i \exp\left(\frac{r_{ij} - d_{ij}}{B_i}\right) \hat{\mathbf{n}}_{ij}
+$$
+
+  where:
+  * $d_{ij} = \|\mathbf{x}_i - \mathbf{x}_j\|$ is Euclidean distance.
+  * $r_{ij} = r_i + r_j$ is personal comfort radius (3.0 m).
+  * $A_i$ and $B_i$ are socio-repulsive constants.
+* **Out-of-Scope Rationale**: Requires $O(N^2)$ neighbor lookups (or spatial binning / quadtree indices) and non-linear numerical solvers. Left out-of-scope to ensure absolute $O(N)$ computational determinism in the baseline engine (~12.8 ns/step).
 
 ### 2. Pitch Boundary Interaction (Hookean Soft Margin Steering)
-- **Baseline**: Specular elastic reflection when coordinates exceed boundary thresholds ($x, y \in \{0.0, 100.0\}$), abruptly negating the normal velocity vector component.
-- **Roadmap Enhancement**: Continuous restorative Hookean spring acceleration activated inside an $8.0$ m boundary buffer zone:
-  $$\mathbf{a}_{\text{restore}} = -k_{\text{boundary}} \cdot (d_{\text{edge}} - d_{\text{margin}}) \cdot \hat{\mathbf{n}}_{\text{wall}}$$
+* **Baseline**: Specular elastic reflection when coordinates exceed boundary thresholds (0.0 m and 100.0 m), abruptly negating the normal velocity vector component.
+* **Roadmap Enhancement**: Continuous restorative Hookean spring acceleration activated inside an 8.0 m boundary buffer zone:
+
+$$
+\mathbf{a}_{\text{restore}} = -k_{\text{boundary}} \cdot (d_{\text{edge}} - d_{\text{margin}}) \cdot \hat{\mathbf{n}}_{\text{wall}}
+$$
+
   Athletes organically decelerate and execute smooth curvilinear turns away from touchlines and goal lines before reaching the pitch boundary.
-- **Out-of-Scope Rationale**: Requires continuous spatial margin checking and proportional acceleration damping; baseline elastic reflection is sufficient for basic trajectory confinement.
+* **Out-of-Scope Rationale**: Requires continuous spatial margin checking and proportional acceleration damping; baseline elastic reflection is sufficient for basic trajectory confinement.
 
 ### 3. Role-Specific Spatial Manifolds (Sticky Goalkeepers & Zonal Roles)
-- **Baseline**: All 10 simulated athletes are homogeneous outfield roamers traversing the entire pitch uniformly.
-- **Roadmap Enhancement**: Specialized positional roles, including goalkeeper spatial confinement (Home #1 and Away #6) restricted to IFAB 18-yard penalty boxes ($16.5$ m $\times 40.32$ m):
-  $$x_{\text{GK}} \in [0.0, 16.5],\quad y_{\text{GK}} \in [13.84, 54.16]$$
+* **Baseline**: All 10 simulated athletes are homogeneous outfield roamers traversing the entire pitch uniformly.
+* **Roadmap Enhancement**: Specialized positional roles, including goalkeeper spatial confinement (Home #1 and Away #6) restricted to IFAB 18-yard penalty boxes (16.5 m × 40.32 m):
+
+$$
+x_{\text{GK}} \in [0.0, 16.5], \quad y_{\text{GK}} \in [13.84, 54.16]
+$$
+
   Goalkeepers track side-to-side laterally along the goal line and retreat rapidly when displaced toward the edge of their penalty box.
-- **Out-of-Scope Rationale**: Tactical formation rules and role-based state machines introduce sports-tactical complexity beyond core LPS telemetry generation.
+* **Out-of-Scope Rationale**: Tactical formation rules and role-based state machines introduce sports-tactical complexity beyond core LPS telemetry generation.
 
 ### 4. Biomechanical Running Gait (Vertical COM Stride Oscillation)
-- **Baseline**: Athletes have a fixed nominal vertical elevation ($z = 1.50$ m) perturbed only by stochastic measurement jitter during wire serialization ($\pm 30$ cm).
-- **Roadmap Enhancement**: Coupled harmonic spring-mass biomechanics where center-of-mass (COM) elevation oscillates with step frequency:
-  $$Z(t) = Z_{\text{nominal}} + A_{\text{bounce}} \cdot \sin\left(2\pi \cdot f_{\text{stride}}(v) \cdot t + \phi_i\right)$$
-  where $A_{\text{bounce}} \approx 0.05$ m ($5$ cm) and stride frequency $f_{\text{stride}}$ scales dynamically from $1.5$ Hz (walking) to $3.5$ Hz (sprinting).
-- **Out-of-Scope Rationale**: 2D tracking pipelines primarily consume planar $(x, y)$ coordinates. Dynamic vertical biomechanics increase per-tick arithmetic without altering 2D tracking evaluation.
+* **Baseline**: Athletes have a fixed nominal vertical elevation ($z = 1.50$ m) perturbed only by stochastic measurement jitter during wire serialization (±30 cm).
+* **Roadmap Enhancement**: Coupled harmonic spring-mass biomechanics where center-of-mass (COM) elevation oscillates with step frequency:
+
+$$
+Z(t) = Z_{\text{nominal}} + A_{\text{bounce}} \cdot \sin\left(2\pi \cdot f_{\text{stride}}(v) \cdot t + \phi_i\right)
+$$
+
+  where $A_{\text{bounce}} \approx 0.05$ m (5 cm) and stride frequency $f_{\text{stride}}$ scales dynamically from 1.5 Hz (walking) to 3.5 Hz (sprinting).
+* **Out-of-Scope Rationale**: 2D tracking pipelines primarily consume planar $(x, y)$ coordinates. Dynamic vertical biomechanics increase per-tick arithmetic without altering 2D tracking evaluation.
 
 ### 5. Multi-Threaded Execution Architecture (MPSC Worker Pools)
-- **Baseline**: Sequential single-threaded execution loop updating players in a contiguous vector and publishing synchronously.
-- **Roadmap Enhancement**: Multi-producer single-consumer (MPSC) concurrency architecture:
-  - Persistent worker thread pool partitioned across CPU cores.
-  - Cache-line aligned (`alignas(64)`) atomic spatial registries to prevent false sharing.
-  - Lock-free bounded ring buffer queues decoupling numerical integration ticks from network I/O.
-- **Out-of-Scope Rationale**: The single-threaded baseline already achieves ~78 million updates/second, far outstripping the requirements of 10–22 players at 20–100 Hz. Introducing thread pools and lock-free queues adds synchronization complexity, race condition risks, and debugging overhead not required for baseline workloads.
+* **Baseline**: Sequential single-threaded execution loop updating players in a contiguous vector and publishing synchronously.
+* **Roadmap Enhancement**: Multi-producer single-consumer (MPSC) concurrency architecture:
+  * Persistent worker thread pool partitioned across CPU cores.
+  * Cache-line aligned (`alignas(64)`) atomic spatial registries to prevent false sharing.
+  * Lock-free bounded ring buffer queues decoupling numerical integration ticks from network I/O.
+* **Out-of-Scope Rationale**: The single-threaded baseline already achieves ~78 million updates/second, far outstripping the requirements of 10–22 players at 20–100 Hz. Introducing thread pools and lock-free queues adds synchronization complexity, race condition risks, and debugging overhead not required for baseline workloads.
 
 ### 6. Velocity Telemetry Smoothing (Digital Low-Pass Filter)
-- **Baseline**: Subscribers and viewers compute instantaneous speed via raw finite difference ($v_t = \Vert{}\mathbf{x}_t - \mathbf{x}_{t-1}\Vert{} / \Delta t$). Under $\pm 30$ cm sensor noise, raw finite differences exhibit high-frequency velocity jitter spikes.
-- **Roadmap Enhancement**: Discrete first-order Exponential Moving Average (EMA) low-pass filtering:
-  $$v_{\text{smooth}, t} = \alpha \cdot v_t + (1 - \alpha) \cdot v_{\text{smooth}, t-1}$$
+* **Baseline**: Subscribers and viewers compute instantaneous speed via raw finite difference:
+
+$$
+v_t = \frac{\|\mathbf{x}_t - \mathbf{x}_{t-1}\|}{\Delta t}
+$$
+
+  Under ±30 cm sensor noise, raw finite differences exhibit high-frequency velocity jitter spikes.
+* **Roadmap Enhancement**: Discrete first-order Exponential Moving Average (EMA) low-pass filtering:
+
+$$
+v_{\text{smooth}, t} = \alpha \cdot v_t + (1 - \alpha) \cdot v_{\text{smooth}, t-1}
+$$
+
   with filter smoothing factor $\alpha = 0.35$, suppressing LPS radio noise while preserving true athlete acceleration transients.
-- **Out-of-Scope Rationale**: Baseline subscribers and viewers are kept intentionally stateless and un-opinionated, displaying raw wire telemetry without filter lag or phase distortion.
+* **Out-of-Scope Rationale**: Baseline subscribers and viewers are kept intentionally stateless and un-opinionated, displaying raw wire telemetry without filter lag or phase distortion.
 
 ### 7. Authentic FIFA Regulation Pitch Geometry
-- **Baseline**: A square $100.0$ m $\times 100.0$ m pitch canvas.
-- **Roadmap Enhancement**: Official IFAB Law 1 standard pitch geometry:
-  - Rectangular pitch dimensions ($105.0$ m $\times 68.0$ m).
-  - Full pitch markings: Center circle ($r = 9.15$ m), penalty areas ($16.5$ m $\times 40.32$ m), goal areas ($5.5$ m $\times 18.32$ m), penalty spots ($11.0$ m from goal lines), penalty "D" arcs, and corner quadrants ($r = 1.0$ m).
-- **Out-of-Scope Rationale**: Square $100$ m $\times 100$ m boundaries offer isotropic spatial kinematics and 1:1 aspect ratio visualization, eliminating canvas distortion on square displays.
+* **Baseline**: A square 100.0 m × 100.0 m pitch canvas.
+* **Roadmap Enhancement**: Official IFAB Law 1 standard pitch geometry:
+  * Rectangular pitch dimensions (105.0 m × 68.0 m).
+  * Full pitch markings: Center circle ($r = 9.15$ m), penalty areas (16.5 m × 40.32 m), goal areas (5.5 m × 18.32 m), penalty spots (11.0 m from goal lines), penalty "D" arcs, and corner quadrants ($r = 1.0$ m).
+* **Out-of-Scope Rationale**: Square 100 m × 100 m boundaries offer isotropic spatial kinematics and 1:1 aspect ratio visualization, eliminating canvas distortion on square displays.
