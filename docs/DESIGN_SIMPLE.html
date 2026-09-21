@@ -709,10 +709,7 @@ href="../viewer/simple/player_renderer.h"><code>player_renderer.h</code></a>
 (<code>PlayerRenderer</code>: discs, chevrons, speed labels, fading
 trails), then the header/footer HUD via <a
 href="../viewer/simple/hud_renderer.h"><code>hud_renderer.h</code></a>
-(<code>HudRenderer</code>). <a
-href="../viewer/simple/simple_pitch_renderer.h"><code>simple_pitch_renderer.h</code></a>
-(<code>SimplePitchRenderer</code>) keeps the older single-entry-point
-API as thin forwarding wrappers.</li>
+(<code>HudRenderer</code>).</li>
 <li><strong>Input, Window &amp; Snapshots:</strong> <a
 href="../viewer/simple/input_controller.h"><code>input_controller.h</code></a>
 (<code>InputController::Translate</code>) decodes full key codes into
@@ -742,14 +739,14 @@ handles help, CLI errors, and fatal exceptions before delegating to
 <code>SimpleViewerEngine</code>:</p>
 <div class="sourceCode" id="cb10"><pre
 class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="dt">int</span> main<span class="op">(</span><span class="dt">int</span> argc<span class="op">,</span> <span class="dt">char</span><span class="op">*</span> argv<span class="op">[])</span> <span class="op">{</span></span>
-<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>  <span class="kw">auto</span> config <span class="op">=</span> kinexon<span class="op">::</span>simple_viewer<span class="op">::</span>ParseSimpleViewerCommandLine<span class="op">(</span>argc<span class="op">,</span> argv<span class="op">);</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>  <span class="kw">auto</span> config <span class="op">=</span> kinexon<span class="op">::</span>simple_viewer<span class="op">::</span>CommandLineParser<span class="op">::</span>Parse<span class="op">(</span>argc<span class="op">,</span> argv<span class="op">);</span></span>
 <span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> <span class="op">(</span>config<span class="op">.</span>HelpRequested<span class="op">())</span> <span class="op">{</span></span>
-<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>    kinexon<span class="op">::</span>simple_viewer<span class="op">::</span>PrintViewerUsage<span class="op">(</span>argv<span class="op">[</span><span class="dv">0</span><span class="op">]);</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>    kinexon<span class="op">::</span>simple_viewer<span class="op">::</span>CommandLineParser<span class="op">::</span>PrintUsage<span class="op">(</span>argv<span class="op">[</span><span class="dv">0</span><span class="op">]);</span></span>
 <span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="dv">0</span><span class="op">;</span></span>
 <span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>  <span class="op">}</span></span>
 <span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> <span class="op">(</span>config<span class="op">.</span>Error<span class="op">())</span> <span class="op">{</span></span>
 <span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>    <span class="bu">std::</span>cerr <span class="op">&lt;&lt;</span> <span class="st">&quot;[SimpleViewer Error] &quot;</span> <span class="op">&lt;&lt;</span> config<span class="op">.</span>ErrorMsg<span class="op">()</span> <span class="op">&lt;&lt;</span> <span class="st">&quot;</span><span class="sc">\n\n</span><span class="st">&quot;</span><span class="op">;</span></span>
-<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>    kinexon<span class="op">::</span>simple_viewer<span class="op">::</span>PrintViewerUsage<span class="op">(</span>argv<span class="op">[</span><span class="dv">0</span><span class="op">]);</span></span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>    kinexon<span class="op">::</span>simple_viewer<span class="op">::</span>CommandLineParser<span class="op">::</span>PrintUsage<span class="op">(</span>argv<span class="op">[</span><span class="dv">0</span><span class="op">]);</span></span>
 <span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="dv">1</span><span class="op">;</span></span>
 <span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a>  <span class="op">}</span></span>
 <span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a>  <span class="cf">try</span> <span class="op">{</span></span>
@@ -1129,14 +1126,15 @@ rejecting truncated or corrupted payloads.</li>
 Coverage</h2>
 <p>Line coverage is measured with GCC 13 and <code>gcovr</code> over the
 generator, subscriber, viewer, and <code>lib/</code>, including their
-tests: <strong>3,938 / 3,949 lines execute (99.7%)</strong>. Every
-production source line is executed except the closing brace of
-<code>SimpleViewerEngine::RenderFrame()</code>, which gcov attributes to
-the compiler-generated exception-cleanup path; the other ten unexecuted
-lines are defensive failure branches inside the tests.</p>
+tests: <strong>3,533 / 3,544 lines execute (99.7%)</strong>. Every
+production source line is executed except two closing braces, of
+<code>SimpleViewerEngine::RenderFrame()</code> and
+<code>CreateCustomPlayers()</code>, which gcov attributes to
+compiler-generated exception-cleanup paths. The other nine unexecuted
+lines are defensive failure branches inside the tests themselves.</p>
 <p>CTest runs 21 entries, all passing:</p>
 <ul>
-<li><strong><code>SimpleTests</code> (42 tests):</strong> Velocity
+<li><strong><code>SimpleTests</code> (30 tests):</strong> Velocity
 clamping, elastic boundary reflection, custom field bounds, noise
 envelope bounds, Protocol Buffers wire serialization, grid player
 layout, strict CLI parsing (invalid, out-of-range, and boundary values),
@@ -1147,7 +1145,7 @@ Serialization roundtrip, corrupted payload rejection, zero-speed first
 tick, multi-tick velocity accuracy, non-monotonic timestamps, missing
 position submessages, multi-sensor independence, live ZeroMQ reception,
 and engine lifecycle.</li>
-<li><strong><code>SimpleViewerTests</code> (110 tests):</strong> CLI
+<li><strong><code>SimpleViewerTests</code> (99 tests):</strong> CLI
 parsing (unknown options, missing values, strict numbers,
 preset/dimension ordering), coordinate projection, stadium presets and
 detection, palette wrapping, chevrons, key decoding (including extended

@@ -650,7 +650,7 @@ The codebase is clean under the enabled `bugprone`, `performance`, `modernize`, 
 
 ## Unit Testing & Coverage
 
-Line coverage is measured with GCC 13 and `gcovr` over the generator, subscriber, viewer, and `lib/`, including their tests: **3,938 / 3,949 lines execute (99.7%)**. Every production source line is executed except one: the closing brace of `SimpleViewerEngine::RenderFrame()`, which gcov attributes to the compiler-generated exception-cleanup path. The other ten unexecuted lines are defensive failure branches inside the tests themselves.
+Line coverage is measured with GCC 13 and `gcovr` over the generator, subscriber, viewer, and `lib/`, including their tests: **3,533 / 3,544 lines execute (99.7%)**. Every production source line is executed except two closing braces, of `SimpleViewerEngine::RenderFrame()` and `CreateCustomPlayers()`, which gcov attributes to compiler-generated exception-cleanup paths. The other nine unexecuted lines are defensive failure branches inside the tests themselves.
 
 ```bash
 # Execute full CTest suite (21/21 tests pass):
@@ -664,10 +664,10 @@ cmake --build build_cov -j && ctest --test-dir build_cov --timeout 300
 gcovr --gcov-executable gcov-13 -r . --filter 'generator/' --filter 'viewer/' --filter 'subscriber/' --filter 'lib/' --txt
 ```
 
-Individual test executables (185 GoogleTest cases in total):
-- `./build/simple_tests` — 42 tests (generator kinematics, bounds, proto serialization, CLI parsing, lifecycle)
+Individual test executables (162 GoogleTest cases in total):
+- `./build/simple_tests` — 30 tests (generator kinematics, bounds, proto serialization, CLI parsing, lifecycle)
 - `./build/subscriber_tests` — 18 tests (packet ingestion, velocity derivation, monotonicity guard)
-- `./build/simple_viewer_tests` — 110 tests (CLI parsing, coordinate projections, stadium presets, chevrons, key decoding, snapshots, HUD, interactive lifecycle)
+- `./build/simple_viewer_tests` — 99 tests (CLI parsing, coordinate projections, stadium presets, chevrons, key decoding, snapshots, HUD, interactive lifecycle)
 - `./build/zmq_tests` — 10 tests (PUB/SUB transports, framing, non-blocking polling, zero linger)
 - `./build/util_tests` — 5 tests (scoped engine signal handlers, exception safety)
 
@@ -721,7 +721,7 @@ The image build also compiles and runs `SimpleTests`. The container stops cleanl
 │   ├── input_controller.h      # Key code -> action decoding
 │   ├── viewer_window.h         # HighGUI window management
 │   ├── snapshot_runner.h       # Headless capture and image writing
-│   ├── scene_renderer.h / simple_pitch_renderer.h  # Composite frame rendering
+│   ├── scene_renderer.h        # Composite frame rendering
 │   ├── player_renderer.h / hud_renderer.h          # Athletes, chevrons, trails, HUD
 │   ├── pitch_renderer.h        # IPitchRenderer interface and PitchPainter
 │   ├── standard_pitch.h / fifa.h / nba.h           # Stadium renderers

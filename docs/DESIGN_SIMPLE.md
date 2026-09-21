@@ -287,7 +287,7 @@ The dedicated minimalist viewer ([`viewer/simple/main.cpp`](../viewer/simple/mai
 4. **Palette & Tracking State ([`viewer/simple/simple_sensor_track.h`](../viewer/simple/simple_sensor_track.h), [`track_manager.h`](../viewer/simple/track_manager.h)):**
    Provides high-contrast sensor color mapping (`Palette::GetSensorColor`) and historical state management (`SimpleSensorTrack`) with rolling 25-point breadcrumb trails, instantaneous speed, and heading. `TrackManager` owns all tracks behind a mutex and drains queued packets in batches (`Drain()`).
 5. **Layered Renderers:**
-   [`scene_renderer.h`](../viewer/simple/scene_renderer.h) (`SceneRenderer`) composes each frame: pitch surface via `IPitchRenderer`, then trails and athletes via [`player_renderer.h`](../viewer/simple/player_renderer.h) (`PlayerRenderer`: discs, chevrons, speed labels, fading trails), then the header/footer HUD via [`hud_renderer.h`](../viewer/simple/hud_renderer.h) (`HudRenderer`). [`simple_pitch_renderer.h`](../viewer/simple/simple_pitch_renderer.h) (`SimplePitchRenderer`) keeps the older single-entry-point API as thin forwarding wrappers.
+   [`scene_renderer.h`](../viewer/simple/scene_renderer.h) (`SceneRenderer`) composes each frame: pitch surface via `IPitchRenderer`, then trails and athletes via [`player_renderer.h`](../viewer/simple/player_renderer.h) (`PlayerRenderer`: discs, chevrons, speed labels, fading trails), then the header/footer HUD via [`hud_renderer.h`](../viewer/simple/hud_renderer.h) (`HudRenderer`).
 6. **Input, Window & Snapshots:**
    [`input_controller.h`](../viewer/simple/input_controller.h) (`InputController::Translate`) decodes full key codes into `ViewerAction`s; [`viewer_window.h`](../viewer/simple/viewer_window.h) (`ViewerWindow`) owns the HighGUI window and frame buffer; [`snapshot_runner.h`](../viewer/simple/snapshot_runner.h) (`SnapshotRunner`, `WriteSnapshotImage`) runs headless capture and reports image-write failures instead of throwing.
 7. **Viewer Orchestration Engine ([`viewer/simple/simple_viewer_engine.h`](../viewer/simple/simple_viewer_engine.h)):**
@@ -297,14 +297,14 @@ The dedicated minimalist viewer ([`viewer/simple/main.cpp`](../viewer/simple/mai
 With engine and signal hooks encapsulated, `main.cpp` only handles help, CLI errors, and fatal exceptions before delegating to `SimpleViewerEngine`:
 ```cpp
 int main(int argc, char* argv[]) {
-  auto config = kinexon::simple_viewer::ParseSimpleViewerCommandLine(argc, argv);
+  auto config = kinexon::simple_viewer::CommandLineParser::Parse(argc, argv);
   if (config.HelpRequested()) {
-    kinexon::simple_viewer::PrintViewerUsage(argv[0]);
+    kinexon::simple_viewer::CommandLineParser::PrintUsage(argv[0]);
     return 0;
   }
   if (config.Error()) {
     std::cerr << "[SimpleViewer Error] " << config.ErrorMsg() << "\n\n";
-    kinexon::simple_viewer::PrintViewerUsage(argv[0]);
+    kinexon::simple_viewer::CommandLineParser::PrintUsage(argv[0]);
     return 1;
   }
   try {
@@ -497,12 +497,12 @@ ZeroMQ enforces **atomic discrete message boundaries** (`zmq::message_t`). Sende
 
 ## 7. Verification & Test Coverage
 
-Line coverage is measured with GCC 13 and `gcovr` over the generator, subscriber, viewer, and `lib/`, including their tests: **3,938 / 3,949 lines execute (99.7%)**. Every production source line is executed except the closing brace of `SimpleViewerEngine::RenderFrame()`, which gcov attributes to the compiler-generated exception-cleanup path; the other ten unexecuted lines are defensive failure branches inside the tests.
+Line coverage is measured with GCC 13 and `gcovr` over the generator, subscriber, viewer, and `lib/`, including their tests: **3,533 / 3,544 lines execute (99.7%)**. Every production source line is executed except two closing braces, of `SimpleViewerEngine::RenderFrame()` and `CreateCustomPlayers()`, which gcov attributes to compiler-generated exception-cleanup paths. The other nine unexecuted lines are defensive failure branches inside the tests themselves.
 
 CTest runs 21 entries, all passing:
-- **`SimpleTests` (42 tests):** Velocity clamping, elastic boundary reflection, custom field bounds, noise envelope bounds, Protocol Buffers wire serialization, grid player layout, strict CLI parsing (invalid, out-of-range, and boundary values), ZeroMQ publishing, and engine lifecycle via `ScopedEngineRun`.
+- **`SimpleTests` (30 tests):** Velocity clamping, elastic boundary reflection, custom field bounds, noise envelope bounds, Protocol Buffers wire serialization, grid player layout, strict CLI parsing (invalid, out-of-range, and boundary values), ZeroMQ publishing, and engine lifecycle via `ScopedEngineRun`.
 - **`SubscriberTests` (18 tests):** Serialization roundtrip, corrupted payload rejection, zero-speed first tick, multi-tick velocity accuracy, non-monotonic timestamps, missing position submessages, multi-sensor independence, live ZeroMQ reception, and engine lifecycle.
-- **`SimpleViewerTests` (110 tests):** CLI parsing (unknown options, missing values, strict numbers, preset/dimension ordering), coordinate projection, stadium presets and detection, palette wrapping, chevrons, key decoding (including extended keys and modifier bits), HUD layout, snapshot writing and failure reporting, pitch switching, ZeroMQ ingestion, and interactive lifecycle driven from the main thread.
+- **`SimpleViewerTests` (99 tests):** CLI parsing (unknown options, missing values, strict numbers, preset/dimension ordering), coordinate projection, stadium presets and detection, palette wrapping, chevrons, key decoding (including extended keys and modifier bits), HUD layout, snapshot writing and failure reporting, pitch switching, ZeroMQ ingestion, and interactive lifecycle driven from the main thread.
 - **`ZmqTests` (10 tests):** Publisher/subscriber socket options, non-blocking receive, corrupted payload rejection, Protobuf roundtrip, ordered streaming, zero-linger rebinding, and error propagation.
 - **`UtilTests` (5 tests):** [`ScopedEngineRun`](../lib/util/README.md) running-flag management, signal handler restoration, `SIGINT` interception, and exception safety.
 - **15 CLI tests:** `--help` output, invalid and unknown arguments, missing values, bad endpoints (clean exit instead of abort), invalid generator numbers, and snapshot success/failure, run against the real `simple`, `subscriber`, and `simple_viewer` binaries.
