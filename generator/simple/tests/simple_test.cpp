@@ -252,5 +252,161 @@ TEST(SimpleTests, PrintSimpleGeneratorUsageOutputsHelpText) {
   EXPECT_NE(output.find("Examples:"), std::string::npos);
 }
 
+// Verifies that CLI parser accepts valid length and width flags.
+TEST(SimpleTests, CommandLineParserAcceptsLengthAndWidthFlags) {
+  char* argv[] = {const_cast<char*>("simple"), const_cast<char*>("-l"), const_cast<char*>("105.0"),
+                  const_cast<char*>("-w"), const_cast<char*>("68.0")};
+  const auto cfg = ParseSimpleGeneratorCommandLine(5, argv);
+  EXPECT_FALSE(cfg.error);
+  EXPECT_FLOAT_EQ(cfg.field_length_m, 105.0f);
+  EXPECT_FLOAT_EQ(cfg.field_width_m, 68.0f);
+}
+
+// Verifies that generator ignores stadium flags (--fifa, --nba) without error.
+TEST(SimpleTests, CommandLineParserIgnoresStadiumPresetsWithoutError) {
+  char* argv[] = {const_cast<char*>("simple"), const_cast<char*>("--fifa"),
+                  const_cast<char*>("--nba"), const_cast<char*>("--standard")};
+  const auto cfg = ParseSimpleGeneratorCommandLine(4, argv);
+  EXPECT_FALSE(cfg.error);
+  EXPECT_FLOAT_EQ(cfg.field_length_m, kFieldMax);
+  EXPECT_FLOAT_EQ(cfg.field_width_m, kFieldMax);
+}
+
+// Verifies that player bounces and remains strictly within custom field dimensions.
+TEST(SimpleTests, PlayerBouncesWithinCustomFieldDimensions) {
+  // NBA court dimensions: 28.65m x 15.24m
+  const float nba_len = 28.65f;
+  const float nba_wid = 15.24f;
+  SimplePlayer player(1, 28.0f, 14.5f, 1.5f, 5.0f, 5.0f, nba_len, nba_wid);
+  std::mt19937 rng(42);
+
+  for (int step = 0; step < 100; ++step) {
+    player.Step(0.05f, rng);
+    EXPECT_GE(player.X(), 0.0f);
+    EXPECT_LE(player.X(), nba_len);
+    EXPECT_GE(player.Y(), 0.0f);
+    EXPECT_LE(player.Y(), nba_wid);
+  }
+}
+
+// Verifies that CreateCustomPlayers initializes all athletes within custom field bounds.
+TEST(SimpleTests, CreateCustomPlayersDistributesWithinCustomBounds) {
+  const float nba_len = 28.65f;
+  const float nba_wid = 15.24f;
+  auto players = CreateCustomPlayers(15, nba_len, nba_wid);
+  EXPECT_EQ(players.size(), 15ULL);
+
+  for (const auto& p : players) {
+    EXPECT_GE(p.X(), 0.0f);
+    EXPECT_LE(p.X(), nba_len);
+    EXPECT_GE(p.Y(), 0.0f);
+    EXPECT_LE(p.Y(), nba_wid);
+    EXPECT_FLOAT_EQ(p.FieldLengthM(), nba_len);
+    EXPECT_FLOAT_EQ(p.FieldWidthM(), nba_wid);
+  }
+}
+
+// Verifies that SimpleEngine accepts and propagates custom field dimensions.
+TEST(SimpleTests, SimpleEngineInitializesWithCustomFieldDimensions) {
+  const std::string endpoint = "ipc:///tmp/kinexon_sim_engine_field_test.ipc";
+  SimpleEngine engine(endpoint, 10, 10, 105.0f, 68.0f);
+  EXPECT_FLOAT_EQ(engine.FieldLengthM(), 105.0f);
+  EXPECT_FLOAT_EQ(engine.FieldWidthM(), 68.0f);
+  for (const auto& p : engine.Players()) {
+    EXPECT_FLOAT_EQ(p.FieldLengthM(), 105.0f);
+    EXPECT_FLOAT_EQ(p.FieldWidthM(), 68.0f);
+  }
+}
+// Verifies that missing length argument flags report appropriate CLI errors.
+TEST(SimpleTests, CommandLineParserMissingLengthArgumentSetsError) {
+  const std::vector<std::string> flags = {"-l", "--length", "--field-length", "--field_length"};
+  for (const auto& flag : flags) {
+    char* argv[] = {const_cast<char*>("simple"), const_cast<char*>(flag.c_str())};
+    const auto cfg = ParseSimpleGeneratorCommandLine(2, argv);
+    EXPECT_TRUE(cfg.error);
+    EXPECT_NE(cfg.error_msg.find("requires length in meters"), std::string::npos);
+  }
+}
+
+// Verifies that missing width argument flags report appropriate CLI errors.
+TEST(SimpleTests, CommandLineParserMissingWidthArgumentSetsError) {
+  const std::vector<std::string> flags = {"-w", "--width", "--field-width", "--field_width"};
+  for (const auto& flag : flags) {
+    char* argv[] = {const_cast<char*>("simple"), const_cast<char*>(flag.c_str())};
+    const auto cfg = ParseSimpleGeneratorCommandLine(2, argv);
+    EXPECT_TRUE(cfg.error);
+    EXPECT_NE(cfg.error_msg.find("requires width in meters"), std::string::npos);
+  }
+}
+
+// Verifies that SimpleEngine constructs properly from SimpleGeneratorConfig.
+TEST(SimpleTests, SimpleEngineInitializesFromConfig) {
+  SimpleGeneratorConfig cfg;
+  cfg.endpoint = "ipc:///tmp/kinexon_sim_engine_cfg_test.ipc";
+  cfg.num_players = 6;
+  cfg.frequency_hz = 25;
+  cfg.field_length_m = 105.0f;
+  cfg.field_width_m = 68.0f;
+
+  SimpleEngine engine(cfg);
+  EXPECT_FLOAT_EQ(engine.FieldLengthM(), 105.0f);
+  EXPECT_FLOAT_EQ(engine.FieldWidthM(), 68.0f);
+  EXPECT_EQ(engine.Players().size(), 6ULL);
+  EXPECT_EQ(engine.FrequencyHz(), 25);
+}
+
+// Verifies that invalid or non-positive dimensions fall back to defaults in SimpleEngine.
+TEST(SimpleTests, SimpleEngineHandlesInvalidDimensionsFallback) {
+  const std::string endpoint = "ipc:///tmp/kinexon_sim_engine_fallback_test.ipc";
+  SimpleEngine engine(endpoint, 2, 10, -5.0f, 0.0f);
+  EXPECT_FLOAT_EQ(engine.FieldLengthM(), kFieldMax);
+  EXPECT_FLOAT_EQ(engine.FieldWidthM(), kFieldMax);
+}
+
+// Verifies runtime mutation of athlete field boundaries.
+TEST(SimpleTests, PlayerSetFieldBoundsUpdatesDimensions) {
+  SimplePlayer p(1, 10.0f, 10.0f, 1.5f, 0.0f, 0.0f, 100.0f, 100.0f);
+  EXPECT_FLOAT_EQ(p.FieldLengthM(), 100.0f);
+  EXPECT_FLOAT_EQ(p.FieldWidthM(), 100.0f);
+
+  p.SetFieldBounds(50.0f, 25.0f);
+  EXPECT_FLOAT_EQ(p.FieldLengthM(), 50.0f);
+  EXPECT_FLOAT_EQ(p.FieldWidthM(), 25.0f);
+}
+
+// Verifies single player generation centers athlete in available pitch space.
+TEST(SimpleTests, CreateCustomPlayersSinglePlayer) {
+  auto players = CreateCustomPlayers(1, 60.0f, 40.0f);
+  ASSERT_EQ(players.size(), 1ULL);
+  EXPECT_FLOAT_EQ(players[0].FieldLengthM(), 60.0f);
+  EXPECT_FLOAT_EQ(players[0].FieldWidthM(), 40.0f);
+  EXPECT_GT(players[0].X(), 0.0f);
+  EXPECT_LT(players[0].X(), 60.0f);
+}
+
+// Verifies default players array generation utility.
+TEST(SimpleTests, CreateDefaultPlayersReturnsFixedArray) {
+  auto players = CreateDefaultPlayers();
+  EXPECT_EQ(players.size(), kNumSensors);
+  for (size_t i = 0; i < players.size(); ++i) {
+    EXPECT_EQ(players[i].Id(), i + 1);
+    EXPECT_FLOAT_EQ(players[i].FieldLengthM(), kFieldMax);
+    EXPECT_FLOAT_EQ(players[i].FieldWidthM(), kFieldMax);
+  }
+}
+
+// Verifies POSIX signal delivery stops SimpleEngine loop via ScopedEngineRun.
+TEST(SimpleTests, ScopedEngineRunSignalStopsSimpleEngine) {
+  const std::string endpoint = "ipc:///tmp/kinexon_sim_sig_test.ipc";
+  SimpleEngine engine(endpoint, 2, 10);
+  {
+    ScopedEngineRun guard(&engine);
+    EXPECT_TRUE(engine.IsRunning());
+    std::raise(SIGINT);
+    EXPECT_FALSE(engine.IsRunning());
+  }
+  EXPECT_FALSE(engine.IsRunning());
+}
+
 }  // namespace
 }  // namespace kinexon

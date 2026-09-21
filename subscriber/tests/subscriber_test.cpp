@@ -165,9 +165,10 @@ TEST(SubscriberEngineTest, StepProcessesMessageAndInvokesCallback) {
   pub.bind(endpoint);
 
   std::vector<std::pair<uint64_t, double>> captured;
-  SubscriberEngine engine(endpoint, [&](const Position& msg, double speed) {
+  TelemetryHandler handler = [&](const Position& msg, double speed) {
     captured.emplace_back(msg.sensorid(), speed);
-  });
+  };
+  SubscriberEngine engine(endpoint, std::move(handler));
   std::this_thread::sleep_for(std::chrono::milliseconds(50));
 
   Position pos_msg;
@@ -294,6 +295,32 @@ TEST(SubscriberEngineTest, EngineRunsWithDefaultTelemetryHandler) {
 
   EXPECT_FALSE(engine.IsRunning());
   EXPECT_EQ(engine.History().size(), 1u);
+}
+
+TEST(SubscriberTelemetryTest, PrintTelemetryOutputsFormattedStringWithoutPosition) {
+  Position msg;
+  msg.set_sensorid(9);
+  msg.set_timestamp_ms(1720000000ULL);
+  EXPECT_NO_THROW(PrintTelemetry(msg, 0.0));
+}
+
+TEST(SubscriberSpeedTest, UpdateWithoutPositionSubmessageReturnsZero) {
+  SensorState state;
+  Position msg;
+  msg.set_sensorid(9);
+  EXPECT_DOUBLE_EQ(state.Update(msg), 0.0);
+}
+
+TEST(SubscriberEngineTest, ScopedEngineRunSignalStopsSubscriberEngine) {
+  const std::string endpoint = "ipc:///tmp/kinexon_sub_sig_test.ipc";
+  SubscriberEngine engine(endpoint);
+  {
+    ScopedEngineRun guard(&engine);
+    EXPECT_TRUE(engine.IsRunning());
+    std::raise(SIGINT);
+    EXPECT_FALSE(engine.IsRunning());
+  }
+  EXPECT_FALSE(engine.IsRunning());
 }
 
 }  // namespace

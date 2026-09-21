@@ -172,6 +172,27 @@ target_include_directories(util_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/lib)
 target_link_libraries(util_tests PRIVATE kinexon_zmq GTest::gtest_main)
 add_test(NAME UtilTests COMMAND util_tests)
 
+# CLI Integration Tests
+add_test(NAME SimpleCliHelp COMMAND simple --help)
+add_test(NAME SimpleCliInvalidArg COMMAND simple --invalid-arg)
+set_tests_properties(SimpleCliInvalidArg PROPERTIES WILL_FAIL TRUE)
+
+add_test(NAME SubscriberCliHelp COMMAND subscriber --help)
+add_test(NAME SubscriberCliInvalidArg COMMAND subscriber --invalid-arg)
+set_tests_properties(SubscriberCliInvalidArg PROPERTIES WILL_FAIL TRUE)
+
+if(BUILD_VIEWER)
+  add_test(NAME SimpleViewerCliHelp COMMAND simple_viewer --help)
+  add_test(NAME SimpleViewerCliInvalidArg COMMAND simple_viewer --length invalid)
+  set_tests_properties(SimpleViewerCliInvalidArg PROPERTIES WILL_FAIL TRUE)
+  add_test(NAME SimpleViewerCliSnapshot COMMAND simple_viewer --snapshot /tmp/cli_test.png --frames 1)
+endif()
+
+find_package(Python3 COMPONENTS Interpreter QUIET)
+if(Python3_Interpreter_FOUND)
+  add_test(NAME CliLifecycleTests COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/test_cli_lifecycle.py ${CMAKE_CURRENT_BINARY_DIR})
+endif()
+
 # Configure LeakSanitizer suppressions automatically for all test targets
 if(ENABLE_SANITIZERS)
   set(ALL_TEST_NAMES SimpleTests SubscriberTests ZmqTests UtilTests)

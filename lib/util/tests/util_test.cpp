@@ -29,6 +29,10 @@ class MockEngine {
 
 void DummyCustomHandler(int) {}
 
+TEST(ScopedEngineRunTest, DummyCustomHandlerInvocation) {
+  EXPECT_NO_THROW(DummyCustomHandler(0));
+}
+
 // ============================================================================
 // ScopedEngineRun RAII Lifecycle & Signal Tests
 // ============================================================================

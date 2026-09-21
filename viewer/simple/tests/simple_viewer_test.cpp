@@ -7,10 +7,15 @@
 #include <thread>
 #include <vector>
 
+#include "fifa.h"
+#include "nba.h"
+#include "pitch_renderer.h"
 #include "simple_pitch_renderer.h"
 #include "simple_sensor_track.h"
 #include "simple_view_config.h"
 #include "simple_viewer_engine.h"
+#include "stadium_preset.h"
+#include "standard_pitch.h"
 #include "zmq/zmq_publisher.h"
 
 namespace kinexon {
@@ -845,6 +850,261 @@ TEST(SimpleViewerEngineTest, ProcessKeyHandlesExitKeys) {
   EXPECT_TRUE(viewer.ProcessKey('Q'));
 }
 
+// ============================================================================
+// 7. Multi-Stadium Presets and Renderer Strategy Tests
+// ============================================================================
+
+TEST(SimpleViewerCommandLineTest, NbaFlagParsesCorrectly) {
+  char arg0[] = "simple_viewer";
+  char arg1[] = "--nba";
+  char* argv[] = {arg0, arg1};
+
+  SimpleViewConfig config = ParseSimpleViewerCommandLine(2, argv);
+  EXPECT_FLOAT_EQ(config.field_length_m, 28.65f);
+  EXPECT_FLOAT_EQ(config.field_width_m, 15.24f);
+  EXPECT_FLOAT_EQ(config.scale_px_per_m, 28.0f);
+  EXPECT_EQ(config.stadium_flag, "--nba");
+  EXPECT_NE(config.stadium_name.find("NBA"), std::string::npos);
+}
+
+TEST(SimpleViewerCommandLineTest, StandardFlagParsesCorrectly) {
+  char arg0[] = "simple_viewer";
+  char arg1[] = "--standard";
+  char* argv[] = {arg0, arg1};
+
+  SimpleViewConfig config = ParseSimpleViewerCommandLine(2, argv);
+  EXPECT_FLOAT_EQ(config.field_length_m, 100.0f);
+  EXPECT_FLOAT_EQ(config.field_width_m, 100.0f);
+  EXPECT_FLOAT_EQ(config.scale_px_per_m, 8.0f);
+  EXPECT_EQ(config.stadium_flag, "--standard");
+}
+
+TEST(SimpleViewerStadiumTest, FactoryCreatesCorrectStadiums) {
+  auto standard = CreatePitchRendererFromFlag("--standard");
+  EXPECT_NE(dynamic_cast<StandardPitchRenderer*>(standard.get()), nullptr);
+  EXPECT_EQ(standard->CliFlag(), "--standard");
+  EXPECT_FLOAT_EQ(standard->DefaultLengthM(), 100.0f);
+  EXPECT_FLOAT_EQ(standard->DefaultWidthM(), 100.0f);
+
+  auto fifa = CreatePitchRendererFromFlag("--fifa");
+  EXPECT_NE(dynamic_cast<FifaPitchRenderer*>(fifa.get()), nullptr);
+  EXPECT_EQ(fifa->CliFlag(), "--fifa");
+  EXPECT_FLOAT_EQ(fifa->DefaultLengthM(), 105.0f);
+  EXPECT_FLOAT_EQ(fifa->DefaultWidthM(), 68.0f);
+
+  auto nba = CreatePitchRendererFromFlag("--nba");
+  EXPECT_NE(dynamic_cast<NbaCourtRenderer*>(nba.get()), nullptr);
+  EXPECT_EQ(nba->CliFlag(), "--nba");
+  EXPECT_FLOAT_EQ(nba->DefaultLengthM(), 28.65f);
+  EXPECT_FLOAT_EQ(nba->DefaultWidthM(), 15.24f);
+}
+
+TEST(SimpleViewerStadiumTest, FifaRendererDrawsMarkings) {
+  SimpleViewConfig config;
+  config.SetFifa();
+  cv::Mat canvas(config.canvas_height_px, config.canvas_width_px, CV_8UC3, cv::Scalar(0, 0, 0));
+
+  FifaPitchRenderer renderer;
+  renderer.DrawPitch(canvas, config);
+
+  cv::Mat gray;
+  cv::cvtColor(canvas, gray, cv::COLOR_BGR2GRAY);
+  EXPECT_GT(cv::countNonZero(gray), 10000);
+}
+
+TEST(SimpleViewerStadiumTest, NbaRendererDrawsTwoToneCourtAndKeys) {
+  SimpleViewConfig config;
+  config.SetNba();
+  cv::Mat canvas(config.canvas_height_px, config.canvas_width_px, CV_8UC3, cv::Scalar(0, 0, 0));
+
+  NbaCourtRenderer renderer;
+  renderer.DrawPitch(canvas, config);
+
+  // Crimson red apron background check at corner margin (BGR: 56, 48, 184)
+  cv::Vec3b apron_pixel = canvas.at<cv::Vec3b>(10, 10);
+  EXPECT_EQ(apron_pixel[0], 56);
+  EXPECT_EQ(apron_pixel[1], 48);
+  EXPECT_EQ(apron_pixel[2], 184);
+
+  // Royal blue playing court check inside pitch perimeter (e.g. at screen (120, 120))
+  cv::Vec3b court_pixel = canvas.at<cv::Vec3b>(120, 120);
+  EXPECT_EQ(court_pixel[0], 158);
+  EXPECT_EQ(court_pixel[1], 76);
+  EXPECT_EQ(court_pixel[2], 24);
+
+  cv::Mat gray;
+  cv::cvtColor(canvas, gray, cv::COLOR_BGR2GRAY);
+  EXPECT_GT(cv::countNonZero(gray), 5000);
+}
+
+TEST(SimpleViewerEngineTest, EngineAcceptsCustomPitchRenderer) {
+  SimpleViewConfig config;
+  config.SetNba();
+  auto custom_renderer = std::make_unique<NbaCourtRenderer>();
+  SimpleViewerEngine viewer(config, std::move(custom_renderer));
+
+  EXPECT_EQ(viewer.PitchRenderer().CliFlag(), "--nba");
+  EXPECT_NE(viewer.PitchRenderer().Name().find("NBA"), std::string::npos);
+
+  cv::Mat canvas = viewer.RenderFrame();
+  EXPECT_FALSE(canvas.empty());
+  EXPECT_EQ(canvas.cols, config.canvas_width_px);
+  EXPECT_EQ(canvas.rows, config.canvas_height_px);
+}
+
+TEST(SimpleViewerStadiumTest, RendererAccessorsAndDefaults) {
+  StandardPitchRenderer standard;
+  EXPECT_EQ(standard.Name(), "Standard Pitch (100x100m)");
+  EXPECT_EQ(standard.CliFlag(), "--standard");
+  EXPECT_FLOAT_EQ(standard.DefaultLengthM(), 100.0f);
+  EXPECT_FLOAT_EQ(standard.DefaultWidthM(), 100.0f);
+  EXPECT_FLOAT_EQ(standard.DefaultScalePxPerM(), 8.0f);
+  EXPECT_EQ(standard.BackgroundColor(), Palette::kGrass);
+
+  FifaPitchRenderer fifa;
+  EXPECT_EQ(fifa.Name(), "FIFA Regulation Pitch (105x68m)");
+  EXPECT_EQ(fifa.CliFlag(), "--fifa");
+  EXPECT_FLOAT_EQ(fifa.DefaultLengthM(), 105.0f);
+  EXPECT_FLOAT_EQ(fifa.DefaultWidthM(), 68.0f);
+  EXPECT_FLOAT_EQ(fifa.DefaultScalePxPerM(), 10.0f);
+  EXPECT_EQ(fifa.BackgroundColor(), cv::Scalar(18, 55, 18));
+
+  NbaCourtRenderer nba;
+  EXPECT_EQ(nba.Name(), "NBA Basketball Court (28.65x15.24m)");
+  EXPECT_EQ(nba.CliFlag(), "--nba");
+  EXPECT_FLOAT_EQ(nba.DefaultLengthM(), 28.65f);
+  EXPECT_FLOAT_EQ(nba.DefaultWidthM(), 15.24f);
+  EXPECT_FLOAT_EQ(nba.DefaultScalePxPerM(), 28.0f);
+  EXPECT_EQ(nba.BackgroundColor(), cv::Scalar(56, 48, 184));
+}
+
+TEST(SimpleViewerStadiumTest, FactoryHandlesAllEnumAndStringAliases) {
+  auto standard_enum = CreatePitchRenderer(StadiumType::kStandard);
+  EXPECT_NE(dynamic_cast<StandardPitchRenderer*>(standard_enum.get()), nullptr);
+
+  auto fifa_enum = CreatePitchRenderer(StadiumType::kFifa);
+  EXPECT_NE(dynamic_cast<FifaPitchRenderer*>(fifa_enum.get()), nullptr);
+
+  auto nba_enum = CreatePitchRenderer(StadiumType::kNba);
+  EXPECT_NE(dynamic_cast<NbaCourtRenderer*>(nba_enum.get()), nullptr);
+
+  auto custom_enum = CreatePitchRenderer(StadiumType::kCustom);
+  EXPECT_NE(dynamic_cast<StandardPitchRenderer*>(custom_enum.get()), nullptr);
+
+  const std::vector<std::string> fifa_flags = {"--fifa", "fifa", "--fifa-regulation"};
+  for (const auto& flag : fifa_flags) {
+    auto r = CreatePitchRendererFromFlag(flag);
+    EXPECT_NE(dynamic_cast<FifaPitchRenderer*>(r.get()), nullptr);
+  }
+
+  const std::vector<std::string> nba_flags = {"--nba", "nba", "--nba-court", "--basketball"};
+  for (const auto& flag : nba_flags) {
+    auto r = CreatePitchRendererFromFlag(flag);
+    EXPECT_NE(dynamic_cast<NbaCourtRenderer*>(r.get()), nullptr);
+  }
+
+  const std::vector<std::string> standard_flags = {"--standard", "standard", "--unknown-custom"};
+  for (const auto& flag : standard_flags) {
+    auto r = CreatePitchRendererFromFlag(flag);
+    EXPECT_NE(dynamic_cast<StandardPitchRenderer*>(r.get()), nullptr);
+  }
+}
+
+TEST(SimpleViewerConfigTest, ConfigurationMethodsAndCoordinateMapping) {
+  SimpleViewConfig config;
+
+  config.SetStandard();
+  EXPECT_EQ(config.stadium_flag, "--standard");
+  EXPECT_FLOAT_EQ(config.field_length_m, 100.0f);
+  EXPECT_FLOAT_EQ(config.field_width_m, 100.0f);
+  EXPECT_FLOAT_EQ(config.scale_px_per_m, 8.0f);
+
+  config.SetDimensions(105.0f, 68.0f);
+  EXPECT_EQ(config.stadium_flag, "--fifa");
+  EXPECT_FLOAT_EQ(config.scale_px_per_m, 10.0f);
+
+  config.SetDimensions(28.65f, 15.24f);
+  EXPECT_EQ(config.stadium_flag, "--nba");
+  EXPECT_FLOAT_EQ(config.scale_px_per_m, 28.0f);
+
+  config.SetDimensions(100.0f, 100.0f);
+  EXPECT_EQ(config.stadium_flag, "--standard");
+  EXPECT_FLOAT_EQ(config.scale_px_per_m, 8.0f);
+
+  config.SetDimensions(75.0f, 45.0f);
+  EXPECT_EQ(config.stadium_flag, "--custom");
+  EXPECT_NE(config.stadium_name.find("Custom Pitch"), std::string::npos);
+
+  cv::Point2i pt_from_floats = config.ToScreen(10.0f, 20.0f);
+  cv::Point2i pt_from_point2f = config.ToScreen(cv::Point2f(10.0f, 20.0f));
+  EXPECT_EQ(pt_from_floats.x, pt_from_point2f.x);
+  EXPECT_EQ(pt_from_floats.y, pt_from_point2f.y);
+
+  EXPECT_GT(config.ToPixels(5.0f), 0);
+  cv::Rect pitch_rect = config.PitchRectPx();
+  EXPECT_EQ(pitch_rect.x, config.margin_px);
+  EXPECT_EQ(pitch_rect.y, config.margin_px);
+  EXPECT_GT(pitch_rect.width, 0);
+  EXPECT_GT(pitch_rect.height, 0);
+
+  EXPECT_NO_THROW(PrintViewerUsage("simple_viewer_test"));
+}
+
+TEST(SimpleViewerEngineTest, NullPitchRendererFallbackAndMutator) {
+  SimpleViewConfig config;
+  config.SetFifa();
+  SimpleViewerEngine viewer(config, nullptr);
+  EXPECT_EQ(viewer.PitchRenderer().CliFlag(), "--fifa");
+
+  viewer.SetPitchRenderer(std::make_unique<NbaCourtRenderer>());
+  EXPECT_EQ(viewer.PitchRenderer().CliFlag(), "--nba");
+
+  // Setting nullptr must safely be ignored
+  viewer.SetPitchRenderer(nullptr);
+  EXPECT_EQ(viewer.PitchRenderer().CliFlag(), "--nba");
+}
+
+TEST(SimpleViewerEngineTest, ShouldStopSnapshotBranches) {
+  SimpleViewConfig dur_cfg;
+  dur_cfg.snapshot_duration_s = 5.0f;
+  dur_cfg.snapshot_path = "dummy.png";
+  SimpleViewerEngine dur_engine(dur_cfg);
+
+  // Duration mode: empty tracks and elapsed > 10s triggers timeout fallback
+  EXPECT_TRUE(dur_engine.ShouldStopSnapshot(0, 11.0));
+  // Duration mode: under duration limit
+  EXPECT_FALSE(dur_engine.ShouldStopSnapshot(0, 2.0));
+  // Duration mode: reaches duration limit
+  EXPECT_TRUE(dur_engine.ShouldStopSnapshot(0, 5.0));
+
+  SimpleViewConfig frame_cfg;
+  frame_cfg.snapshot_duration_s = 0.0f;
+  frame_cfg.snapshot_frames = 10;
+  frame_cfg.snapshot_path = "dummy.png";
+  SimpleViewerEngine frame_engine(frame_cfg);
+
+  // Frame mode: reaches frame limit
+  EXPECT_TRUE(frame_engine.ShouldStopSnapshot(10, 1.0));
+  // Frame mode: under limit and under 5s timeout
+  EXPECT_FALSE(frame_engine.ShouldStopSnapshot(2, 2.0));
+  // Frame mode: under limit but exceeds 5s idle timeout
+  EXPECT_TRUE(frame_engine.ShouldStopSnapshot(2, 6.0));
+}
+
+TEST(SimpleViewerEngineTest, ScopedEngineRunSignalStopsEngine) {
+  SimpleViewConfig config;
+  config.endpoint = "ipc:///tmp/kinexon_view_sig_test.ipc";
+  SimpleViewerEngine engine(config);
+  {
+    ScopedEngineRun guard(&engine);
+    EXPECT_TRUE(engine.IsRunning());
+    std::raise(SIGINT);
+    EXPECT_FALSE(engine.IsRunning());
+  }
+  EXPECT_FALSE(engine.IsRunning());
+}
+
 }  // namespace
 }  // namespace simple_viewer
 }  // namespace kinexon
+
