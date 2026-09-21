@@ -79,11 +79,6 @@ class TrackManager {
     return fn(tracks_);
   }
 
-  /// \brief Direct const reference to internal track container (caller must ensure safety).
-  [[nodiscard]] const std::unordered_map<uint64_t, SimpleSensorTrack>& RawTracks() const noexcept {
-    return tracks_;
-  }
-
  private:
   mutable std::mutex mutex_;
   std::unordered_map<uint64_t, SimpleSensorTrack> tracks_;

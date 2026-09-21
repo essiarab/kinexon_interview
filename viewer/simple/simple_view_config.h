@@ -95,11 +95,6 @@ class SimpleViewConfig {
     return *this;
   }
 
-  SimpleViewConfig& SetFieldDimensions(float length_m, float width_m) {
-    SetDimensions(length_m, width_m);
-    return *this;
-  }
-
   SimpleViewConfig& SetDimensions(float length_m, float width_m) {
     field_length_m_ = (length_m > 0.0f) ? length_m : kFieldLengthM;
     field_width_m_ = (width_m > 0.0f) ? width_m : kFieldWidthM;

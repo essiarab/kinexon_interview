@@ -30,7 +30,6 @@ TEST(TrackManagerTest, DefaultStateIsEmpty) {
   TrackManager manager;
   EXPECT_TRUE(manager.Empty());
   EXPECT_EQ(manager.Count(), 0u);
-  EXPECT_TRUE(manager.RawTracks().empty());
   EXPECT_TRUE(manager.Snapshot().empty());
 }
 

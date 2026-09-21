@@ -1,6 +1,6 @@
 // Copyright 2026 Kinexon Simulation Platform. All rights reserved.
 //
-// Unit tests for IPitchRenderer strategies, PitchPainter, PitchRenderer, and stadium presets.
+// Unit tests for IPitchRenderer strategies, PitchPainter, and stadium presets.
 
 #include "pitch_renderer.h"
 
@@ -160,7 +160,7 @@ TEST(PitchRendererTest, DirectDrawPitchWithStrategy) {
   cv::Mat canvas(config.CanvasHeightPx(), config.CanvasWidthPx(), CV_8UC3, cv::Scalar(0, 0, 0));
 
   FifaPitchRenderer fifa_renderer;
-  PitchRenderer::DrawPitch(canvas, config, fifa_renderer);
+  fifa_renderer.DrawPitch(canvas, config);
 
   cv::Mat gray;
   cv::cvtColor(canvas, gray, cv::COLOR_BGR2GRAY);

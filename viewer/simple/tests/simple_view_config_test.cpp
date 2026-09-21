@@ -442,8 +442,8 @@ TEST(SimpleViewConfigClassTest, MutatorsAndInvariants) {
   config.SetFieldWidthM(-1.0f);  // no change
   EXPECT_FLOAT_EQ(config.FieldWidthM(), 75.0f);
 
-  // SetFieldDimensions
-  config.SetFieldDimensions(105.0f, 68.0f);
+  // SetDimensions
+  config.SetDimensions(105.0f, 68.0f);
   EXPECT_FLOAT_EQ(config.FieldLengthM(), 105.0f);
   EXPECT_FLOAT_EQ(config.FieldWidthM(), 68.0f);
   EXPECT_EQ(config.StadiumFlag(), "--fifa");

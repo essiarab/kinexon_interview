@@ -127,20 +127,6 @@ inline void SimpleViewConfig::ApplyStadium(const IPitchRenderer& renderer) {
   RecalculateDimensions();
 }
 
-// ============================================================================
-// 3. Stadium Pitch Drawing Helper
-// ============================================================================
-
-/// \brief Static helper providing pitch surface drawing delegation to IPitchRenderer.
-class PitchRenderer {
- public:
-  /// \brief Draws pitch surface and regulation markings via the provided IPitchRenderer strategy.
-  static void DrawPitch(cv::Mat& canvas, const SimpleViewConfig& config,
-                        const IPitchRenderer& pitch_renderer) {
-    pitch_renderer.DrawPitch(canvas, config);
-  }
-};
-
 }  // namespace simple_viewer
 }  // namespace kinexon
 

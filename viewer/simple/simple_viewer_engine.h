@@ -248,12 +248,6 @@ class SimpleViewerEngine {
     }
   }
 
-  /// \brief Synchronizes canvas buffer size and window title to match current stadium geometry.
-  static void EnsureWindowDimensions(const WindowState& ws, const std::string& window_name,
-                                     cv::Mat& frame) {
-    ViewerWindow::EnsureDimensions({ws.width, ws.height, ws.title}, window_name, frame);
-  }
-
   /// \brief Snapshot of target frame count, capture duration, and output file path.
   struct SnapshotTarget {
     int frames{15};
@@ -308,14 +302,6 @@ class SimpleViewerEngine {
         [this]() { return TrackCount(); });
   }
 
-  /// \brief Evaluates stopping criteria for headless snapshot capture.
-  bool ShouldStopSnapshot(int frames_captured, double elapsed) const {
-    std::lock_guard<std::mutex> lock(mutex_);
-    SnapshotOptions options{config_.SnapshotPath(), config_.SnapshotFrames(),
-                            config_.SnapshotDurationS()};
-    return SnapshotRunner::ShouldStop(options, track_manager_.Count(), frames_captured, elapsed);
-  }
-
   /// \brief Asynchronously signals the viewer loop to stop cleanly.
   void Stop() { running_ = false; }
 
@@ -330,10 +316,6 @@ class SimpleViewerEngine {
   [[nodiscard]] std::unordered_map<uint64_t, SimpleSensorTrack> Tracks() const {
     return track_manager_.Snapshot();
   }
-  [[nodiscard]] const TrackManager& GetTrackManager() const noexcept { return track_manager_; }
-  TrackManager& GetTrackManager() noexcept { return track_manager_; }
-
-  ZmqSubscriber& RawSubscriber() { return sub_; }
 
  private:
   mutable std::mutex mutex_;

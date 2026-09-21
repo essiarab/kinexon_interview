@@ -35,7 +35,7 @@ class SceneRenderer {
                           const std::unordered_map<uint64_t, SimpleSensorTrack>& tracks,
                           const IPitchRenderer& pitch_renderer,
                           const RenderOptions& options = RenderOptions()) {
-    PitchRenderer::DrawPitch(canvas, config, pitch_renderer);
+    pitch_renderer.DrawPitch(canvas, config);
     if (tracks.empty()) {
       HudRenderer::DrawEmptyState(canvas, config);
     } else {

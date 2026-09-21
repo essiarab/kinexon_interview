@@ -193,25 +193,6 @@ TEST(SimpleViewerEngineTest, RunSnapshotWithDurationAndTelemetry) {
   std::remove(test_image_path.c_str());
 }
 
-TEST(SimpleViewerEngineTest, ShouldStopSnapshotEvaluatesLimitsCorrectly) {
-  SimpleViewConfig config_frames;
-  config_frames.SetSnapshotFrames(5);
-  config_frames.SetSnapshotDurationS(0.0f);
-  SimpleViewerEngine engine_frames(config_frames);
-
-  EXPECT_FALSE(engine_frames.ShouldStopSnapshot(4, 1.0));
-  EXPECT_TRUE(engine_frames.ShouldStopSnapshot(5, 1.0));
-  EXPECT_TRUE(engine_frames.ShouldStopSnapshot(6, 1.0));
-
-  SimpleViewConfig config_dur;
-  config_dur.SetSnapshotDurationS(2.0f);
-  SimpleViewerEngine engine_dur(config_dur);
-
-  EXPECT_FALSE(engine_dur.ShouldStopSnapshot(100, 1.5));
-  EXPECT_TRUE(engine_dur.ShouldStopSnapshot(100, 2.0));
-  EXPECT_TRUE(engine_dur.ShouldStopSnapshot(100, 2.5));
-}
-
 TEST(SimpleViewerEngineTest, ConfigAndTracksAccessors) {
   SimpleViewConfig config;
   config.SetEndpoint("ipc:///tmp/kinexon_sim_accessors_test.ipc");
@@ -221,7 +202,6 @@ TEST(SimpleViewerEngineTest, ConfigAndTracksAccessors) {
   EXPECT_EQ(viewer.Config().Endpoint(), "ipc:///tmp/kinexon_sim_accessors_test.ipc");
   EXPECT_EQ(viewer.Config().StadiumFlag(), "--fifa");
   EXPECT_TRUE(viewer.Tracks().empty());
-  EXPECT_NO_THROW(viewer.RawSubscriber());
 
   SimpleViewerEngine::WindowState ws = viewer.GetWindowState();
   EXPECT_EQ(ws.width, config.CanvasWidthPx());
@@ -245,11 +225,11 @@ TEST(SimpleViewerEngineTest, ConfigAndTracksAccessors) {
   EXPECT_TRUE(ro.show_chevrons);
 
   cv::Mat dummy_frame(10, 10, CV_8UC3);
-  viewer.EnsureWindowDimensions(ws, ws.title, dummy_frame);
+  ViewerWindow::EnsureDimensions({ws.width, ws.height, ws.title}, ws.title, dummy_frame);
   EXPECT_EQ(dummy_frame.cols, ws.width);
   EXPECT_EQ(dummy_frame.rows, ws.height);
   // Dimensions match (no-op branch)
-  viewer.EnsureWindowDimensions(ws, ws.title, dummy_frame);
+  ViewerWindow::EnsureDimensions({ws.width, ws.height, ws.title}, ws.title, dummy_frame);
 }
 
 TEST(SimpleViewerEngineTest, CreateCanvasAndRenderFrame) {
@@ -360,33 +340,6 @@ TEST(SimpleViewerEngineTest, NullPitchRendererFallbackAndMutator) {
   // Setting nullptr must safely be ignored
   viewer.SetPitchRenderer(nullptr);
   EXPECT_EQ(viewer.PitchRenderer().CliFlag(), "--nba");
-}
-
-TEST(SimpleViewerEngineTest, ShouldStopSnapshotBranches) {
-  SimpleViewConfig dur_cfg;
-  dur_cfg.SetSnapshotDurationS(5.0f);
-  dur_cfg.SetSnapshotPath("dummy.png");
-  SimpleViewerEngine dur_engine(dur_cfg);
-
-  // Duration mode: empty tracks and elapsed > 10s triggers timeout fallback
-  EXPECT_TRUE(dur_engine.ShouldStopSnapshot(0, 11.0));
-  // Duration mode: under duration limit
-  EXPECT_FALSE(dur_engine.ShouldStopSnapshot(0, 2.0));
-  // Duration mode: reaches duration limit
-  EXPECT_TRUE(dur_engine.ShouldStopSnapshot(0, 5.0));
-
-  SimpleViewConfig frame_cfg;
-  frame_cfg.SetSnapshotDurationS(0.0f);
-  frame_cfg.SetSnapshotFrames(10);
-  frame_cfg.SetSnapshotPath("dummy.png");
-  SimpleViewerEngine frame_engine(frame_cfg);
-
-  // Frame mode: reaches frame limit
-  EXPECT_TRUE(frame_engine.ShouldStopSnapshot(10, 1.0));
-  // Frame mode: under limit and under 5s timeout
-  EXPECT_FALSE(frame_engine.ShouldStopSnapshot(2, 2.0));
-  // Frame mode: under limit but exceeds 5s idle timeout
-  EXPECT_TRUE(frame_engine.ShouldStopSnapshot(2, 6.0));
 }
 
 TEST(SimpleViewerEngineTest, ScopedEngineRunSignalStopsEngine) {
