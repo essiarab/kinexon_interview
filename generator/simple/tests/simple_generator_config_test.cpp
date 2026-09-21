@@ -25,33 +25,17 @@ TEST(SimpleGeneratorConfigTest, DefaultConstructorValues) {
   EXPECT_TRUE(cfg.ErrorMsg().empty());
 }
 
-TEST(SimpleGeneratorConfigTest, SettersEnforceInvariants) {
+TEST(SimpleGeneratorConfigTest, SettersStoreValues) {
   SimpleGeneratorConfig cfg;
   cfg.SetEndpoint("ipc:///tmp/test.ipc");
   EXPECT_EQ(cfg.Endpoint(), "ipc:///tmp/test.ipc");
 
-  // NumPlayers clamping
-  cfg.SetNumPlayers(0);
-  EXPECT_EQ(cfg.NumPlayers(), 1ULL);
   cfg.SetNumPlayers(25);
   EXPECT_EQ(cfg.NumPlayers(), 25ULL);
-
-  // FrequencyHz clamping
-  cfg.SetFrequencyHz(0);
-  EXPECT_EQ(cfg.FrequencyHz(), 1);
-  cfg.SetFrequencyHz(-10);
-  EXPECT_EQ(cfg.FrequencyHz(), 1);
   cfg.SetFrequencyHz(50);
   EXPECT_EQ(cfg.FrequencyHz(), 50);
-
-  // Field dimensions clamping
-  cfg.SetFieldLengthM(-1.0f);
-  EXPECT_FLOAT_EQ(cfg.FieldLengthM(), kFieldMax);
   cfg.SetFieldLengthM(120.0f);
   EXPECT_FLOAT_EQ(cfg.FieldLengthM(), 120.0f);
-
-  cfg.SetFieldWidthM(-1.0f);
-  EXPECT_FLOAT_EQ(cfg.FieldWidthM(), kFieldMax);
   cfg.SetFieldWidthM(80.0f);
   EXPECT_FLOAT_EQ(cfg.FieldWidthM(), 80.0f);
 

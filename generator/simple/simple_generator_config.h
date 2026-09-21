@@ -5,7 +5,6 @@
 #ifndef KINEXON_SIMPLE_GENERATOR_CONFIG_H_
 #define KINEXON_SIMPLE_GENERATOR_CONFIG_H_
 
-#include <algorithm>
 #include <cerrno>
 #include <cmath>
 #include <cstddef>
@@ -26,29 +25,30 @@ class SimpleGeneratorConfig {
  public:
   SimpleGeneratorConfig() = default;
 
-  // Domain mutators with invariant enforcement
+  // Plain setters. User input is validated once, by FromCommandLine (which reports errors);
+  // SimpleEngine's constructor is the safety net for values set programmatically.
   SimpleGeneratorConfig& SetEndpoint(std::string endpoint) {
     endpoint_ = std::move(endpoint);
     return *this;
   }
 
   SimpleGeneratorConfig& SetNumPlayers(size_t count) noexcept {
-    num_players_ = std::max(size_t{1}, count);
+    num_players_ = count;
     return *this;
   }
 
   SimpleGeneratorConfig& SetFrequencyHz(int hz) noexcept {
-    frequency_hz_ = std::max(1, hz);
+    frequency_hz_ = hz;
     return *this;
   }
 
   SimpleGeneratorConfig& SetFieldLengthM(float length_m) noexcept {
-    field_length_m_ = (length_m > 0.0f) ? length_m : kFieldMax;
+    field_length_m_ = length_m;
     return *this;
   }
 
   SimpleGeneratorConfig& SetFieldWidthM(float width_m) noexcept {
-    field_width_m_ = (width_m > 0.0f) ? width_m : kFieldMax;
+    field_width_m_ = width_m;
     return *this;
   }
 

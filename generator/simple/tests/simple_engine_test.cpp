@@ -122,6 +122,24 @@ TEST(SimpleEngineTest, SimpleEngineInitializesFromConfig) {
 }
 
 // Verifies that invalid or non-positive dimensions fall back to defaults in SimpleEngine.
+// The engine constructor is the single safety guard for values set programmatically
+// (bypassing the CLI parser): a non-positive rate or field size falls back to the defaults.
+TEST(SimpleEngineTest, SimpleEngineGuardsInvalidProgrammaticConfig) {
+  SimpleGeneratorConfig cfg;
+  cfg.SetEndpoint("ipc:///tmp/kinexon_sim_engine_guard_test.ipc");
+  cfg.SetFrequencyHz(0);
+  cfg.SetFieldLengthM(-1.0f);
+  cfg.SetFieldWidthM(0.0f);
+
+  SimpleEngine engine(cfg);
+  EXPECT_EQ(engine.FrequencyHz(), kFrequencyHz);
+  EXPECT_FLOAT_EQ(engine.FieldLengthM(), kFieldMax);
+  EXPECT_FLOAT_EQ(engine.FieldWidthM(), kFieldMax);
+
+  SimpleEngine negative_rate("ipc:///tmp/kinexon_sim_engine_guard_test2.ipc", 2, -5);
+  EXPECT_EQ(negative_rate.FrequencyHz(), kFrequencyHz);
+}
+
 TEST(SimpleEngineTest, SimpleEngineHandlesInvalidDimensionsFallback) {
   const std::string endpoint = "ipc:///tmp/kinexon_sim_engine_fallback_test.ipc";
   SimpleEngine engine(endpoint, 2, 10, -5.0f, 0.0f);

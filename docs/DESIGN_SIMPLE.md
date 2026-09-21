@@ -101,7 +101,7 @@ The simple generator ([`generator/simple/main.cpp`](../generator/simple/main.cpp
    };
    ```
 4. **CLI Configuration ([`generator/simple/simple_generator_config.h`](../generator/simple/simple_generator_config.h)):**
-   `SimpleGeneratorConfig::FromCommandLine` parses `-e/--endpoint`, `-n/--players` (1–10000), `-r/--rate` (1–1000 Hz), and `-l/--length` / `-w/--width` (positive meters). Numbers are parsed strictly (the whole argument must be a valid number in range); invalid input sets an error instead of throwing. Sport presets such as `--fifa` are accepted and ignored, since the generator only needs metric dimensions.
+   `SimpleGeneratorConfig::FromCommandLine` parses `-e/--endpoint`, `-n/--players` (1–10000), `-r/--rate` (1–1000 Hz), and `-l/--length` / `-w/--width` (positive meters). Numbers are parsed strictly (the whole argument must be a valid number in range); invalid input sets an error instead of throwing. Sport presets such as `--fifa` are accepted and ignored, since the generator only needs metric dimensions. The config setters store values as given; for values set programmatically (bypassing the parser), `SimpleEngine`'s constructor is the single safety net and replaces a non-positive rate or field size with the defaults.
 
 ### 3.2 Ultra-Lean Main Entry Point ([`generator/simple/main.cpp`](../generator/simple/main.cpp))
 With engine logic, CLI parsing, and POSIX signal management (`SIGINT`/`SIGTERM`) self-contained, the application entry point is a concise dispatcher. Transport errors (for example a port already in use) are reported and turned into exit code `1` instead of an abort:
@@ -491,10 +491,10 @@ ZeroMQ enforces **atomic discrete message boundaries** (`zmq::message_t`). Sende
 
 ## 7. Verification & Test Coverage
 
-Line coverage is measured with GCC 13 and `gcovr` over the generator, subscriber, viewer, and `lib/`, including their tests: **3,447 / 3,458 lines execute (99.7%)**. Every production source line is executed except two closing braces, of `SimpleViewerEngine::RenderFrame()` and `CreateCustomPlayers()`, which gcov attributes to compiler-generated exception-cleanup paths. The other nine unexecuted lines are defensive failure branches inside the tests themselves.
+Line coverage is measured with GCC 13 and `gcovr` over the generator, subscriber, viewer, and `lib/`, including their tests: **3,450 / 3,461 lines execute (99.7%)**. Every production source line is executed except two closing braces, of `SimpleViewerEngine::RenderFrame()` and `CreateCustomPlayers()`, which gcov attributes to compiler-generated exception-cleanup paths. The other nine unexecuted lines are defensive failure branches inside the tests themselves.
 
 CTest runs 21 entries, all passing:
-- **`SimpleTests` (29 tests):** Velocity clamping, elastic boundary reflection, custom field bounds, noise envelope bounds, Protocol Buffers wire serialization, grid player layout, strict CLI parsing (invalid, out-of-range, and boundary values), ZeroMQ publishing, and engine lifecycle via `ScopedEngineRun`.
+- **`SimpleTests` (30 tests):** Velocity clamping, elastic boundary reflection, custom field bounds, noise envelope bounds, Protocol Buffers wire serialization, grid player layout, strict CLI parsing (invalid, out-of-range, and boundary values), ZeroMQ publishing, and engine lifecycle via `ScopedEngineRun`.
 - **`SubscriberTests` (18 tests):** Serialization roundtrip, corrupted payload rejection, zero-speed first tick, multi-tick velocity accuracy, non-monotonic timestamps, missing position submessages, multi-sensor independence, live ZeroMQ reception, and engine lifecycle.
 - **`SimpleViewerTests` (99 tests):** CLI parsing (unknown options, missing values, strict numbers, preset/dimension ordering), coordinate projection, stadium presets and detection, palette wrapping, chevrons, key decoding (including extended keys and modifier bits), HUD layout, snapshot writing and failure reporting, pitch switching, ZeroMQ ingestion, and interactive lifecycle driven from the main thread.
 - **`ZmqTests` (10 tests):** Publisher/subscriber socket options, non-blocking receive, corrupted payload rejection, Protobuf roundtrip, ordered streaming, zero-linger rebinding, and error propagation.
