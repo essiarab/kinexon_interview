@@ -180,10 +180,16 @@ add_test(NAME SubscriberTests COMMAND subscriber_tests)
 if(BUILD_VIEWER)
   add_executable(simple_viewer_tests
       viewer/simple/tests/simple_view_config_test.cpp
+      viewer/simple/tests/command_line_parser_test.cpp
       viewer/simple/tests/simple_sensor_track_test.cpp
+      viewer/simple/tests/track_manager_test.cpp
+      viewer/simple/tests/input_controller_test.cpp
+      viewer/simple/tests/snapshot_runner_test.cpp
+      viewer/simple/tests/viewer_window_test.cpp
       viewer/simple/tests/pitch_renderer_test.cpp
       viewer/simple/tests/player_renderer_test.cpp
       viewer/simple/tests/hud_renderer_test.cpp
+      viewer/simple/tests/scene_renderer_test.cpp
       viewer/simple/tests/simple_pitch_renderer_test.cpp
       viewer/simple/tests/simple_viewer_engine_test.cpp
   )
