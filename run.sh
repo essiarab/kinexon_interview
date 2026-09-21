@@ -80,18 +80,12 @@ else
     CLIENT_NAME="Subscriber (Console CLI)"
 fi
 
-# Locate binaries if output paths differ
-if [ ! -f "$CLIENT_BIN" ]; then
-    CLIENT_BIN=$(find ./build -name "$(basename "$CLIENT_BIN")" -type f -executable | head -n 1)
-fi
-if [ ! -f "$GEN_BIN" ]; then
-    GEN_BIN=$(find ./build -name "$(basename "$GEN_BIN")" -type f -executable | head -n 1)
-fi
-
-if [ -z "$GEN_BIN" ] || [ ! -f "$GEN_BIN" ] || [ -z "$CLIENT_BIN" ] || [ ! -f "$CLIENT_BIN" ]; then
-    echo "Error: Executable binaries could not be located. Please verify your build targets."
-    exit 1
-fi
+for BIN in "$GEN_BIN" "$CLIENT_BIN"; do
+    if [ ! -x "$BIN" ]; then
+        echo "Error: $BIN was not built; see the build output above (the viewer needs OpenCV)."
+        exit 1
+    fi
+done
 
 # 3. Safe signal traps guaranteeing background processes terminate cleanly
 cleanup() {
