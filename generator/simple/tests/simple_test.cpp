@@ -233,5 +233,24 @@ TEST(SimpleTests, CommandLineParserRejectsMissingFlagValues) {
   EXPECT_TRUE(ParseSimpleGeneratorCommandLine(2, argv_r).error);
 }
 
+// Verifies that PrintSimpleGeneratorUsage prints usage instructions to stdout.
+TEST(SimpleTests, PrintSimpleGeneratorUsageOutputsHelpText) {
+  std::stringstream buffer;
+  std::streambuf* old_cout = std::cout.rdbuf(buffer.rdbuf());
+
+  PrintSimpleGeneratorUsage("./bin/simple");
+
+  std::cout.rdbuf(old_cout);
+
+  std::string output = buffer.str();
+  EXPECT_NE(output.find("Kinexon Simple LPS Telemetry Generator"), std::string::npos);
+  EXPECT_NE(output.find("Usage: ./bin/simple [OPTIONS]"), std::string::npos);
+  EXPECT_NE(output.find("-e, --endpoint <url>"), std::string::npos);
+  EXPECT_NE(output.find("-n, --players <count>"), std::string::npos);
+  EXPECT_NE(output.find("-r, --rate <hz>"), std::string::npos);
+  EXPECT_NE(output.find("-h, --help"), std::string::npos);
+  EXPECT_NE(output.find("Examples:"), std::string::npos);
+}
+
 }  // namespace
 }  // namespace kinexon
