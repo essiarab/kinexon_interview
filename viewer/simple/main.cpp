@@ -5,17 +5,18 @@
 #include <exception>
 #include <iostream>
 
+#include "command_line_parser.h"
 #include "simple_viewer_engine.h"
 
 int main(int argc, char* argv[]) {
-  auto config = kinexon::simple_viewer::ParseSimpleViewerCommandLine(argc, argv);
+  auto config = kinexon::simple_viewer::CommandLineParser::Parse(argc, argv);
   if (config.HelpRequested()) {
-    kinexon::simple_viewer::PrintViewerUsage(argv[0]);
+    kinexon::simple_viewer::CommandLineParser::PrintUsage(argv[0]);
     return 0;
   }
   if (config.Error()) {
     std::cerr << "[SimpleViewer Error] " << config.ErrorMsg() << "\n\n";
-    kinexon::simple_viewer::PrintViewerUsage(argv[0]);
+    kinexon::simple_viewer::CommandLineParser::PrintUsage(argv[0]);
     return 1;
   }
   try {

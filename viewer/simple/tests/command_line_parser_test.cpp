@@ -144,21 +144,12 @@ TEST(CommandLineParserTest, ShortEndpointFlag) {
   EXPECT_EQ(config.Endpoint(), "ipc:///tmp/x.ipc");
 }
 
-TEST(CommandLineParserTest, PrintUsageAndStandaloneWrappers) {
+TEST(CommandLineParserTest, PrintUsageIncludesProgramName) {
   testing::internal::CaptureStdout();
-  CommandLineParser::PrintUsage("simple_viewer");
-  std::string output = testing::internal::GetCapturedStdout();
+  CommandLineParser::PrintUsage("test_prog");
+  const std::string output = testing::internal::GetCapturedStdout();
   EXPECT_NE(output.find("Kinexon Simple 2D Pitch Visualizer"), std::string::npos);
-
-  testing::internal::CaptureStdout();
-  PrintViewerUsage("test_prog");
-  std::string wrapper_output = testing::internal::GetCapturedStdout();
-  EXPECT_NE(wrapper_output.find("test_prog"), std::string::npos);
-
-  std::vector<const char*> args = {"test_prog", "--fifa"};
-  auto config =
-      ParseSimpleViewerCommandLine(static_cast<int>(args.size()), const_cast<char**>(args.data()));
-  EXPECT_FLOAT_EQ(config.FieldLengthM(), 105.0f);
+  EXPECT_NE(output.find("Usage: test_prog [OPTIONS]"), std::string::npos);
 }
 
 }  // namespace

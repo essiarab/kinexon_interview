@@ -132,24 +132,6 @@ class CommandLineParser {
   }
 };
 
-/// \brief Standalone forwarding wrapper for printing CLI usage.
-inline void PrintViewerUsage(const char* prog) {
-  CommandLineParser::PrintUsage(prog);
-}
-
-/// \brief Standalone forwarding wrapper for parsing CLI arguments.
-inline SimpleViewConfig ParseSimpleViewerCommandLine(int argc, char** argv) noexcept {
-  return CommandLineParser::Parse(argc, argv);
-}
-
-inline SimpleViewConfig SimpleViewConfig::FromCommandLine(int argc, char** argv) noexcept {
-  return CommandLineParser::Parse(argc, argv);
-}
-
-inline void SimpleViewConfig::PrintUsage(const char* prog) {
-  CommandLineParser::PrintUsage(prog);
-}
-
 }  // namespace simple_viewer
 }  // namespace kinexon
 
