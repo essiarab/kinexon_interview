@@ -27,7 +27,7 @@ class ViewerWindow {
   /// \brief Opens the desktop highgui window and allocates initial canvas frame buffer.
   void Open(const WindowConfig& cfg) {
     name_ = cfg.title;
-    cv::namedWindow(name_, cv::WINDOW_AUTOSIZE);
+    cv::namedWindow(name_, cv::WINDOW_NORMAL);
     frame_ = cv::Mat(cfg.height, cfg.width, CV_8UC3);
     is_open_ = true;
   }
@@ -60,12 +60,19 @@ class ViewerWindow {
   }
 
   /// \brief Static helper synchronizing canvas buffer and OpenCV window dimensions.
+  ///
+  /// The \c cv::Mat frame buffer is always resized. The OS window resize is skipped
+  /// when the named window does not exist (headless / CI environments without a display),
+  /// preventing the Qt NULL-guiReceiver crash.
   static void EnsureDimensions(const WindowConfig& cfg, const std::string& window_name,
                                cv::Mat& frame) {
     if (frame.rows != cfg.height || frame.cols != cfg.width) {
       frame = cv::Mat(cfg.height, cfg.width, CV_8UC3);
-      cv::resizeWindow(window_name, cfg.width, cfg.height);
-      cv::setWindowTitle(window_name, cfg.title);
+      // Only call HighGUI resize when the OS window actually exists.
+      if (cv::getWindowProperty(window_name, cv::WND_PROP_VISIBLE) >= 0) {
+        cv::resizeWindow(window_name, cfg.width, cfg.height);
+        cv::setWindowTitle(window_name, cfg.title);
+      }
     }
   }
 
