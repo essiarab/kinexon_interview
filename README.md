@@ -336,6 +336,21 @@ The viewer supports sport-specific stadium presets and adaptive pixel scaling:
 ./build/simple_viewer --nba --snapshot /tmp/nba.png --duration 3.0
 ```
 
+##### Interactive GUI Controls & Hotkeys:
+When running in interactive GUI mode, the viewer provides real-time keyboard shortcuts:
+
+| Key | Action | Description |
+| :--- | :--- | :--- |
+| <kbd>Space</kbd> | **Pause / Resume** | Halts/resumes telemetry playback, displaying `[PAUSED]` in the top HUD |
+| <kbd>T</kbd> / <kbd>t</kbd> | **Toggle Trails** | Toggles fading motion breadcrumb trails on and off dynamically |
+| <kbd>1</kbd> | **Standard Pitch** | Switches canvas and pitch geometry dynamically to Standard 100×100m |
+| <kbd>2</kbd> | **FIFA Pitch** | Switches canvas and pitch geometry dynamically to FIFA regulation (105×68m) |
+| <kbd>3</kbd> | **NBA Court** | Switches canvas and court geometry dynamically to NBA regulation (28.65×15.24m) |
+| <kbd>S</kbd> / <kbd>s</kbd> | **Interactive Snapshot** | Captures the current frame to disk (`snapshot_<timestamp>.png` or configured path) |
+| <kbd>Q</kbd> / <kbd>Esc</kbd> | **Quit** | Exits the visualizer cleanly |
+
+* **Velocity Orientation Chevrons**: Moving athletes ($v \ge 0.2\text{ m/s}$) are rendered with a high-contrast directional chevron pointing along their instantaneous heading $\theta = \text{atan2}(v_y, v_x)$ in screen space, providing instant visual feedback on athlete momentum and trajectory orientation.
+
 ---
 
 ## Multi-Stadium Platform & Pluggable Architecture
