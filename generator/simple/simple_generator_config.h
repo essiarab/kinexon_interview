@@ -211,14 +211,6 @@ class SimpleGeneratorConfig {
   std::string error_msg_;
 };
 
-inline void PrintSimpleGeneratorUsage(const char* prog) {
-  SimpleGeneratorConfig::PrintUsage(prog);
-}
-
-inline SimpleGeneratorConfig ParseSimpleGeneratorCommandLine(int argc, char** argv) noexcept {
-  return SimpleGeneratorConfig::FromCommandLine(argc, argv);
-}
-
 }  // namespace kinexon
 
 #endif  // KINEXON_SIMPLE_GENERATOR_CONFIG_H_

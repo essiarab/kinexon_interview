@@ -83,19 +83,6 @@ TEST(SimplePlayerTest, WireSerializationMatchesSchema) {
   EXPECT_TRUE(parsed.has_position_m());
 }
 
-// Verifies default player pool initialization.
-TEST(SimplePlayerTest, DefaultPlayersInitializedProperly) {
-  auto players = CreateDefaultPlayers();
-  EXPECT_EQ(players.size(), kNumSensors);
-  for (size_t i = 0; i < players.size(); ++i) {
-    EXPECT_EQ(players[i].Id(), static_cast<uint64_t>(i + 1));
-    EXPECT_GE(players[i].X(), 0.0f);
-    EXPECT_LE(players[i].X(), kFieldMax);
-    EXPECT_GE(players[i].Y(), 0.0f);
-    EXPECT_LE(players[i].Y(), kFieldMax);
-  }
-}
-
 // Verifies that player bounces and remains strictly within custom field dimensions.
 TEST(SimplePlayerTest, PlayerBouncesWithinCustomFieldDimensions) {
   // NBA court dimensions: 28.65m x 15.24m
@@ -149,17 +136,6 @@ TEST(SimplePlayerTest, CreateCustomPlayersSinglePlayer) {
   EXPECT_FLOAT_EQ(players[0].FieldWidthM(), 40.0f);
   EXPECT_GT(players[0].X(), 0.0f);
   EXPECT_LT(players[0].X(), 60.0f);
-}
-
-// Verifies default players array generation utility.
-TEST(SimplePlayerTest, CreateDefaultPlayersReturnsFixedArray) {
-  auto players = CreateDefaultPlayers();
-  EXPECT_EQ(players.size(), kNumSensors);
-  for (size_t i = 0; i < players.size(); ++i) {
-    EXPECT_EQ(players[i].Id(), i + 1);
-    EXPECT_FLOAT_EQ(players[i].FieldLengthM(), kFieldMax);
-    EXPECT_FLOAT_EQ(players[i].FieldWidthM(), kFieldMax);
-  }
 }
 
 }  // namespace

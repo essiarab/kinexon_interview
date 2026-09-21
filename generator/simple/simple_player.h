@@ -7,7 +7,6 @@
 #define KINEXON_SIMPLE_PLAYER_H_
 
 #include <algorithm>
-#include <array>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
@@ -122,15 +121,6 @@ inline uint64_t NowMs() {
   return static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::milliseconds>(
                                    std::chrono::system_clock::now().time_since_epoch())
                                    .count());
-}
-
-inline std::array<SimplePlayer, kNumSensors> CreateDefaultPlayers() {
-  std::array<SimplePlayer, kNumSensors> players;
-  for (uint64_t id = 1; id <= kNumSensors; ++id) {
-    const float offset = 20.0f + static_cast<float>(id) * 5.0f;
-    players[id - 1] = SimplePlayer(id, offset, offset, 1.5f, 0.0f, 0.0f, kFieldMax, kFieldMax);
-  }
-  return players;
 }
 
 inline std::vector<SimplePlayer> CreateCustomPlayers(size_t count, float field_length_m = kFieldMax,

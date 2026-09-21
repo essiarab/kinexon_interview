@@ -7,6 +7,7 @@
 #include <gtest/gtest.h>
 #include <sstream>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace kinexon {
@@ -183,20 +184,35 @@ TEST(SimpleGeneratorConfigTest, PrintUsageOutput) {
   std::streambuf* old_cout = std::cout.rdbuf(buffer.rdbuf());
 
   SimpleGeneratorConfig::PrintUsage("./bin/simple");
-  PrintSimpleGeneratorUsage("./bin/simple");
 
   std::cout.rdbuf(old_cout);
 
-  std::string output = buffer.str();
+  const std::string output = buffer.str();
   EXPECT_NE(output.find("Kinexon Simple LPS Telemetry Generator"), std::string::npos);
   EXPECT_NE(output.find("Usage: ./bin/simple [OPTIONS]"), std::string::npos);
+  EXPECT_NE(output.find("-e, --endpoint <url>"), std::string::npos);
+  EXPECT_NE(output.find("-n, --players <count>"), std::string::npos);
+  EXPECT_NE(output.find("-r, --rate <hz>"), std::string::npos);
+  EXPECT_NE(output.find("-h, --help"), std::string::npos);
+  EXPECT_NE(output.find("Examples:"), std::string::npos);
 }
 
-TEST(SimpleGeneratorConfigTest, FreeFunctionCompatibilityForwarders) {
-  char* argv[] = {const_cast<char*>("simple"), const_cast<char*>("-n"), const_cast<char*>("15")};
-  const auto cfg = ParseSimpleGeneratorCommandLine(3, argv);
-  EXPECT_FALSE(cfg.Error());
-  EXPECT_EQ(cfg.NumPlayers(), 15ULL);
+TEST(SimpleGeneratorConfigTest, CommandLineParserMissingDimensionValueForEveryAlias) {
+  const std::vector<std::pair<std::string, std::string>> cases = {
+      {"-l", "requires length in meters"},
+      {"--length", "requires length in meters"},
+      {"--field-length", "requires length in meters"},
+      {"--field_length", "requires length in meters"},
+      {"-w", "requires width in meters"},
+      {"--width", "requires width in meters"},
+      {"--field-width", "requires width in meters"},
+      {"--field_width", "requires width in meters"}};
+  for (const auto& [flag, message] : cases) {
+    char* argv[] = {const_cast<char*>("simple"), const_cast<char*>(flag.c_str())};
+    const auto cfg = SimpleGeneratorConfig::FromCommandLine(2, argv);
+    EXPECT_TRUE(cfg.Error()) << flag;
+    EXPECT_NE(cfg.ErrorMsg().find(message), std::string::npos) << flag;
+  }
 }
 
 }  // namespace
