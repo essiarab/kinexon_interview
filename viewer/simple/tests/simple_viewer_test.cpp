@@ -388,6 +388,18 @@ TEST(SimplePitchRendererTest, DrawHudRendersHeaderAndFooterAnnotations) {
   EXPECT_GT(cv::countNonZero(gray), 100);
 }
 
+TEST(SimplePitchRendererTest, DrawEmptyStateRendersOverlayOnCanvas) {
+  SimpleViewConfig config;
+  cv::Mat canvas(config.canvas_height_px, config.canvas_width_px, CV_8UC3, cv::Scalar(0, 0, 0));
+
+  std::unordered_map<uint64_t, SimpleSensorTrack> empty_tracks;
+  SimplePitchRenderer::Render(canvas, config, empty_tracks);
+
+  cv::Mat gray;
+  cv::cvtColor(canvas, gray, cv::COLOR_BGR2GRAY);
+  EXPECT_GT(cv::countNonZero(gray), 1000);
+}
+
 TEST(SimplePitchRendererTest, CompositeRenderExecutesAllLayers) {
   SimpleViewConfig config;
   cv::Mat canvas(config.canvas_height_px, config.canvas_width_px, CV_8UC3, cv::Scalar(0, 0, 0));
