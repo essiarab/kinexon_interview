@@ -91,23 +91,14 @@ target_link_libraries(kinexon_zmq INTERFACE cppzmq)
 # ============================================================================
 # 3. Simple Generator Executable (generator/simple/)
 # ============================================================================
-add_executable(simple
-    generator/simple/main.cpp
-    generator/simple/simple_engine.h
-    generator/simple/simple_generator_config.h
-    generator/simple/simple_player.h
-)
+add_executable(simple generator/simple/main.cpp)
 target_include_directories(simple PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/generator/simple)
 target_link_libraries(simple PRIVATE kinexon_proto kinexon_zmq Threads::Threads)
 
 # ============================================================================
 # 4. Subscriber Executable (subscriber/)
 # ============================================================================
-add_executable(subscriber
-    subscriber/main.cpp
-    subscriber/sensor_state.h
-    subscriber/subscriber_engine.h
-)
+add_executable(subscriber subscriber/main.cpp)
 target_include_directories(subscriber PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/subscriber)
 target_link_libraries(subscriber PRIVATE kinexon_proto kinexon_zmq)
 
@@ -115,36 +106,9 @@ target_link_libraries(subscriber PRIVATE kinexon_proto kinexon_zmq)
 # 5. Simple Viewer Executable (viewer/simple/)
 # ============================================================================
 if(BUILD_VIEWER)
-  add_executable(simple_viewer
-      viewer/simple/main.cpp
-      viewer/simple/simple_view_config.h
-      viewer/simple/command_line_parser.h
-      viewer/simple/simple_sensor_track.h
-      viewer/simple/track_manager.h
-      viewer/simple/input_controller.h
-      viewer/simple/snapshot_runner.h
-      viewer/simple/viewer_window.h
-      viewer/simple/player_renderer.h
-      viewer/simple/hud_renderer.h
-      viewer/simple/pitch_renderer.h
-      viewer/simple/scene_renderer.h
-      viewer/simple/standard_pitch.h
-      viewer/simple/fifa.h
-      viewer/simple/nba.h
-      viewer/simple/stadium_preset.h
-      viewer/simple/simple_viewer_engine.h
-  )
+  add_executable(simple_viewer viewer/simple/main.cpp)
   target_include_directories(simple_viewer PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/viewer/simple ${OpenCV_INCLUDE_DIRS})
   target_link_libraries(simple_viewer PRIVATE kinexon_proto kinexon_zmq ${OpenCV_LIBS})
-
-  # Convenient viewer alias: a copy of simple_viewer rather than a second full compilation
-  add_custom_target(viewer ALL
-      COMMAND ${CMAKE_COMMAND} -E copy_if_different
-              $<TARGET_FILE:simple_viewer>
-              $<TARGET_FILE_DIR:simple_viewer>/viewer$<TARGET_FILE_SUFFIX:simple_viewer>
-      DEPENDS simple_viewer
-      COMMENT "Creating viewer alias for simple_viewer"
-  )
 endif()
 
 # ============================================================================

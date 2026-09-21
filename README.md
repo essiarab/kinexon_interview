@@ -90,7 +90,7 @@ cmake --build build -j$(nproc)
 This compiles the following targets into `./build`:
 - `simple` — Simple baseline generator executable
 - `subscriber` — Stream auditing and speed tracking console client
-- `simple_viewer` — 2D pitch visualizer executable (plus `viewer`, a copy under a shorter name)
+- `simple_viewer` — 2D pitch visualizer executable
 - `simple_tests`, `subscriber_tests`, `simple_viewer_tests`, `zmq_tests`, `util_tests` — GoogleTest test runners
 - `benchmark_simple` — Performance micro-benchmarks
 
