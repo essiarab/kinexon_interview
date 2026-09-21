@@ -106,24 +106,19 @@ class SimplePitchRenderer {
 
   static void DrawHud(cv::Mat& canvas, size_t active_sensors, const SimpleViewConfig& config,
                       bool is_paused = false, bool show_trails = true) {
-    // Top Header Banner (y = 22)
-    std::string header = std::format("{} | Active: {} Sensors{}", config.stadium_name,
-                                     active_sensors, is_paused ? " [PAUSED]" : "");
+    // Top Header Banner (y = 22) - Stadium name and active tracking status
+    std::string header = std::format("Kinexon Simple LPS Viewer | {} | Active: {} Sensors{}",
+                                     config.stadium_name, active_sensors,
+                                     is_paused ? " [PAUSED]" : "");
     cv::putText(canvas, header, cv::Point(config.margin_px, 22), cv::FONT_HERSHEY_SIMPLEX, 0.44,
                 is_paused ? cv::Scalar(0, 215, 255) : Palette::kTextPrimary, 1, cv::LINE_AA);
 
-    std::string hotkey = "[Q] Quit | [Space] Pause | [T] Trails | [1-3] Pitch | [S] Snap";
-    cv::Size hotkey_size = cv::getTextSize(hotkey, cv::FONT_HERSHEY_SIMPLEX, 0.38, 1, nullptr);
-    cv::putText(canvas, hotkey,
-                cv::Point(config.canvas_width_px - config.margin_px - hotkey_size.width, 22),
-                cv::FONT_HERSHEY_SIMPLEX, 0.38, Palette::kTextSecondary, 1, cv::LINE_AA);
-
-    // Bottom Footer Legend
+    // Bottom Footer (y = canvas_height_px - 16) - Interactive Keys Description
     int bottom_y = config.canvas_height_px - 16;
-    std::string legend = std::format(
-        "Simple 2D tracking view | Velocity chevrons | Trails: {} | 1:Std 2:FIFA 3:NBA",
+    std::string keys_legend = std::format(
+        "Keys: [Space] Pause | [T] Trails ({}) | [1] Std [2] FIFA [3] NBA | [S] Snap | [Q] Quit",
         show_trails ? "ON" : "OFF");
-    cv::putText(canvas, legend, cv::Point(config.margin_px, bottom_y), cv::FONT_HERSHEY_SIMPLEX,
+    cv::putText(canvas, keys_legend, cv::Point(config.margin_px, bottom_y), cv::FONT_HERSHEY_SIMPLEX,
                 0.36, Palette::kTextSecondary, 1, cv::LINE_AA);
   }
 
