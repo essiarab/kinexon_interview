@@ -94,6 +94,56 @@ TEST(CommandLineParserTest, InvalidNumericArgumentsSetErrorFlag) {
   EXPECT_FALSE(config.ErrorMsg().empty());
 }
 
+SimpleViewConfig ParseArgs(std::vector<const char*> args) {
+  return CommandLineParser::Parse(static_cast<int>(args.size()), const_cast<char**>(args.data()));
+}
+
+TEST(CommandLineParserTest, UnknownOptionSetsErrorFlag) {
+  auto config = ParseArgs({"simple_viewer", "--bogus-flag"});
+  EXPECT_TRUE(config.Error());
+  EXPECT_NE(config.ErrorMsg().find("--bogus-flag"), std::string::npos);
+
+  EXPECT_TRUE(ParseArgs({"simple_viewer", "positional"}).Error());
+}
+
+TEST(CommandLineParserTest, MissingOptionValueSetsErrorFlag) {
+  for (const char* opt :
+       {"--endpoint", "-e", "--length", "-w", "--snapshot", "--frames", "--duration"}) {
+    auto config = ParseArgs({"simple_viewer", opt});
+    EXPECT_TRUE(config.Error()) << opt;
+  }
+}
+
+TEST(CommandLineParserTest, RejectsTrailingGarbageAndNonPositiveDimensions) {
+  EXPECT_TRUE(ParseArgs({"simple_viewer", "--length", "12abc"}).Error());
+  EXPECT_TRUE(ParseArgs({"simple_viewer", "--frames", "3x"}).Error());
+  EXPECT_TRUE(ParseArgs({"simple_viewer", "--width", "0"}).Error());
+  EXPECT_TRUE(ParseArgs({"simple_viewer", "--length", "-5"}).Error());
+}
+
+TEST(CommandLineParserTest, CustomDimensionsUpdateStadiumClassification) {
+  auto custom = ParseArgs({"simple_viewer", "-l", "60.0", "-w", "40.0"});
+  EXPECT_FALSE(custom.Error());
+  EXPECT_EQ(custom.StadiumFlag(), "--custom");
+  EXPECT_NE(custom.StadiumName().find("60x40"), std::string::npos);
+
+  auto fifa = ParseArgs({"simple_viewer", "--length", "105", "--width", "68"});
+  EXPECT_EQ(fifa.StadiumFlag(), "--fifa");
+  EXPECT_FLOAT_EQ(fifa.ScalePxPerM(), 10.0f);
+
+  // A dimension after a preset turns it into a custom pitch (no FIFA markings on 50x68m).
+  auto overridden = ParseArgs({"simple_viewer", "--fifa", "--length", "50"});
+  EXPECT_FLOAT_EQ(overridden.FieldLengthM(), 50.0f);
+  EXPECT_FLOAT_EQ(overridden.FieldWidthM(), 68.0f);
+  EXPECT_EQ(overridden.StadiumFlag(), "--custom");
+}
+
+TEST(CommandLineParserTest, ShortEndpointFlag) {
+  auto config = ParseArgs({"simple_viewer", "-e", "ipc:///tmp/x.ipc"});
+  EXPECT_FALSE(config.Error());
+  EXPECT_EQ(config.Endpoint(), "ipc:///tmp/x.ipc");
+}
+
 TEST(CommandLineParserTest, PrintUsageAndStandaloneWrappers) {
   testing::internal::CaptureStdout();
   CommandLineParser::PrintUsage("simple_viewer");

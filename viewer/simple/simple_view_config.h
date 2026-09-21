@@ -77,17 +77,19 @@ class SimpleViewConfig {
     return *this;
   }
 
-  SimpleViewConfig& SetFieldLengthM(float length_m) noexcept {
+  SimpleViewConfig& SetFieldLengthM(float length_m) {
     if (length_m > 0.0f) {
       field_length_m_ = length_m;
+      ClassifyStadium(/*apply_preset_scale=*/false);
       RecalculateDimensions();
     }
     return *this;
   }
 
-  SimpleViewConfig& SetFieldWidthM(float width_m) noexcept {
+  SimpleViewConfig& SetFieldWidthM(float width_m) {
     if (width_m > 0.0f) {
       field_width_m_ = width_m;
+      ClassifyStadium(/*apply_preset_scale=*/false);
       RecalculateDimensions();
     }
     return *this;
@@ -101,26 +103,38 @@ class SimpleViewConfig {
   SimpleViewConfig& SetDimensions(float length_m, float width_m) {
     field_length_m_ = (length_m > 0.0f) ? length_m : kFieldLengthM;
     field_width_m_ = (width_m > 0.0f) ? width_m : kFieldWidthM;
+    ClassifyStadium(/*apply_preset_scale=*/true);
+    RecalculateDimensions();
+    return *this;
+  }
+
+  /// \brief Derives stadium flag and name from the current field dimensions, optionally
+  /// adopting the matching preset's pixel scale.
+  void ClassifyStadium(bool apply_preset_scale) {
     if (std::abs(field_length_m_ - 105.0f) < 0.1f && std::abs(field_width_m_ - 68.0f) < 0.1f) {
       stadium_flag_ = "--fifa";
       stadium_name_ = "FIFA Regulation Pitch (105x68m)";
-      scale_px_per_m_ = 10.0f;
+      if (apply_preset_scale) {
+        scale_px_per_m_ = 10.0f;
+      }
     } else if (std::abs(field_length_m_ - 28.65f) < 0.1f &&
                std::abs(field_width_m_ - 15.24f) < 0.1f) {
       stadium_flag_ = "--nba";
       stadium_name_ = "NBA Basketball Court (28.65x15.24m)";
-      scale_px_per_m_ = 28.0f;
+      if (apply_preset_scale) {
+        scale_px_per_m_ = 28.0f;
+      }
     } else if (std::abs(field_length_m_ - 100.0f) < 0.1f &&
                std::abs(field_width_m_ - 100.0f) < 0.1f) {
       stadium_flag_ = "--standard";
       stadium_name_ = "Standard Pitch (100x100m)";
-      scale_px_per_m_ = 8.0f;
+      if (apply_preset_scale) {
+        scale_px_per_m_ = 8.0f;
+      }
     } else {
       stadium_flag_ = "--custom";
       stadium_name_ = std::format("Custom Pitch ({:.0f}x{:.0f}m)", field_length_m_, field_width_m_);
     }
-    RecalculateDimensions();
-    return *this;
   }
 
   void SetFifa() {

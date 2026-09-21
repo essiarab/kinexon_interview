@@ -68,6 +68,27 @@ TEST(InputControllerTest, UnmappedKeysReturnNone) {
   EXPECT_EQ(InputController::Translate('\n'), ViewerAction::kNone);
 }
 
+TEST(InputControllerTest, ExtendedKeysDoNotAliasAsciiShortcuts) {
+  // GTK arrow keysyms: low byte equals 'Q', 'R', 'S', 'T'.
+  EXPECT_EQ(InputController::Translate(0xFF51), ViewerAction::kNone);  // Left
+  EXPECT_EQ(InputController::Translate(0xFF52), ViewerAction::kNone);  // Up
+  EXPECT_EQ(InputController::Translate(0xFF53), ViewerAction::kNone);  // Right
+  EXPECT_EQ(InputController::Translate(0xFF54), ViewerAction::kNone);  // Down
+  // Windows waitKeyEx arrow codes (virtual key << 16).
+  EXPECT_EQ(InputController::Translate(0x250000), ViewerAction::kNone);
+  EXPECT_EQ(InputController::Translate(0x270000), ViewerAction::kNone);
+  // GTK Escape keysym.
+  EXPECT_EQ(InputController::Translate(0xFF1B), ViewerAction::kQuit);
+}
+
+TEST(InputControllerTest, ModifierStateBitsAreIgnored) {
+  // GTK reports modifier state in bits 16+ (e.g. NumLock = Mod2 = 0x10 -> 0x100000).
+  EXPECT_EQ(InputController::Translate('q' | 0x100000), ViewerAction::kQuit);
+  EXPECT_EQ(InputController::Translate('S' | 0x10000), ViewerAction::kSaveSnapshot);
+  EXPECT_EQ(InputController::Translate(0xFFB2 | 0x100000), ViewerAction::kSwitchPitchFifa);
+  EXPECT_EQ(InputController::Translate(0xFF51 | 0x100000), ViewerAction::kNone);
+}
+
 }  // namespace
 }  // namespace simple_viewer
 }  // namespace kinexon

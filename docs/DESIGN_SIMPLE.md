@@ -354,7 +354,7 @@ To provide immediate visual perception of athlete momentum and directional orien
    Chevron rendering can be toggled on/off dynamically via the `<kbd>C</kbd>` hotkey without disrupting telemetry ingestion or motion trails.
 
 ### 5.8 Interactive Runtime Controls & Hotkey Dispatch
-In interactive GUI mode (`RunInteractive`), `SimpleViewerEngine::ProcessKey` samples keyboard events on every tick (via `cv::waitKey(16)`), providing real-time controls without restarting the visualizer:
+In interactive GUI mode (`RunInteractive`), `SimpleViewerEngine::ProcessKey` samples keyboard events on every tick (via `cv::waitKeyEx(16)`), providing real-time controls without restarting the visualizer. Full key codes are decoded by `InputController::Translate`, which strips GTK modifier bits and ignores extended keys (arrows, F-keys) so they cannot alias ASCII shortcuts (e.g. Left `0xFF51` → `'Q'`):
 
 | Key | Action | Implementation & Behavior |
 | :--- | :--- | :--- |

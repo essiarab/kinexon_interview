@@ -135,10 +135,13 @@ class SimpleViewerEngine {
   }
 
   /// \brief Saves an interactive snapshot to disk immediately.
+  /// \return The written path, or an empty string if the image could not be saved.
   std::string SaveInteractiveSnapshot() {
     const std::string path = ResolveSnapshotPath();
     const cv::Mat frame = RenderFrame();
-    cv::imwrite(path, frame);
+    if (!WriteSnapshotImage(path, frame)) {
+      return {};
+    }
     last_snapshot_path_ = path;
     std::cout << "[SimpleViewer] Interactive snapshot saved to " << path << "\n";
     return path;
@@ -154,13 +157,16 @@ class SimpleViewerEngine {
       case StadiumType::kNba:
         config_.SetNba();
         break;
-      case StadiumType::kStandard:
       case StadiumType::kCustom:
+        // Restore the dimensions the viewer was launched with rather than discarding them.
+        config_.SetDimensions(initial_length_m_, initial_width_m_);
+        break;
+      case StadiumType::kStandard:
       default:
         config_.SetStandard();
         break;
     }
-    pitch_renderer_ = CreatePitchRenderer(type);
+    pitch_renderer_ = CreatePitchRendererFromFlag(config_.StadiumFlag());
     std::cout << "[SimpleViewer] Switched stadium to: " << config_.StadiumName() << " ("
               << config_.CanvasWidthPx() << "x" << config_.CanvasHeightPx() << ")\n";
   }
@@ -318,8 +324,9 @@ class SimpleViewerEngine {
     std::lock_guard<std::mutex> lock(mutex_);
     return config_;
   }
-  [[nodiscard]] const std::unordered_map<uint64_t, SimpleSensorTrack>& Tracks() const {
-    return track_manager_.RawTracks();
+  /// \brief Thread-safe snapshot copy of all active sensor tracks.
+  [[nodiscard]] std::unordered_map<uint64_t, SimpleSensorTrack> Tracks() const {
+    return track_manager_.Snapshot();
   }
   [[nodiscard]] const TrackManager& GetTrackManager() const noexcept { return track_manager_; }
   TrackManager& GetTrackManager() noexcept { return track_manager_; }
@@ -329,6 +336,8 @@ class SimpleViewerEngine {
  private:
   mutable std::mutex mutex_;
   SimpleViewConfig config_;
+  float initial_length_m_{config_.FieldLengthM()};
+  float initial_width_m_{config_.FieldWidthM()};
   ZmqSubscriber sub_;
   TrackManager track_manager_;
   std::unique_ptr<IPitchRenderer> pitch_renderer_;

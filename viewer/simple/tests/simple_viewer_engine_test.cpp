@@ -4,8 +4,10 @@
 
 #include "simple_viewer_engine.h"
 
+#include <atomic>
 #include <chrono>
 #include <csignal>
+#include <functional>
 #include <gtest/gtest.h>
 #include <string>
 #include <thread>
@@ -20,6 +22,39 @@
 namespace kinexon {
 namespace simple_viewer {
 namespace {
+
+/// \brief Runs viewer.Run() on the calling thread while `control` drives it from a helper thread.
+///
+/// HighGUI calls must stay on the thread that owns the GUI. The Qt backend (used by Ubuntu's
+/// libopencv) forwards window calls made on other threads to the GUI thread with a blocking queued
+/// connection, so running Run() on a worker while the main thread busy-waits deadlocks forever.
+/// The helper thread only touches thread-safe engine controls and always stops the engine, even
+/// if the interactive window never becomes ready.
+void RunInteractiveWithController(SimpleViewerEngine& viewer,
+                                  const std::function<void()>& control) {
+  std::atomic<bool> run_finished{false};
+  std::thread controller([&]() {
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+    while (!viewer.IsInteractiveReady() && !run_finished.load() &&
+           std::chrono::steady_clock::now() < deadline) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+    if (viewer.IsInteractiveReady()) {
+      control();
+    } else {
+      ADD_FAILURE() << "Interactive viewer never became ready";
+    }
+    viewer.Stop();
+  });
+
+  try {
+    viewer.Run();
+  } catch (const std::exception& e) {
+    ADD_FAILURE() << "viewer.Run() threw: " << e.what();
+  }
+  run_finished.store(true);
+  controller.join();
+}
 
 TEST(SimpleViewerEngineTest, StepIngestsPacketsFromZmq) {
   const std::string endpoint = "ipc:///tmp/kinexon_sim_viewer_step_test.ipc";
@@ -97,16 +132,10 @@ TEST(SimpleViewerEngineTest, EngineLifecycleCanBeStopped) {
   SimpleViewerEngine viewer(config);
   EXPECT_FALSE(viewer.IsRunning());
 
-  std::thread runner([&]() { viewer.Run(); });
-
-  while (!viewer.IsInteractiveReady()) {
-    std::this_thread::yield();
-  }
-
-  EXPECT_TRUE(viewer.IsRunning());
-  std::this_thread::sleep_for(std::chrono::milliseconds(50));
-  viewer.Stop();
-  runner.join();
+  RunInteractiveWithController(viewer, [&]() {
+    EXPECT_TRUE(viewer.IsRunning());
+    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+  });
 
   EXPECT_FALSE(viewer.IsRunning());
 }
@@ -278,24 +307,21 @@ TEST(SimpleViewerEngineLifecycleTest, RunInteractiveStepsAndExitsCleanly) {
   EXPECT_FALSE(viewer.IsRunning());
   EXPECT_FALSE(viewer.IsInteractiveReady());
 
-  std::thread runner([&]() { viewer.Run(); });
+  RunInteractiveWithController(viewer, [&]() {
+    EXPECT_TRUE(viewer.IsRunning());
+    EXPECT_TRUE(viewer.IsInteractiveReady());
 
-  while (!viewer.IsInteractiveReady()) {
-    std::this_thread::yield();
-  }
-  EXPECT_TRUE(viewer.IsRunning());
-  EXPECT_TRUE(viewer.IsInteractiveReady());
-
-  // Wait to ensure RunInteractive has entered its render loop
-  std::this_thread::sleep_for(std::chrono::milliseconds(50));
-  viewer.SwitchPitch(StadiumType::kFifa);
-  std::this_thread::sleep_for(std::chrono::milliseconds(50));
-  viewer.TogglePause();
-  std::this_thread::sleep_for(std::chrono::milliseconds(50));
-  viewer.Stop();
-  runner.join();
+    // Wait to ensure RunInteractive has entered its render loop
+    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    viewer.SwitchPitch(StadiumType::kFifa);
+    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    viewer.TogglePause();
+    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+  });
 
   EXPECT_FALSE(viewer.IsRunning());
+  EXPECT_EQ(viewer.Config().StadiumFlag(), "--fifa");
+  EXPECT_TRUE(viewer.IsPaused());
   EXPECT_FALSE(viewer.IsInteractiveReady());
 }
 
@@ -505,6 +531,30 @@ TEST(SimpleViewerEngineTest, SwitchPitchEnumsAndFlags) {
   EXPECT_EQ(engine.Config().StadiumFlag(), "--standard");
   engine.SwitchPitch("unknown_flag");
   EXPECT_EQ(engine.Config().StadiumFlag(), "--standard");
+}
+
+TEST(SimpleViewerEngineTest, SwitchPitchCustomRestoresLaunchDimensions) {
+  SimpleViewConfig config;
+  config.SetDimensions(60.0f, 40.0f);
+  SimpleViewerEngine engine(config);
+
+  engine.SwitchPitch(StadiumType::kFifa);
+  EXPECT_FLOAT_EQ(engine.Config().FieldLengthM(), 105.0f);
+
+  engine.SwitchPitch(StadiumType::kCustom);
+  EXPECT_FLOAT_EQ(engine.Config().FieldLengthM(), 60.0f);
+  EXPECT_FLOAT_EQ(engine.Config().FieldWidthM(), 40.0f);
+  EXPECT_EQ(engine.Config().StadiumFlag(), "--custom");
+  EXPECT_EQ(engine.PitchRenderer().CliFlag(), "--standard");
+}
+
+TEST(SimpleViewerEngineTest, FailedInteractiveSnapshotDoesNotUpdateLastPath) {
+  SimpleViewConfig config;
+  config.SetSnapshotPath("/tmp/kinexon_interactive.unsupported_ext");
+  SimpleViewerEngine engine(config);
+
+  EXPECT_TRUE(engine.SaveInteractiveSnapshot().empty());
+  EXPECT_TRUE(engine.LastSnapshotPath().empty());
 }
 
 }  // namespace

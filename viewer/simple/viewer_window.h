@@ -48,8 +48,8 @@ class ViewerWindow {
     }
   }
 
-  /// \brief Blocks for keyboard input up to timeout_ms.
-  [[nodiscard]] int WaitKey(int timeout_ms = 16) const { return cv::waitKey(timeout_ms); }
+  /// \brief Blocks for keyboard input up to timeout_ms, returning the full (untruncated) key code.
+  [[nodiscard]] int WaitKey(int timeout_ms = 16) const { return cv::waitKeyEx(timeout_ms); }
 
   /// \brief Closes the OpenCV desktop window and releases resources.
   void Close() {

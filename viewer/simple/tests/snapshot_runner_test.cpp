@@ -85,6 +85,25 @@ TEST(SnapshotRunnerTest, RunExecutesCaptureByDuration) {
   std::filesystem::remove(out_path);
 }
 
+TEST(SnapshotRunnerTest, WriteSnapshotImageReportsFailuresInsteadOfThrowing) {
+  const cv::Mat frame = cv::Mat::zeros(10, 10, CV_8UC3);
+  // Unsupported extension: cv::imwrite throws cv::Exception.
+  EXPECT_FALSE(WriteSnapshotImage("/tmp/kinexon_snap.unsupported_ext", frame));
+  // Missing directory: cv::imwrite returns false.
+  EXPECT_FALSE(WriteSnapshotImage("/nonexistent_kinexon_dir/snap.png", frame));
+}
+
+TEST(SnapshotRunnerTest, RunReturnsNonZeroWhenImageCannotBeWritten) {
+  SnapshotOptions options{"/tmp/kinexon_snap_runner.unsupported_ext", 1, 0.0f};
+  std::atomic<bool> running{true};
+
+  int result = SnapshotRunner::Run(
+      options, running, []() { return 1; }, []() { return cv::Mat::zeros(50, 50, CV_8UC3); },
+      []() { return 1; });
+
+  EXPECT_EQ(result, 1);
+}
+
 }  // namespace
 }  // namespace simple_viewer
 }  // namespace kinexon

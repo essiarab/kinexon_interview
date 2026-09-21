@@ -5,8 +5,11 @@
 #ifndef KINEXON_SIMPLE_COMMAND_LINE_PARSER_H_
 #define KINEXON_SIMPLE_COMMAND_LINE_PARSER_H_
 
+#include <cmath>
 #include <iostream>
+#include <stdexcept>
 #include <string>
+#include <type_traits>
 
 #include "simple_view_config.h"
 
@@ -22,7 +25,7 @@ class CommandLineParser {
         << "Kinexon Simple 2D Pitch Visualizer\n"
         << "Usage: " << prog << " [OPTIONS]\n\n"
         << "Options:\n"
-        << "  --endpoint <url>         ZeroMQ subscriber endpoint (default: tcp://localhost:5556)\n"
+        << "  -e, --endpoint <url>     ZeroMQ subscriber endpoint (default: tcp://localhost:5556)\n"
         << "  -l, --length <meters>    Pitch length in meters (default: 100.0)\n"
         << "  -w, --width <meters>     Pitch width in meters (default: 100.0)\n"
         << "  --fifa                   Configure standard FIFA regulation pitch (105x68m)\n"
@@ -53,34 +56,78 @@ class CommandLineParser {
         if (norm_arg == "-h" || norm_arg == "--help") {
           config.SetHelpRequested(true);
           return config;
-        } else if (norm_arg == "--endpoint" && i + 1 < argc) {
-          config.SetEndpoint(argv[++i]);
-        } else if ((norm_arg == "--length" || norm_arg == "-l" || norm_arg == "--field-length") &&
-                   i + 1 < argc) {
-          config.SetFieldLengthM(std::stof(argv[++i]));
-        } else if ((norm_arg == "--width" || norm_arg == "-w" || norm_arg == "--field-width") &&
-                   i + 1 < argc) {
-          config.SetFieldWidthM(std::stof(argv[++i]));
         } else if (norm_arg == "--fifa" || norm_arg == "--fifa-regulation") {
           config.SetFifa();
         } else if (norm_arg == "--nba" || norm_arg == "--nba-court" || norm_arg == "--basketball") {
           config.SetNba();
         } else if (norm_arg == "--standard") {
           config.SetStandard();
-        } else if (norm_arg == "--snapshot" && i + 1 < argc) {
-          config.SetSnapshotPath(argv[++i]);
-        } else if (norm_arg == "--frames" && i + 1 < argc) {
-          config.SetSnapshotFrames(std::stoi(argv[++i]));
-        } else if ((norm_arg == "--duration" || norm_arg == "--snapshot-duration") &&
-                   i + 1 < argc) {
-          config.SetSnapshotDurationS(std::stof(argv[++i]));
+        } else if (TakesValue(norm_arg)) {
+          if (i + 1 >= argc) {
+            config.SetError("Option " + norm_arg + " requires a value.");
+            return config;
+          }
+          const std::string value = argv[++i];
+          if (norm_arg == "-e" || norm_arg == "--endpoint") {
+            config.SetEndpoint(value);
+          } else if (norm_arg == "--snapshot") {
+            config.SetSnapshotPath(value);
+          } else if (norm_arg == "--frames") {
+            config.SetSnapshotFrames(ParseStrict<int>(value));
+          } else if (norm_arg == "--duration" || norm_arg == "--snapshot-duration") {
+            config.SetSnapshotDurationS(ParseStrict<float>(value));
+          } else if (norm_arg == "-l" || norm_arg == "--length" || norm_arg == "--field-length") {
+            // SetDimensions re-derives the stadium flag/name so custom geometry is never
+            // rendered with a mismatched preset. Later options override earlier ones.
+            config.SetDimensions(ParsePositive(value), config.FieldWidthM());
+          } else {
+            config.SetDimensions(config.FieldLengthM(), ParsePositive(value));
+          }
+        } else {
+          config.SetError("Unknown option or unexpected positional argument: " +
+                          std::string(argv[i]));
+          return config;
         }
-      } catch (const std::exception& e) {
+      } catch (const std::exception&) {
         config.SetError("Invalid numeric argument for option " + norm_arg);
         return config;
       }
     }
     return config;
+  }
+
+ private:
+  /// \brief Returns true for options that consume the following argument as their value.
+  static bool TakesValue(const std::string& opt) {
+    return opt == "-e" || opt == "--endpoint" || opt == "--snapshot" || opt == "--frames" ||
+           opt == "--duration" || opt == "--snapshot-duration" || opt == "-l" ||
+           opt == "--length" || opt == "--field-length" || opt == "-w" || opt == "--width" ||
+           opt == "--field-width";
+  }
+
+  /// \brief Parses a whole-string number, throwing std::invalid_argument on trailing garbage.
+  template <typename T>
+  static T ParseStrict(const std::string& text) {
+    size_t consumed = 0;
+    T value{};
+    if constexpr (std::is_same_v<T, int>) {
+      value = std::stoi(text, &consumed);
+    } else {
+      value = std::stof(text, &consumed);
+    }
+    if (consumed != text.size()) {
+      throw std::invalid_argument("trailing characters in numeric argument");
+    }
+    return value;
+  }
+
+  /// \brief Parses a finite, strictly positive float, throwing std::invalid_argument otherwise.
+  static float ParsePositive(const std::string& text) {
+    const float value = ParseStrict<float>(text);
+    if (!std::isfinite(value) || value <= 0.0f) {
+      throw std::invalid_argument("expected a positive value");
+    }
+    return value;
   }
 };
 

@@ -8,6 +8,7 @@
 #   ./run.sh --viewer         # Runs Simple Generator + Simple Viewer (100x100m)
 #   ./run.sh --fifa --viewer  # Runs Generator (105x68m) + Simple Viewer (FIFA pitch)
 #   ./run.sh --nba --viewer   # Runs Generator (28.65x15.24m) + Simple Viewer (NBA court)
+#   ./run.sh simple --viewer  # Explicitly selects the simple generator (the default)
 #
 
 set -e
@@ -29,6 +30,10 @@ EXTRA_ARGS=()
 
 while [ $# -gt 0 ]; do
     case "$1" in
+        simple)
+            # Generator variant selector; "simple" is currently the only generator.
+            shift
+            ;;
         --viewer|-v)
             USE_VIEWER=1
             shift

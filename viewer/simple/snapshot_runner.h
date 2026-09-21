@@ -24,6 +24,23 @@ struct SnapshotOptions {
   float target_duration_s{0.0f};
 };
 
+/// \brief Writes an image to disk, reporting failures instead of throwing.
+///
+/// cv::imwrite throws cv::Exception for unsupported extensions and returns false for other
+/// failures (e.g. missing directory), so both paths are handled here.
+inline bool WriteSnapshotImage(const std::string& path, const cv::Mat& frame) noexcept {
+  try {
+    if (cv::imwrite(path, frame)) {
+      return true;
+    }
+    std::cerr << "[SimpleViewer Error] Failed to write snapshot to " << path << "\n";
+  } catch (const cv::Exception& e) {
+    std::cerr << "[SimpleViewer Error] Failed to write snapshot to " << path << ": " << e.what()
+              << "\n";
+  }
+  return false;
+}
+
 /// \brief Executes headless frame capture and manages stopping criteria.
 class SnapshotRunner {
  public:
@@ -74,7 +91,9 @@ class SnapshotRunner {
     }
 
     cv::Mat frame = render_fn();
-    cv::imwrite(options.output_path, frame);
+    if (!WriteSnapshotImage(options.output_path, frame)) {
+      return 1;
+    }
     std::cout << "[SimpleViewer] Saved snapshot to " << options.output_path << " ("
               << track_count_fn() << " sensors rendered)\n";
     return 0;
