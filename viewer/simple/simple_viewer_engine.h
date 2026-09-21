@@ -144,7 +144,8 @@ class SimpleViewerEngine {
   void SwitchPitch(const std::string& flag) {
     if (flag == "--fifa" || flag == "fifa" || flag == "--fifa-regulation") {
       SwitchPitch(StadiumType::kFifa);
-    } else if (flag == "--nba" || flag == "nba" || flag == "--nba-court" || flag == "--basketball") {
+    } else if (flag == "--nba" || flag == "nba" || flag == "--nba-court" ||
+               flag == "--basketball") {
       SwitchPitch(StadiumType::kNba);
     } else {
       SwitchPitch(StadiumType::kStandard);
@@ -197,15 +198,16 @@ class SimpleViewerEngine {
 
   /// \brief Runs interactive ~60 FPS OpenCV GUI window until 'Q', 'Esc', or Stop().
   int RunInteractive() {
-    cv::namedWindow(config_.window_title, cv::WINDOW_AUTOSIZE);
     const std::string window_name = config_.window_title;
+    cv::namedWindow(window_name, cv::WINDOW_AUTOSIZE);
     cv::Mat frame = CreateCanvas();
 
     std::cout << "[SimpleViewer] Listening on " << config_.endpoint << "\n"
               << "[SimpleViewer] Pitch: " << config_.field_length_m << "x" << config_.field_width_m
               << "m | Resolution: " << config_.canvas_width_px << "x" << config_.canvas_height_px
               << "\n"
-              << "[SimpleViewer] Hotkeys: [Space] Pause | [T] Trails | [1-3] Pitch | [S] Snap | [Q] Quit\n";
+              << "[SimpleViewer] Hotkeys: [Space] Pause | [T] Trails | [1-3] Pitch | [S] Snap | "
+                 "[Q] Quit\n";
 
     while (running_) {
       if (!paused_) {

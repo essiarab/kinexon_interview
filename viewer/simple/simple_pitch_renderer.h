@@ -120,9 +120,9 @@ class SimplePitchRenderer {
 
     // Bottom Footer Legend
     int bottom_y = config.canvas_height_px - 16;
-    std::string legend = std::format(
-        "Simple 2D tracking view | Velocity chevrons | Trails: {} | 1:Std 2:FIFA 3:NBA",
-        show_trails ? "ON" : "OFF");
+    std::string legend =
+        std::format("Simple 2D tracking view | Velocity chevrons | Trails: {} | 1:Std 2:FIFA 3:NBA",
+                    show_trails ? "ON" : "OFF");
     cv::putText(canvas, legend, cv::Point(config.margin_px, bottom_y), cv::FONT_HERSHEY_SIMPLEX,
                 0.36, Palette::kTextSecondary, 1, cv::LINE_AA);
   }
