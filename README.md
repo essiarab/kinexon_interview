@@ -210,7 +210,7 @@ Keys are read with `cv::waitKeyEx`, so extended keys such as arrows and function
 
 ## Stadiums
 
-The generator is sport-agnostic: it only takes metric dimensions (`--length`, `--width`) and ignores sport flags. Stadium geometry and colors live entirely in the viewer (`viewer/simple/`), and `run.sh` / `run.ps1` translate a sport flag into dimensions for the generator while passing the flag to the viewer.
+The generator is sport-agnostic: it only takes metric dimensions (`--length`, `--width`). Stadium geometry and colors live entirely in the viewer (`viewer/simple/`), and `run.sh` / `run.ps1` translate a sport flag into dimensions for the generator while passing the flag to the viewer.
 
 | Preset | Flag | Dimensions | Scale | Markings |
 | :--- | :--- | :--- | :--- | :--- |
@@ -273,7 +273,7 @@ The codebase is clean under the enabled `bugprone`, `performance`, `modernize`, 
 
 ## Unit Testing & Coverage
 
-Line coverage is measured with GCC 13 and `gcovr` over the generator, subscriber, viewer, and `lib/`, including their tests: **3,219 / 3,230 lines execute (99.7%)**. Every production source line is executed except two closing braces, of `SimpleViewerEngine::RenderFrame()` and `CreateCustomPlayers()`, which gcov attributes to compiler-generated exception-cleanup paths. The other nine unexecuted lines are defensive failure branches inside the tests themselves.
+Line coverage is measured with GCC 13 and `gcovr` over the generator, subscriber, viewer, and `lib/`, including their tests: **3,208 / 3,219 lines execute (99.7%)**. Every production source line is executed except two closing braces, of `SimpleViewerEngine::RenderFrame()` and `CreateCustomPlayers()`, which gcov attributes to compiler-generated exception-cleanup paths. The other nine unexecuted lines are defensive failure branches inside the tests themselves.
 
 ```bash
 # Execute full CTest suite:

@@ -142,15 +142,6 @@ TEST(SimpleGeneratorConfigTest, CommandLineParserAcceptsBoundaryValues) {
   EXPECT_FLOAT_EQ(cfg.FieldLengthM(), 28.65f);
 }
 
-TEST(SimpleGeneratorConfigTest, CommandLineParserIgnoresStadiumPresets) {
-  char* argv[] = {const_cast<char*>("simple"), const_cast<char*>("--fifa"),
-                  const_cast<char*>("--nba"), const_cast<char*>("--standard")};
-  const auto cfg = SimpleGeneratorConfig::FromCommandLine(4, argv);
-  EXPECT_FALSE(cfg.Error());
-  EXPECT_FLOAT_EQ(cfg.FieldLengthM(), kFieldMax);
-  EXPECT_FLOAT_EQ(cfg.FieldWidthM(), kFieldMax);
-}
-
 TEST(SimpleGeneratorConfigTest, PrintUsageOutput) {
   std::stringstream buffer;
   std::streambuf* old_cout = std::cout.rdbuf(buffer.rdbuf());

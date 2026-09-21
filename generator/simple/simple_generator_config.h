@@ -152,11 +152,6 @@ class SimpleGeneratorConfig {
           return config;
         }
         config.SetFieldWidthM(width_m);
-      } else if (arg == "--fifa" || arg == "--fifa-regulation" || arg == "--fifa_regulation" ||
-                 arg == "--nba" || arg == "--nba-court" || arg == "--nba_court" ||
-                 arg == "--basketball" || arg == "--standard") {
-        // Ignored per architecture specification: generator receives dimension metrics only
-        continue;
       } else {
         config.SetError("Unknown option or unexpected positional argument: " + arg);
         return config;
