@@ -87,6 +87,26 @@ class SimplePitchRenderer {
   }
 
   static void DrawHud(cv::Mat& canvas, size_t active_sensors, const SimpleViewConfig& config) {
+    // 1. Semi-transparent dark background banners constrained strictly to HUD ROI rectangles
+    int top_banner_height = config.margin_px - 10;
+    if (top_banner_height > 0) {
+      cv::Rect top_rect(0, 0, config.canvas_width_px, top_banner_height);
+      cv::Mat top_roi = canvas(top_rect);
+      cv::Mat top_overlay = top_roi.clone();
+      top_overlay.setTo(cv::Scalar(15, 20, 25));
+      cv::addWeighted(top_overlay, 0.85, top_roi, 0.15, 0, top_roi);
+    }
+
+    int footer_start_y = config.canvas_height_px - config.margin_px + 10;
+    int footer_banner_height = config.margin_px - 10;
+    if (footer_start_y < config.canvas_height_px && footer_banner_height > 0) {
+      cv::Rect footer_rect(0, footer_start_y, config.canvas_width_px, footer_banner_height);
+      cv::Mat footer_roi = canvas(footer_rect);
+      cv::Mat footer_overlay = footer_roi.clone();
+      footer_overlay.setTo(cv::Scalar(15, 20, 25));
+      cv::addWeighted(footer_overlay, 0.85, footer_roi, 0.15, 0, footer_roi);
+    }
+
     // Top Header Banner (y = 22)
     std::stringstream ss;
     ss << "Kinexon Simple LPS Viewer | Active: " << active_sensors
