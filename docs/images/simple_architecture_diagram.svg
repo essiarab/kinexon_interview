@@ -64,13 +64,13 @@
     <g transform="translate(20, 42)">
       <rect width="180" height="64" rx="6" fill="#0d1f33" stroke="#388bfd" stroke-width="1" />
       <text x="90" y="18" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10.5" font-weight="700" fill="#79c0ff" text-anchor="middle">
-        Stack Allocation
+        Player Storage
       </text>
       <text x="90" y="34" font-family="monospace" font-size="9" fill="#c9d1d9" text-anchor="middle">
-        std::array&lt;SimplePlayer, 10&gt;
+        std::vector&lt;SimplePlayer&gt;
       </text>
       <text x="90" y="50" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="9" fill="#8b949e" text-anchor="middle">
-        Zero heap allocations
+        No allocations per tick
       </text>
     </g>
 
@@ -145,13 +145,13 @@
         • <tspan font-weight="700" fill="#ffffff">Single-Pass State Tracking:</tspan> <tspan font-family="monospace" fill="#d8b4fe">auto&amp; [ts, x, y] = history[id]</tspan>
       </text>
       <text x="0" y="70" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10.5" fill="#7ee787">
-        • <tspan font-weight="700" fill="#a7f3d0">Speed Derivation:</tspan> Euclidean hypotenuse <tspan font-family="monospace" fill="#6ee7b7">std::hypot(dx, dy) / dt</tspan>
+        • <tspan font-weight="700" fill="#a7f3d0">Speed Derivation:</tspan> Euclidean distance <tspan font-family="monospace" fill="#6ee7b7">sqrt(dx² + dy²) / dt</tspan>
       </text>
       <text x="0" y="88" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10.5" fill="#e1d3fc">
         • <tspan font-weight="700" fill="#ffffff">Zero Redundant Lookups:</tspan> Robust against clock jitter &amp; duplicate packets
       </text>
       <text x="0" y="104" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10.5" fill="#c4b5fd">
-        • <tspan font-weight="700" fill="#ffffff">Formatted Console Output:</tspan> Fast tabular stream via <tspan font-family="monospace" fill="#e9d5ff">std::printf</tspan>
+        • <tspan font-weight="700" fill="#ffffff">Formatted Console Output:</tspan> Fast tabular stream via <tspan font-family="monospace" fill="#e9d5ff">std::format</tspan>
       </text>
     </g>
   </g>

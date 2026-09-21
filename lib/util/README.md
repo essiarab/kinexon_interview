@@ -66,10 +66,9 @@ class ScopedEngineRun {
   explicit ScopedEngineRun(Engine* engine);
   ~ScopedEngineRun();
 
+  // Copying is deleted; because of that, no move operations are generated either.
   ScopedEngineRun(const ScopedEngineRun&) = delete;
   ScopedEngineRun& operator=(const ScopedEngineRun&) = delete;
-  ScopedEngineRun(ScopedEngineRun&&) = delete;
-  ScopedEngineRun& operator=(ScopedEngineRun&&) = delete;
 };
 
 }  // namespace kinexon
@@ -82,7 +81,8 @@ class ScopedEngineRun {
 | **Zero Global State** | Signal dispatch routes to a type-safe `std::atomic<Engine*>` pointer rather than hardcoded global engine instances. |
 | **Strict RAII** | Entering scope sets `running_ = true`; exiting scope (normal return or stack unwinding) sets `running_ = false` and restores previous signal handlers. |
 | **Exception Safety** | If an engine's execution loop throws an unhandled exception, C++ stack unwinding invokes `~ScopedEngineRun()`, ensuring system signal handlers are not left in a dangling state. |
-| **Non-Copyable & Non-Movable** | Copy and move semantics are explicitly deleted (`= delete`) to enforce strict 1:1 scope ownership. |
+| **Non-Copyable & Non-Movable** | Copy operations are explicitly deleted (`= delete`), which also suppresses the implicit move operations, enforcing strict 1:1 scope ownership. |
+| **One Active Engine per Type** | The signal target is a `static` pointer per `Engine` type, so only one guarded engine of a given type should run at a time; a second guard would redirect signals to itself and clear the pointer when it exits. |
 
 ---
 
@@ -124,7 +124,7 @@ class TelemetryEngine {
 
 ## Unit Testing & Verification (`tests/util_test.cpp`)
 
-The utility library is verified by dedicated tests in [`tests/util_test.cpp`](tests/util_test.cpp):
+The utility library is verified by 5 tests in [`tests/util_test.cpp`](tests/util_test.cpp). Besides the four lifecycle tests below, `DummyCustomHandlerInvocation` exercises the placeholder handler that the tests install as a "previous" signal handler.
 
 1. **`SetsRunningFlagOnEnterAndClearsOnExit`**: Asserts that `engine->IsRunning()` transitions from `false` $\to$ `true` inside the guard scope, and reverts to `false` upon exit.
 2. **`RestoresPreviousSignalHandlerOnExit`**: Installs a dummy signal handler, creates a `ScopedEngineRun` guard, and confirms that exiting the guard restores the original handler.

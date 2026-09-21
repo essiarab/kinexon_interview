@@ -132,7 +132,7 @@ Manages the subscriber lifecycle and handles high-frequency telemetry ingestion.
 
 ## Unit & Integration Testing (`tests/zmq_test.cpp`)
 
-The ZeroMQ library is validated by 8 dedicated tests in [`tests/zmq_test.cpp`](tests/zmq_test.cpp):
+The ZeroMQ library is validated by 10 dedicated tests in [`tests/zmq_test.cpp`](tests/zmq_test.cpp):
 
 1. **`SocketBindingAndOptions`**: Asserts that `sndhwm == 1000` and `linger == 0` on the publisher.
 2. **`SendTransmitsWithoutThrowing`**: Validates safe Protobuf serialization and transmission.
@@ -142,3 +142,11 @@ The ZeroMQ library is validated by 8 dedicated tests in [`tests/zmq_test.cpp`](t
 6. **`PublishSubscribeProtobufRoundtrip`**: Publishes a `Position` message over IPC and verifies bit-exact deserialization on the receiving end.
 7. **`StreamingMultiplePacketsInOrder`**: Streams 10 consecutive packets and verifies FIFO ordering and numeric fidelity.
 8. **`ZeroLingerEnablesImmediateRebinding`**: Verifies that destroying a publisher allows another publisher to immediately re-bind to the same endpoint without port collision.
+9. **`RecvOnClosedSocketThrowsZmqError`**: Confirms that errors other than `EINTR` (here: receiving on a closed socket) are re-thrown as `zmq::error_t` rather than swallowed.
+10. **`RawSocketReturnsValidReference`**: Verifies that `RawSocket()` returns a valid, open handle to the underlying socket.
+
+---
+
+## Error Handling for Callers
+
+Constructors throw `zmq::error_t` when a socket cannot be bound or connected, for example when the port is already in use (`EADDRINUSE`) or the endpoint scheme is unsupported (`EPROTONOSUPPORT`). The generator, subscriber, and viewer entry points catch these and exit with code `1` and a readable message, so applications embedding the library should do the same.

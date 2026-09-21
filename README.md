@@ -5,9 +5,9 @@
 A high-performance C++20 real-time simulation, monitoring, and visualization suite for Local Positioning Systems (LPS) in professional sports analytics.
 
 The platform provides an end-to-end LPS pipeline:
-- **Simple Generator**: Zero-allocation single-threaded generator producing 10 outfield agents roaming a standard 100x100m pitch with semi-implicit Euler integration, speed clamping, and elastic boundary reflection.
+- **Simple Generator**: Zero-allocation single-threaded generator simulating a configurable number of athletes (default: 10) on a configurable field (default: 100x100m) with semi-implicit Euler integration, speed clamping, and elastic boundary reflection.
 - **Subscriber**: Streamlined real-time telemetry auditor deriving instantaneous velocities ($v = \Delta d / \Delta t$) across multi-sensor streams.
-- **Simple Viewer**: Lightweight, minimalist OpenCV-based 2D pitch visualizer rendering 100x100m pitch coordinates, dynamic velocity vectors, color-coded team markers, and fading motion breadcrumbs.
+- **Simple Viewer**: Lightweight OpenCV-based 2D visualizer with standard, FIFA, and NBA stadium presets, velocity heading chevrons, per-sensor color-coded markers, and fading motion breadcrumbs.
 
 For detailed architectural specifications, mathematical models, and data contracts, see:
 - 📄 **[`docs/DESIGN_SIMPLE.md`](docs/DESIGN_SIMPLE.md)** ([HTML Preview](docs/DESIGN_SIMPLE.html)): Baseline Generator, Telemetry Subscriber, and Simple Viewer design specifications.
@@ -35,12 +35,12 @@ For detailed architectural specifications, mathematical models, and data contrac
 
 ```mermaid
 flowchart TD
-    GEN["<b>Simple Generator</b> (<code>simple</code>)<br/>• Single-threaded zero-allocation simulation<br/>• Semi-implicit Euler integration (x += v·dt)<br/>• Standard 100x100m pitch roaming<br/>• Speed clamping [0, 8.0 m/s]<br/>• Elastic boundary reflection with restitution"]
+    GEN["<b>Simple Generator</b> (<code>simple</code>)<br/>• Single-threaded zero-allocation simulation<br/>• Semi-implicit Euler integration (x += v·dt)<br/>• Configurable field (default 100x100m)<br/>• Speed clamping [0, 8.5 m/s]<br/>• Elastic boundary reflection"]
 
     BUS(["<b>ZeroMQ PUB Bus</b> (<code>tcp://*:5556</code>)<br/>Protobuf Stream (<code>Position</code>)"])
 
     SUB["<b>Subscriber</b> (<code>subscriber</code>)<br/>• Real-time stream auditing<br/>• Instantaneous speed derivation (m/s)"]
-    VIEW["<b>Simple Viewer</b> (<code>simple_viewer</code>)<br/>• Minimalist 2D pitch visualizer<br/>• Pitch coordinate mapping<br/>• Team marker rendering<br/>• Fading motion breadcrumbs"]
+    VIEW["<b>Simple Viewer</b> (<code>simple_viewer</code>)<br/>• 2D visualizer (standard / FIFA / NBA)<br/>• Pitch coordinate mapping<br/>• Per-sensor markers & heading chevrons<br/>• Fading motion breadcrumbs"]
 
     GEN -->|Publish Telemetry| BUS
     BUS -->|Subscribe| SUB
@@ -52,7 +52,7 @@ flowchart TD
 | **Simple Generator** | `./build/simple` | Outfield player simulation & telemetry publisher | Single-threaded, zero-allocation loop, semi-implicit Euler integration, elastic boundary reflection |
 | **Telemetry Bus** | [`lib/zmq`](lib/zmq/README.md) (`tcp://*:5556`) | Low-latency multicast telemetry distribution ([Technical Guide](lib/zmq/README.md)) | ZeroMQ PUB/SUB socket broadcasting serialized Protocol Buffers `Position` messages |
 | **Subscriber** | `./build/subscriber` | Real-time console stream auditor | Instantaneous velocity derivation ($v = \Delta d / \Delta t$), low-overhead CLI monitoring |
-| **Simple Viewer** | `./build/simple_viewer` | Minimalist 2D pitch visualizer | OpenCV canvas, pitch coordinate scaling, color-coded team markers, motion trails |
+| **Simple Viewer** | `./build/simple_viewer` | Minimalist 2D pitch visualizer | OpenCV canvas, stadium presets, pitch coordinate scaling, per-sensor color-coded markers, motion trails |
 
 ---
 
@@ -78,17 +78,20 @@ $$\text{Random Acceleration } (a_x, a_y) \implies \text{Velocity Update } (v_x, 
 * **Step 3: Position Integration**:
   The position is advanced along the updated velocity vector:
   ```cpp
-  x_ = std::clamp(x_ + vx_ * dt, 0.0f, kFieldMax);
-  y_ = std::clamp(y_ + vy_ * dt, 0.0f, kFieldMax);
+  x_ = std::clamp(x_ + vx_ * dt, 0.0f, field_length_m_);
+  y_ = std::clamp(y_ + vy_ * dt, 0.0f, field_width_m_);
   ```
+  The field bounds come from `--length` / `--width` (default: `kFieldMax = 100.0f` for both).
 
 ### 2. Scalar Speed Clamping vs. Naive Broken Approaches
 
-To enforce biological human sprinting limits without violating physical laws, the engine performs **true scalar magnitude normalization** using [`std::hypot(vx_, vy_)`](generator/simple/simple_player.h):
+To enforce biological human sprinting limits without violating physical laws, the engine performs **true scalar magnitude normalization** in [`SimplePlayer::Step`](generator/simple/simple_player.h). It compares the *squared* speed against the squared limit, so the square root is only computed when scaling is actually needed:
 
 ```cpp
-const float speed = std::hypot(vx_, vy_);
-if (speed > kMaxVelocity) {
+const float speed_sq = vx_ * vx_ + vy_ * vy_;
+constexpr float kMaxVelocitySq = kMaxVelocity * kMaxVelocity;
+if (speed_sq > kMaxVelocitySq) {
+  const float speed = std::sqrt(speed_sq);
   const float scale = kMaxVelocity / speed;
   vx_ *= scale;
   vy_ *= scale;
@@ -133,7 +136,7 @@ By computing the Euclidean norm $\|\vec{v}\|_2 = \sqrt{v_x^2 + v_y^2}$ and scali
    If an acceleration impulse produces $(v_x, v_y) = (8.0, 6.0)\text{ m/s}$:
 
    $$
-   \text{speed} = \text{hypot}(8.0, 6.0) = \sqrt{8.0^2 + 6.0^2} = \sqrt{64.0 + 36.0} = 10.0\text{ m/s}
+   \text{speed} = \sqrt{8.0^2 + 6.0^2} = \sqrt{64.0 + 36.0} = 10.0\text{ m/s}
    $$
 
    Scale factor: $\alpha = \frac{8.5}{10.0} = 0.85$.
@@ -150,11 +153,15 @@ By computing the Euclidean norm $\|\vec{v}\|_2 = \sqrt{v_x^2 + v_y^2}$ and scali
    $$
 
 ### 3. Elastic Boundary Reflection
-When an athlete reaches the pitch perimeter ($100.0 \times 100.0\text{ m}$), an elastic collision inverts the normal velocity component:
+When an athlete reaches the field perimeter ($L \times W$, default $100.0 \times 100.0\text{ m}$), an elastic collision inverts the normal velocity component:
 
 ```cpp
-if (x_ <= 0.0f || x_ >= kFieldMax) vx_ = (x_ <= 0.0f ? std::abs(vx_) : -std::abs(vx_));
-if (y_ <= 0.0f || y_ >= kFieldMax) vy_ = (y_ <= 0.0f ? std::abs(vy_) : -std::abs(vy_));
+if (x_ <= 0.0f || x_ >= field_length_m_) {
+  vx_ = (x_ <= 0.0f ? std::abs(vx_) : -std::abs(vx_));
+}
+if (y_ <= 0.0f || y_ >= field_width_m_) {
+  vy_ = (y_ <= 0.0f ? std::abs(vy_) : -std::abs(vy_));
+}
 ```
 
 This reflects the athlete back into the playable pitch area, maintaining continuous roaming.
@@ -169,14 +176,15 @@ void ToProto(Position& out, uint64_t ts_ms, std::mt19937& rng) const {
   out.set_timestamp_ms(ts_ms);
 
   auto* pos = out.mutable_position_m();
-  pos->set_x_m(std::clamp(x_ + d_noise(rng), 0.0f, kFieldMax));
-  pos->set_y_m(std::clamp(y_ + d_noise(rng), 0.0f, kFieldMax));
+  pos->set_x_m(std::clamp(x_ + d_noise(rng), 0.0f, field_length_m_));
+  pos->set_y_m(std::clamp(y_ + d_noise(rng), 0.0f, field_width_m_));
   pos->set_z_m(std::max(0.0f, z_ + d_noise(rng)));
 }
 ```
 
 * **Noise Magnitude**: `kNoiseMagnitudeM = 0.30f` ($\pm 30\text{ cm}$ spatial jitter envelope).
-* **Boundary Safe**: `std::clamp(x_ + d_noise(rng), 0.0f, kFieldMax)` ensures simulated noise near the sidelines never projects coordinates outside the pitch boundary lines.
+* **Boundary Safe**: Clamping to `[0, field_length_m_]` / `[0, field_width_m_]` ensures simulated noise near the sidelines never projects coordinates outside the field boundary lines.
+* **Effect on Derived Speed**: Subscribers and the viewer compute speed from two consecutive noisy fixes 0.1 s apart, so the noise alone produces apparent speeds of a few m/s even for a stationary athlete (see [Velocity Telemetry Smoothing](#6-velocity-telemetry-smoothing-digital-low-pass-filter)).
 * **Separation of Concerns**: Because `ToProto(...)` is a `const` member function, the player's internal physical state (`x_`, `y_`, `z_`) remains pristine and uncorrupted. Measurement noise exists only on the network wire, preventing numerical error from accumulating over time.
 
 ---
@@ -212,7 +220,7 @@ For complete technical specifications, see [`lib/zmq/README.md`](lib/zmq/README.
 | :--- | :--- | :--- |
 | **`ZmqPublisher`** | [`lib/zmq/zmq_publisher.h`](lib/zmq/zmq_publisher.h) | • RAII lifecycle management of `zmq::context_t` and `PUB` socket.<br/>• Configured with `sndhwm = 1000` to drop stale packets on queue saturation, preserving real-time telemetry freshness.<br/>• Zero linger (`linger = 0`) ensuring instant socket close and eliminating port collision upon rapid restart.<br/>• Direct single-allocation Protobuf wire serialization (`Send<ProtoMessage>()`). |
 | **`ZmqSubscriber`** | [`lib/zmq/zmq_subscriber.h`](lib/zmq/zmq_subscriber.h) | • RAII lifecycle management of `zmq::context_t` and `SUB` socket.<br/>• Subscribes to all telemetry updates (`subscribe = ""`).<br/>• Catches POSIX `EINTR` signal interrupts gracefully without throwing, enabling clean `Ctrl+C` shutdown.<br/>• Supports non-blocking queue draining (`zmq::recv_flags::dontwait`).<br/>• Validates wire payloads with Protobuf `ParseFromArray()`. |
-| **`ZmqTests`** | [`lib/zmq/tests/zmq_test.cpp`](lib/zmq/tests/zmq_test.cpp) | 8 automated unit & integration tests covering socket options, zero-linger rebinding, non-blocking polling, corrupted payload rejection, and streaming packet order. |
+| **`ZmqTests`** | [`lib/zmq/tests/zmq_test.cpp`](lib/zmq/tests/zmq_test.cpp) | 10 automated unit & integration tests covering socket options, zero-linger rebinding, non-blocking polling, corrupted payload rejection, streaming packet order, and error propagation on closed sockets. |
 
 ```mermaid
 flowchart LR
@@ -245,7 +253,11 @@ On Ubuntu / Debian (including WSL):
 sudo apt-get update
 sudo apt-get install -y build-essential cmake libprotobuf-dev protobuf-compiler libzmq3-dev libopencv-dev
 ```
-*(Note: `cppzmq` C++ headers are automatically resolved via CMake `FetchContent` if not pre-installed on the host system).*
+*(Note: `cppzmq` C++ headers are automatically resolved via CMake `FetchContent` if not pre-installed on the host system. GoogleTest is downloaded the same way when tests are enabled.)*
+
+Optional developer tools: `python3` (CLI lifecycle tests), `xvfb` (headless GUI tests), `clang-format` and `clang-tidy` (formatting and static analysis), `gcovr` (coverage reports).
+
+A C++20 compiler whose standard library provides `<format>` is required; CI and the reference setup use GCC 13.
 
 ---
 
@@ -261,8 +273,19 @@ cmake --build build -j$(nproc)
 This compiles the following targets into `./build`:
 - `simple` — Simple baseline generator executable
 - `subscriber` — Stream auditing and speed tracking console client
-- `simple_viewer` — Minimalist 100x100m pitch visualizer executable
-- `SimpleTests`, `SubscriberTests`, `SimpleViewerTests`, `ZmqTests`, `UtilTests` — GoogleTest test runners
+- `simple_viewer` — 2D pitch visualizer executable (plus `viewer`, a copy under a shorter name)
+- `simple_tests`, `subscriber_tests`, `simple_viewer_tests`, `zmq_tests`, `util_tests` — GoogleTest test runners
+- `benchmark_simple` — Performance micro-benchmarks
+
+CMake options (all `ON` by default unless noted):
+
+| Option | Effect |
+| :--- | :--- |
+| `BUILD_VIEWER` | Build the OpenCV viewer and its tests (turn `OFF` to build without OpenCV) |
+| `BUILD_TESTS` | Build unit and CLI tests (turn `OFF` to skip the GoogleTest download) |
+| `BUILD_BENCHMARKS` | Build `benchmark_simple` |
+| `ENABLE_SANITIZERS` | `OFF` by default; enables AddressSanitizer + UndefinedBehaviorSanitizer |
+| `ENABLE_COVERAGE` | `OFF` by default; enables `gcov` instrumentation |
 
 ---
 
@@ -270,7 +293,7 @@ This compiles the following targets into `./build`:
 
 ### Option 1: All-in-One Runner Script (`run.sh` & `run.ps1`)
 
-The project includes an all-in-one runner script that builds the project, launches the generator in the background with translated metric dimensions, starts the subscriber or GUI pitch viewer in the foreground, and traps `SIGINT`/`SIGTERM` for clean process teardown:
+The project includes an all-in-one runner script that builds the project, launches the generator in the background with translated metric dimensions, starts the subscriber or GUI pitch viewer in the foreground, and traps `SIGINT`/`SIGTERM` for clean process teardown. If the generator cannot start (for example because another generator already owns the port), the script stops with an error instead of attaching the client to the stale publisher:
 
 ```bash
 # Standard 100x100m square field (default):
@@ -285,9 +308,14 @@ The project includes an all-in-one runner script that builds the project, launch
 
 # Custom metric field dimensions:
 ./run.sh --viewer -l 120 -w 80
+
+# Optional explicit generator selector ("simple" is currently the only generator):
+./run.sh simple --nba --viewer
 ```
 
-On Windows, use the native PowerShell runner `run.ps1`:
+Any other arguments are forwarded to the client (subscriber or viewer), e.g. `./run.sh --viewer --snapshot pitch.png --frames 30`.
+
+On Windows, use the PowerShell runner `run.ps1`, which forwards to `run.sh` inside WSL (arguments are passed verbatim via `wsl --exec`):
 ```powershell
 .\run.ps1 -Viewer                     # Standard 100x100m Pitch
 .\run.ps1 -Fifa -Viewer               # FIFA 105x68m Pitch
@@ -296,7 +324,7 @@ On Windows, use the native PowerShell runner `run.ps1`:
 
 ### Option 2: Manual Execution & CLI Flags
 
-All executables support standard command-line options and `--help` menus:
+All executables support standard command-line options and `--help` menus. Arguments are validated strictly: unknown options, missing values, and malformed or out-of-range numbers print an error and exit with code `1`, as do transport errors such as a port already in use or an unsupported endpoint.
 
 #### Generator (`simple`):
 The generator is **pitch/sport-agnostic** and accepts metric dimensions directly:
@@ -313,11 +341,13 @@ The generator is **pitch/sport-agnostic** and accepts metric dimensions directly
 # NBA court dimensions (28.65x15.24m) with 10 players:
 ./build/simple --length 28.65 --width 15.24 --players 10
 ```
+Accepted ranges: `--players` 1–10000, `--rate` 1–1000 Hz, `--length` / `--width` any positive number of meters. The default endpoint `tcp://*:5556` listens on all network interfaces; use `-e tcp://127.0.0.1:5556` to keep telemetry local to the machine.
 
 #### Subscriber (`subscriber`):
 ```bash
 ./build/subscriber --help
 ./build/subscriber --endpoint tcp://localhost:5556
+./build/subscriber tcp://localhost:5556          # positional endpoint (backwards compatible)
 ```
 
 #### 2D Pitch Viewer (`simple_viewer`):
@@ -331,17 +361,24 @@ The viewer supports sport-specific stadium presets and adaptive pixel scaling:
 ./build/simple_viewer --fifa                        # FIFA regulation soccer pitch (105x68m, 10 px/m)
 ./build/simple_viewer --nba                         # NBA regulation basketball court (28.65x15.24m, 28 px/m)
 
+# Custom field; the stadium preset is derived from the dimensions (105x68 -> FIFA, else custom):
+./build/simple_viewer --length 120 --width 80
+
+# Custom endpoint:
+./build/simple_viewer -e tcp://192.168.1.20:5556
+
 # Headless snapshot rendering (useful for CI / tests):
 ./build/simple_viewer --fifa --snapshot /tmp/fifa.png --frames 15
 ./build/simple_viewer --nba --snapshot /tmp/nba.png --duration 3.0
 ```
+Options are applied left to right, so a later preset or dimension overrides an earlier one (`--fifa --length 50` gives a custom 50x68m pitch). A snapshot that cannot be written (unsupported extension, missing directory) prints an error and exits with code `1`.
 
 ##### Interactive GUI Controls & Hotkeys:
 When running in interactive GUI mode, the viewer provides real-time keyboard shortcuts:
 
 | Key | Action | Description |
 | :--- | :--- | :--- |
-| <kbd>Space</kbd> | **Pause / Resume** | Halts/resumes telemetry playback, displaying `[PAUSED]` in the top HUD |
+| <kbd>Space</kbd> | **Pause / Resume** | Halts/resumes telemetry ingestion; the status indicator in the top HUD switches from green `LIVE` to amber `PAUSED` |
 | <kbd>C</kbd> / <kbd>c</kbd> | **Toggle Chevrons** | Toggles athlete velocity orientation heading chevrons on and off dynamically |
 | <kbd>T</kbd> / <kbd>t</kbd> | **Toggle Trails** | Toggles fading motion breadcrumb trails on and off dynamically |
 | <kbd>1</kbd> / <kbd>P</kbd> / <kbd>B</kbd> | **Standard Pitch** | Switches canvas and pitch geometry dynamically to Standard 100×100m (supports Numpad 1, AZERTY `&`) |
@@ -349,6 +386,8 @@ When running in interactive GUI mode, the viewer provides real-time keyboard sho
 | <kbd>3</kbd> / <kbd>N</kbd> | **NBA Court** | Switches canvas and court geometry dynamically to NBA regulation (28.65×15.24m, supports Numpad 3, AZERTY `"`) |
 | <kbd>S</kbd> / <kbd>s</kbd> | **Interactive Snapshot** | Captures the current frame to disk (`snapshot_<timestamp>.png` or configured path) |
 | <kbd>Q</kbd> / <kbd>Esc</kbd> | **Quit** | Exits the visualizer cleanly |
+
+Keys are read with `cv::waitKeyEx`, so extended keys such as arrows and function keys are ignored rather than being mistaken for letter shortcuts, and held modifier keys (e.g. NumLock) do not interfere.
 
 * **Velocity Orientation Chevrons**: Moving athletes ($v \ge 0.2\text{ m/s}$) are rendered with a high-contrast directional chevron pointing along their instantaneous heading $\theta = \text{atan2}(v_y, v_x)$ in screen space, providing instant visual feedback on athlete momentum and trajectory orientation. Can be toggled on/off at runtime via <kbd>C</kbd>.
 
@@ -425,7 +464,8 @@ Create a new header in `viewer/simple/` (e.g. `viewer/simple/tennis.h`) implemen
 
 #include "pitch_renderer.h"
 
-namespace kinexon::simple_viewer {
+namespace kinexon {
+namespace simple_viewer {
 
 class TennisCourtRenderer final : public IPitchRenderer {
  public:
@@ -434,7 +474,7 @@ class TennisCourtRenderer final : public IPitchRenderer {
   [[nodiscard]] float DefaultLengthM() const override { return 23.77f; }
   [[nodiscard]] float DefaultWidthM() const override { return 10.97f; }
   [[nodiscard]] float DefaultScalePxPerM() const override { return 30.0f; }
-  [[nodiscard]] cv::Scalar BackgroundColor() const override { return cv::Scalar(40, 110, 50); }
+  [[nodiscard]] cv::Scalar BackgroundColor() const override { return {40, 110, 50}; }
 
   void DrawPitch(cv::Mat& canvas, const SimpleViewConfig& config) const override {
     // 1. Fill base court surface
@@ -442,8 +482,8 @@ class TennisCourtRenderer final : public IPitchRenderer {
 
     // 2. Use PitchPainter for metric coordinate geometry (meters -> screen pixels)
     PitchPainter painter(canvas, config);
-    const float len = config.field_length_m;
-    const float wid = config.field_width_m;
+    const float len = config.FieldLengthM();
+    const float wid = config.FieldWidthM();
 
     // Perimeter boundary
     painter.DrawRectM(0.0f, 0.0f, len, wid, Palette::kWhiteLines, 2);
@@ -459,9 +499,13 @@ class TennisCourtRenderer final : public IPitchRenderer {
   }
 };
 
-}  // namespace kinexon::simple_viewer
-#endif
+}  // namespace simple_viewer
+}  // namespace kinexon
+
+#endif  // KINEXON_SIMPLE_TENNIS_PITCH_H_
 ```
+
+New code must pass the CI `clang-tidy` job (see [Code Quality](#code-quality-formatting--static-analysis)); the example above follows the house style it enforces.
 
 ### Step 2: Leverage the `PitchPainter` Geometry Toolkit
 The `PitchPainter` helper utility provides high-level geometric primitives defined in real-world meters:
@@ -471,10 +515,11 @@ The `PitchPainter` helper utility provides high-level geometric primitives defin
 * `painter.DrawCircleM(cx, cy, radius_m, color, thickness)`: Metric circle.
 * `painter.DrawSpotM(cx, cy, color, radius_px)`: Fixed-radius center spot.
 * `painter.DrawArcM(cx, cy, radius_m, start_deg, end_deg, color, thickness)`: Elliptical arc.
+* `painter.DrawDashedArcM(cx, cy, radius_m, start_deg, end_deg, step_deg, dash_deg, color, thickness)`: Dashed arc.
 
 ### Step 3: Register in the Stadium Factory
 In `viewer/simple/stadium_preset.h`:
-1. Add an enum value: `enum class StadiumType { kStandard, kFifa, kNba, kTennis, kCustom };`
+1. Add an enum value: `enum class StadiumType : std::uint8_t { kStandard, kFifa, kNba, kTennis, kCustom };`
 2. Include your header: `#include "tennis.h"`
 3. Add cases in `CreatePitchRenderer(StadiumType)` and `CreatePitchRendererFromFlag(const std::string& flag)`:
    ```cpp
@@ -488,15 +533,17 @@ In `viewer/simple/simple_view_config.h`:
 1. Add a preset helper:
    ```cpp
    void SetTennis() {
-     field_length_m = 23.77f;
-     field_width_m = 10.97f;
-     scale_px_per_m = 30.0f;
-     stadium_flag = "--tennis";
-     stadium_name = "Tennis Court (23.77x10.97m)";
+     field_length_m_ = 23.77f;
+     field_width_m_ = 10.97f;
+     scale_px_per_m_ = 30.0f;
+     stadium_flag_ = "--tennis";
+     stadium_name_ = "Tennis Court (23.77x10.97m)";
      RecalculateDimensions();
    }
    ```
-2. Add flag matching in `ParseSimpleViewerCommandLine()`:
+2. Add a matching branch to `ClassifyStadium()` so that `--length 23.77 --width 10.97` is also recognized as the tennis preset instead of a custom pitch.
+
+And in `viewer/simple/command_line_parser.h`, add flag matching to `CommandLineParser::Parse()` next to the other presets (unknown flags are rejected, so this step is required):
    ```cpp
    } else if (norm_arg == "--tennis") {
      config.SetTennis();
@@ -532,10 +579,10 @@ The project includes high-resolution micro-benchmarks measuring nanosecond kinem
 ./build/benchmark_simple
 ```
 
-*Empirical metrics on x86_64 Linux:*
-* **Kinematic Step (`SimplePlayer::Step`)**: **~0.94 ns / op** (>1,000,000,000 athlete updates / sec).
-* **Protobuf Serialization (`SimplePlayer::ToProto`)**: **~16.2 ns / msg** (>60,000,000 msgs / sec, ~1.46 GB/s).
-* **Speed Derivation (`SensorState::Update`)**: **~2.76 ns / op** (>360,000,000 updates / sec).
+*Example results (Release build, GCC 13, x86_64 Linux under WSL2); absolute numbers vary by machine:*
+* **Kinematic Step (`SimplePlayer::Step`)**: **~1.1 ns / op** (~920 million athlete updates / sec).
+* **Protobuf Serialization (`SimplePlayer::ToProto`)**: **~19 ns / msg** (~52 million msgs / sec, ~1.2 GB/s).
+* **Speed Derivation (`SensorState::Update`)**: **~2.8 ns / op** (~350 million updates / sec).
 
 ---
 
@@ -546,91 +593,123 @@ To verify zero memory leaks, out-of-bounds accesses, and undefined behavior, con
 ```bash
 cmake -B build_san -DCMAKE_BUILD_TYPE=Debug -DENABLE_SANITIZERS=ON
 cmake --build build_san -j
-ctest --test-dir build_san --output-on-failure
+ctest --test-dir build_san --output-on-failure --timeout 300
 ```
+
+Known third-party GUI/font library leaks (Fontconfig, GLib, FreeType, X11) are suppressed via [`tools/lsan.supp`](tools/lsan.supp), which CMake applies to the test suites automatically.
 
 ---
 
-## Unit Testing & 100% Test Coverage
+## Code Quality: Formatting & Static Analysis
 
-The platform maintains **100% line coverage of all production source files** (generator, subscriber, viewer, and `lib/`), verified by GCC 13 and `gcovr`. Including test files, 3,925 / 3,935 lines execute (99%); the remaining lines are defensive failure paths inside the tests themselves:
+Both checks run in CI and must pass.
 
 ```bash
-# Execute full CTest suite (18/18 tests pass):
-ctest --test-dir build --output-on-failure
+# Formatting (Google-based style from .clang-format, 100-column limit):
+find generator subscriber viewer lib benchmark -name "*.h" -o -name "*.cpp" | xargs clang-format --dry-run --Werror
+
+# Static analysis (config in .clang-tidy; needs compile_commands.json and generated protobuf headers):
+cmake -B build -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+cmake --build build --target kinexon_proto
+run-clang-tidy -quiet -p build '/(generator/simple|subscriber|viewer/simple)/main\.cpp$|/benchmark/'
+```
+
+The codebase is clean under the enabled `bugprone`, `performance`, `modernize`, and `readability` checks, and every finding is treated as an error. Suppress a genuine false positive in place with `// NOLINTNEXTLINE(<check-name>)` plus a short reason. Headers are analyzed through the entry points they are included from.
+
+---
+
+## Unit Testing & Coverage
+
+Line coverage is measured with GCC 13 and `gcovr` over the generator, subscriber, viewer, and `lib/`, including their tests: **3,938 / 3,949 lines execute (99.7%)**. Every production source line is executed except one: the closing brace of `SimpleViewerEngine::RenderFrame()`, which gcov attributes to the compiler-generated exception-cleanup path. The other ten unexecuted lines are defensive failure branches inside the tests themselves.
+
+```bash
+# Execute full CTest suite (21/21 tests pass):
+ctest --test-dir build --output-on-failure --timeout 300
+
+# Coverage build:
+cmake -B build_cov -DCMAKE_BUILD_TYPE=Debug -DENABLE_COVERAGE=ON
+cmake --build build_cov -j && ctest --test-dir build_cov --timeout 300
 
 # Generate line coverage report:
 gcovr --gcov-executable gcov-13 -r . --filter 'generator/' --filter 'viewer/' --filter 'subscriber/' --filter 'lib/' --txt
 ```
 
-Individual test executables:
-- `./build/simple_tests` (generator kinematics, bounds, proto serialization, lifecycle)
-- `./build/subscriber_tests` (packet ingestion, velocity derivation, monotonicity guard)
-- `./build/simple_viewer_tests` (coordinate projections, stadium presets, chevrons, hotkeys, HUD)
-- `./build/zmq_tests` (PUB/SUB transports, framing, non-blocking polling, zero linger)
-- `./build/util_tests` (scoped engine signal handlers, exception safety)
+Individual test executables (185 GoogleTest cases in total):
+- `./build/simple_tests` — 42 tests (generator kinematics, bounds, proto serialization, CLI parsing, lifecycle)
+- `./build/subscriber_tests` — 18 tests (packet ingestion, velocity derivation, monotonicity guard)
+- `./build/simple_viewer_tests` — 110 tests (CLI parsing, coordinate projections, stadium presets, chevrons, key decoding, snapshots, HUD, interactive lifecycle)
+- `./build/zmq_tests` — 10 tests (PUB/SUB transports, framing, non-blocking polling, zero linger)
+- `./build/util_tests` — 5 tests (scoped engine signal handlers, exception safety)
+
+CTest also runs 15 command-line tests against the real binaries (`--help`, invalid and unknown arguments, missing values, bad endpoints, snapshot output) and `tools/test_cli_lifecycle.py`, which checks clean `SIGINT` shutdown and that a second generator on an already-bound port exits with a clear error.
+
+> **Note:** interactive viewer tests must call `viewer.Run()` on the main thread. With the Qt HighGUI backend used by Ubuntu's OpenCV packages, window calls made from another thread block until the GUI thread handles them, so running the viewer on a worker thread while the main thread waits deadlocks. The `RunInteractiveWithController` helper in `simple_viewer_engine_test.cpp` shows the pattern.
+
+---
+
+## Docker
+
+The generator ships as a small Alpine-based image (~8 MB) that runs as an unprivileged user:
+
+```bash
+docker build -f generator/simple/Dockerfile -t kinexon-simple .
+docker run --rm -p 5556:5556 kinexon-simple --players 22 --length 105 --width 68
+```
+
+The image build also compiles and runs `SimpleTests`. The container stops cleanly on `docker stop` (the generator handles `SIGTERM`).
 
 ---
 
 ## Project Structure
 
 ```text
-├── CMakeLists.txt              # Root build configuration
-├── run.sh                      # Build and execution orchestrator
-├── README.md                   # Platform documentation
+├── CMakeLists.txt              # Root build configuration (all targets and tests)
+├── run.sh                      # Build and run orchestrator (generator + subscriber/viewer)
+├── run.ps1                     # Windows wrapper forwarding to run.sh in WSL
+├── .clang-format / .clang-tidy # Formatting and static-analysis rules (enforced in CI)
+├── .github/workflows/ci.yml    # CI: formatting, clang-tidy, build & test, sanitizers, Docker
 ├── proto/
 │   └── position.proto          # Protocol Buffers schema (Position)
-├── generator/
-│   └── simple/                 # Single-threaded LPS generator
-│       ├── CMakeLists.txt
-│       ├── Dockerfile
-│       ├── main.cpp
-│       ├── simple_engine.h
-│       ├── simple_player.h
-│       └── tests/
-│           ├── CMakeLists.txt
-│           └── simple_test.cpp
-├── subscriber/                 # Telemetry auditing subscriber
-│   ├── CMakeLists.txt
+├── generator/simple/           # Single-threaded LPS generator
+│   ├── Dockerfile              # Alpine image, non-root runtime user
 │   ├── main.cpp
-│   ├── sensor_state.h
+│   ├── simple_engine.h         # Tick loop, publishing, lifecycle
+│   ├── simple_generator_config.h  # CLI options and validation
+│   ├── simple_player.h         # Athlete kinematics and noise
+│   └── tests/                  # simple_engine / simple_generator_config / simple_player tests
+├── subscriber/                 # Telemetry auditing subscriber
+│   ├── main.cpp
+│   ├── sensor_state.h          # Per-sensor speed derivation
 │   ├── subscriber_engine.h
-│   └── tests/
-│       ├── CMakeLists.txt
-│       └── subscriber_test.cpp
-├── viewer/
-│   └── simple/                 # 2D pitch visualizer
-│       ├── CMakeLists.txt
-│       ├── main.cpp
-│       ├── simple_pitch_renderer.h
-│       ├── simple_sensor_track.h
-│       ├── simple_view_config.h
-│       ├── simple_viewer_engine.h
-│       └── tests/
-│           ├── CMakeLists.txt
-│           └── simple_viewer_test.cpp
-├── lib/                        # Core shared modular libraries
-│   ├── zmq/                    # ZeroMQ pub/sub transport library
-│   │   ├── README.md           # ZeroMQ architecture & socket specification
-│   │   ├── CMakeLists.txt
-│   │   ├── zmq_publisher.h
-│   │   ├── zmq_subscriber.h
-│   │   └── tests/
-│   │       ├── CMakeLists.txt
-│   │       └── zmq_test.cpp
-│   └── util/                   # Scoped engine runner utility
-│       ├── README.md           # Lifecycle & signal handling specification
-│       ├── CMakeLists.txt
-│       ├── scoped_engine_run.h
-│       └── tests/
-│           ├── CMakeLists.txt
-│           └── util_test.cpp
-└── docs/                       # Architecture diagrams & specifications
-    ├── DESIGN_SIMPLE.md
-    ├── DESIGN_SIMPLE.html
+│   └── tests/                  # sensor_state / subscriber_engine tests
+├── viewer/simple/              # 2D pitch visualizer
+│   ├── main.cpp
+│   ├── simple_viewer_engine.h  # Orchestration: ingestion, rendering, interactive/snapshot modes
+│   ├── simple_view_config.h    # Geometry, presets, coordinate projection
+│   ├── command_line_parser.h   # CLI parsing and validation
+│   ├── track_manager.h / simple_sensor_track.h  # Per-sensor state, trails, palette
+│   ├── input_controller.h      # Key code -> action decoding
+│   ├── viewer_window.h         # HighGUI window management
+│   ├── snapshot_runner.h       # Headless capture and image writing
+│   ├── scene_renderer.h / simple_pitch_renderer.h  # Composite frame rendering
+│   ├── player_renderer.h / hud_renderer.h          # Athletes, chevrons, trails, HUD
+│   ├── pitch_renderer.h        # IPitchRenderer interface and PitchPainter
+│   ├── standard_pitch.h / fifa.h / nba.h           # Stadium renderers
+│   ├── stadium_preset.h        # Stadium factory
+│   └── tests/                  # One test file per component
+├── lib/
+│   ├── zmq/                    # ZeroMQ PUB/SUB transport library (README.md, tests/)
+│   └── util/                   # ScopedEngineRun lifecycle and signal handling (README.md, tests/)
+├── benchmark/
+│   └── benchmark_simple.cpp    # Micro-benchmarks
+├── tools/
+│   ├── lsan.supp               # LeakSanitizer suppressions for third-party GUI libraries
+│   ├── test_cli_lifecycle.py   # CLI lifecycle tests (run by CTest)
+│   └── render_design_html.py   # Regenerates DESIGN_SIMPLE.html from the Markdown (needs pandoc)
+└── docs/
+    ├── DESIGN_SIMPLE.md        # Design specification (source of truth)
+    ├── DESIGN_SIMPLE.html      # Generated from DESIGN_SIMPLE.md; do not edit by hand
     └── images/
-        ├── architecture_simple_30s.png
-        └── simple_architecture_diagram.svg
 ```
 
 ---
@@ -642,12 +721,11 @@ The current release focuses on a hardened, deterministic, zero-allocation baseli
 | Feature Area | Baseline Implementation | Out-of-Scope Future Enhancement |
 | :--- | :--- | :--- |
 | **Inter-Agent Collision Avoidance** | Independent particles; agents pass through each other | **Helbing Social Force Model**: Microscopic repulsive potential field (3.0 m comfort radius) ensuring tactical spacing and collision avoidance. |
-| **Pitch Boundary Interaction** | Specular hard elastic bounce at perimeter lines (0 m and 100 m) | **Hookean Soft Margin Steering**: Progressive restorative potential well (8.0 m buffer) guiding athletes into smooth curvilinear turns away from sidelines. |
-| **Role-Specific Spatial Manifolds** | 10 identical outfield roamers across full pitch | **Sticky Goalkeepers**: Hard confinement of goalkeepers (Home #1, Away #6) to regulation 18-yard penalty areas (16.5 m × 40.32 m). |
+| **Pitch Boundary Interaction** | Specular hard elastic bounce at the field perimeter lines | **Hookean Soft Margin Steering**: Progressive restorative potential well (8.0 m buffer) guiding athletes into smooth curvilinear turns away from sidelines. |
+| **Role-Specific Spatial Manifolds** | Identical outfield roamers (default 10) across the full field | **Sticky Goalkeepers**: Hard confinement of goalkeepers (Home #1, Away #6) to regulation 18-yard penalty areas (16.5 m × 40.32 m). |
 | **Vertical Kinematic Dynamics** | Fixed z = 1.50 m elevation (+ measurement jitter) | **Biomechanical Running Gait**: Harmonic spring-mass oscillation modeling 5 cm COM stride bounce. |
 | **Execution Concurrency** | Single-threaded sequential tick and publish loop | **Multi-Threaded MPSC Architecture**: Persistent C++20 `ThreadPool` + lock-free `SpatialRegistry` (`alignas(64)`) + MPSC `BoundedQueue` ring buffer. |
 | **Velocity Telemetry Smoothing** | Raw discrete finite-difference speed ($v = \Delta d / \Delta t$) | **Digital Low-Pass Filter**: Exponential Moving Average (EMA, alpha = 0.35) in visualizers/subscribers to suppress RF noise spikes. |
-| **Pitch Geometry & Markings** | Standard square 100 m × 100 m pitch | **FIFA Regulation Markings**: Official IFAB 105 m × 68 m dimensions with goal areas, penalty 'D' arcs, and corner quadrants. |
 
 ### 1. Inter-Agent Collision Avoidance (Helbing Social Force Model)
 * **Baseline**: Athletes are modeled as non-interacting particles whose trajectories can intersect freely without mutual awareness.
@@ -661,10 +739,10 @@ $$
   * $d_{ij} = \|\mathbf{x}_i - \mathbf{x}_j\|$ is Euclidean distance.
   * $r_{ij} = r_i + r_j$ is personal comfort radius (3.0 m).
   * $A_i$ and $B_i$ are socio-repulsive constants.
-* **Out-of-Scope Rationale**: Requires $O(N^2)$ neighbor lookups (or spatial binning / quadtree indices) and non-linear numerical solvers. Left out-of-scope to ensure absolute $O(N)$ computational determinism in the baseline engine (~12.8 ns/step).
+* **Out-of-Scope Rationale**: Requires $O(N^2)$ neighbor lookups (or spatial binning / quadtree indices) and non-linear numerical solvers. Left out-of-scope to ensure absolute $O(N)$ computational determinism in the baseline engine (~1.1 ns per athlete step).
 
 ### 2. Pitch Boundary Interaction (Hookean Soft Margin Steering)
-* **Baseline**: Specular elastic reflection when coordinates exceed boundary thresholds (0.0 m and 100.0 m), abruptly negating the normal velocity vector component.
+* **Baseline**: Specular elastic reflection when coordinates reach the field boundaries ($0$ and $L$ / $W$), abruptly negating the normal velocity vector component.
 * **Roadmap Enhancement**: Continuous restorative Hookean spring acceleration activated inside an 8.0 m boundary buffer zone:
 
 $$
@@ -675,7 +753,7 @@ $$
 * **Out-of-Scope Rationale**: Requires continuous spatial margin checking and proportional acceleration damping; baseline elastic reflection is sufficient for basic trajectory confinement.
 
 ### 3. Role-Specific Spatial Manifolds (Sticky Goalkeepers & Zonal Roles)
-* **Baseline**: All 10 simulated athletes are homogeneous outfield roamers traversing the entire pitch uniformly.
+* **Baseline**: All simulated athletes (default 10) are homogeneous outfield roamers traversing the entire field uniformly.
 * **Roadmap Enhancement**: Specialized positional roles, including goalkeeper spatial confinement (Home #1 and Away #6) restricted to IFAB 18-yard penalty boxes (16.5 m × 40.32 m):
 
 $$
@@ -702,7 +780,7 @@ $$
   * Persistent worker thread pool partitioned across CPU cores.
   * Cache-line aligned (`alignas(64)`) atomic spatial registries to prevent false sharing.
   * Lock-free bounded ring buffer queues decoupling numerical integration ticks from network I/O.
-* **Out-of-Scope Rationale**: The single-threaded baseline already achieves ~78 million updates/second, far outstripping the requirements of 10–22 players at 20–100 Hz. Introducing thread pools and lock-free queues adds synchronization complexity, race condition risks, and debugging overhead not required for baseline workloads.
+* **Out-of-Scope Rationale**: The single-threaded baseline already achieves roughly 900 million athlete updates per second (see [Performance Micro-Benchmarks](#performance-micro-benchmarks)), far outstripping the requirements of 10–22 players at 20–100 Hz. Introducing thread pools and lock-free queues adds synchronization complexity, race condition risks, and debugging overhead not required for baseline workloads.
 
 ### 6. Velocity Telemetry Smoothing (Digital Low-Pass Filter)
 * **Baseline**: Subscribers and viewers compute instantaneous speed via raw finite difference:
@@ -720,10 +798,3 @@ $$
 
   with filter smoothing factor $\alpha = 0.35$, suppressing LPS radio noise while preserving true athlete acceleration transients.
 * **Out-of-Scope Rationale**: Baseline subscribers and viewers are kept intentionally stateless and un-opinionated, displaying raw wire telemetry without filter lag or phase distortion.
-
-### 7. Authentic FIFA Regulation Pitch Geometry
-* **Baseline**: A square 100.0 m × 100.0 m pitch canvas.
-* **Roadmap Enhancement**: Official IFAB Law 1 standard pitch geometry:
-  * Rectangular pitch dimensions (105.0 m × 68.0 m).
-  * Full pitch markings: Center circle ($r = 9.15$ m), penalty areas (16.5 m × 40.32 m), goal areas (5.5 m × 18.32 m), penalty spots (11.0 m from goal lines), penalty "D" arcs, and corner quadrants ($r = 1.0$ m).
-* **Out-of-Scope Rationale**: Square 100 m × 100 m boundaries offer isotropic spatial kinematics and 1:1 aspect ratio visualization, eliminating canvas distortion on square displays.
