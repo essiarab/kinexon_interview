@@ -10,7 +10,7 @@ The platform provides an end-to-end LPS pipeline:
 - **Simple Viewer**: Lightweight OpenCV-based 2D visualizer with standard, FIFA, and NBA stadium presets, velocity heading chevrons, per-sensor color-coded markers, and fading motion breadcrumbs.
 
 For detailed architectural specifications, mathematical models, and data contracts, see:
-- 📄 **[`docs/DESIGN_SIMPLE.md`](docs/DESIGN_SIMPLE.md)** ([HTML Preview](docs/DESIGN_SIMPLE.html)): Baseline Generator, Telemetry Subscriber, and Simple Viewer design specifications.
+- 📄 **[`docs/DESIGN_SIMPLE.md`](docs/DESIGN_SIMPLE.md)**: Baseline Generator, Telemetry Subscriber, and Simple Viewer design specifications.
 - 📄 **[`lib/zmq/README.md`](lib/zmq/README.md)**: ZeroMQ transport library (`kinexon_zmq`), brokerless architecture, and RAII socket abstractions.
 - 📄 **[`lib/util/README.md`](lib/util/README.md)**: RAII engine lifecycle coordinator and POSIX signal (`SIGINT`/`SIGTERM`) management.
 - 🗺️ **[Future Roadmap & Out-of-Scope Capabilities](#future-roadmap--out-of-scope-features)**: Technical capabilities identified for future architectural phases.
@@ -373,11 +373,9 @@ The image build also compiles and runs `SimpleTests`. The container stops cleanl
 │   └── benchmark_simple.cpp    # Micro-benchmarks
 ├── tools/
 │   ├── lsan.supp               # LeakSanitizer suppressions for third-party GUI libraries
-│   ├── test_cli_lifecycle.py   # CLI lifecycle tests (run by CTest)
-│   └── render_design_html.py   # Regenerates DESIGN_SIMPLE.html from the Markdown (needs pandoc)
+│   └── test_cli_lifecycle.py   # CLI lifecycle tests (run by CTest)
 └── docs/
-    ├── DESIGN_SIMPLE.md        # Design specification (source of truth)
-    ├── DESIGN_SIMPLE.html      # Generated from DESIGN_SIMPLE.md; do not edit by hand
+    ├── DESIGN_SIMPLE.md        # Design specification
     └── images/
 ```
 

@@ -463,25 +463,12 @@ To prevent text collisions across differing canvas aspect ratios and narrow cour
 
 ## 6. ZeroMQ Transport Protocol & Messaging Architecture (`lib/zmq`)
 
-High-frequency telemetry distribution across the LPS pipeline is decoupled through a dedicated, header-only C++20 transport library located in [`lib/zmq/`](../lib/zmq/) ([Technical Specification](../lib/zmq/README.md)).
+High-frequency telemetry distribution across the LPS pipeline is decoupled through a dedicated, header-only C++20 transport library located in [`lib/zmq/`](../lib/zmq/) (API summary in its [README](../lib/zmq/README.md)).
 
-### 6.1 Brokerless Messaging vs. Traditional Message Brokers
-Traditional enterprise messaging topologies (RabbitMQ, Kafka) route traffic through an intermediary broker daemon. In microsecond-critical sports analytics pipelines, this introduces severe drawbacks:
-1. **Network Hop Overhead**: Each message incurs a double hop ($\text{Publisher} \to \text{Broker} \to \text{Subscriber}$), doubling network transit latency.
-2. **Broker Serialization & Disk Bottlenecks**: Broker queues require acknowledgment handling, persistent transaction logging, and memory coordination.
-3. **Operational Complexity**: Requires managing external service daemons, container orchestrators, and network routing configurations.
+### 6.1 Why ZeroMQ
+ZeroMQ needs no broker: the generator's PUB socket sends straight to each subscriber over `tcp://` (or `ipc://`), so there is no extra hop and no daemon to run. It also delivers whole messages rather than a byte stream, so one `zmq::message_t` carries exactly one serialized `Position` and no framing code is needed.
 
-**ZeroMQ eliminates the broker entirely**:
-- Sockets connect directly peer-to-peer over `tcp://` or Unix domain sockets (`ipc://`).
-- Sockets handle background I/O asynchronously via a lightweight internal thread pool (`zmq::context_t`).
-- Senders push directly into lock-free in-memory queues, achieving millions of messages per second with microsecond delivery latency.
-
-### 6.2 Message-Oriented Framing
-Standard BSD/TCP sockets operate on continuous raw byte streams where packet boundaries are undefined. Applications running over raw TCP must implement custom packet framing, delimiter scanning, or length-prefixed protocol headers.
-
-ZeroMQ enforces **atomic discrete message boundaries** (`zmq::message_t`). Senders transmit a discrete frame of bytes, and receivers receive the exact, self-contained frame. This maps 1:1 with Protocol Buffers serialization.
-
-### 6.3 ZeroMQ RAII Components in `kinexon_zmq`
+### 6.2 ZeroMQ RAII Components in `kinexon_zmq`
 
 #### 1. `kinexon::ZmqPublisher` ([`lib/zmq/zmq_publisher.h`](../lib/zmq/zmq_publisher.h))
 - **Dedicated I/O Context**: Owns `zmq::context_t ctx_(1)` managing one dedicated background I/O thread.
