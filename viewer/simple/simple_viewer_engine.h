@@ -10,6 +10,7 @@
 #include <format>
 #include <iostream>
 #include <memory>
+#include <mutex>
 #include <opencv2/highgui.hpp>
 #include <opencv2/imgproc.hpp>
 #include <string>
@@ -73,6 +74,7 @@ class SimpleViewerEngine {
 
   /// \brief Renders all visual layers (pitch, trails, athletes, HUD) to canvas.
   void Render(cv::Mat& canvas) const {
+    std::lock_guard<std::mutex> lock(config_mutex_);
     SimplePitchRenderer::Render(canvas, config_, tracks_, *pitch_renderer_, show_trails_, paused_);
   }
 
@@ -124,6 +126,7 @@ class SimpleViewerEngine {
 
   /// \brief Dynamically switches active pitch renderer and adjusts field bounds.
   void SwitchPitch(StadiumType type) {
+    std::lock_guard<std::mutex> lock(config_mutex_);
     switch (type) {
       case StadiumType::kFifa:
         config_.SetFifa();
@@ -213,10 +216,19 @@ class SimpleViewerEngine {
       if (!paused_) {
         Step();
       }
-      if (frame.rows != config_.canvas_height_px || frame.cols != config_.canvas_width_px) {
+      int target_w = 0;
+      int target_h = 0;
+      std::string target_title;
+      {
+        std::lock_guard<std::mutex> lock(config_mutex_);
+        target_w = config_.canvas_width_px;
+        target_h = config_.canvas_height_px;
+        target_title = config_.window_title;
+      }
+      if (frame.rows != target_h || frame.cols != target_w) {
         frame = CreateCanvas();
-        cv::resizeWindow(window_name, config_.canvas_width_px, config_.canvas_height_px);
-        cv::setWindowTitle(window_name, config_.window_title);
+        cv::resizeWindow(window_name, target_w, target_h);
+        cv::setWindowTitle(window_name, target_title);
       }
       Render(frame);
       cv::imshow(window_name, frame);
@@ -293,6 +305,7 @@ class SimpleViewerEngine {
   bool paused_{false};
   bool show_trails_{true};
   std::string last_snapshot_path_;
+  mutable std::mutex config_mutex_;
   friend class kinexon::ScopedEngineRun<SimpleViewerEngine>;
 };
 
