@@ -87,7 +87,7 @@ class SimpleViewerEngine {
     std::cout << "[SimpleViewer] Listening on " << config_.endpoint << "\n"
               << "[SimpleViewer] Pitch: " << config_.field_length_m << "x" << config_.field_width_m
               << "m | Resolution: " << config_.canvas_width_px << "x" << config_.canvas_height_px
-              << std::endl;
+              << "\n";
 
     while (running_) {
       Step();
@@ -106,10 +106,10 @@ class SimpleViewerEngine {
   int RunSnapshot() {
     if (config_.snapshot_duration_s > 0.0f) {
       std::cout << "[SimpleViewer] Capturing snapshot after " << config_.snapshot_duration_s
-                << "s to " << config_.snapshot_path << "..." << std::endl;
+                << "s to " << config_.snapshot_path << "...\n";
     } else {
       std::cout << "[SimpleViewer] Capturing " << config_.snapshot_frames << " frames to "
-                << config_.snapshot_path << "..." << std::endl;
+                << config_.snapshot_path << "...\n";
     }
 
     int frames_captured = 0;
@@ -131,7 +131,7 @@ class SimpleViewerEngine {
     cv::Mat frame = RenderFrame();
     cv::imwrite(config_.snapshot_path, frame);
     std::cout << "[SimpleViewer] Saved snapshot to " << config_.snapshot_path << " ("
-              << tracks_.size() << " sensors rendered)" << std::endl;
+              << tracks_.size() << " sensors rendered)\n";
     return 0;
   }
 
