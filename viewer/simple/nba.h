@@ -132,8 +132,8 @@ class NbaCourtRenderer final : public IPitchRenderer {
     // 12. Backboards (6ft / 1.83m wide, located 4ft / 1.22m from baseline)
     constexpr float kBackboardDist = 1.22f;
     constexpr float kHalfBackboard = 1.83f / 2.0f;
-    painter.DrawLineM(kBackboardDist, mid_y - kHalfBackboard, kBackboardDist, mid_y + kHalfBackboard,
-                      kLines, 3);
+    painter.DrawLineM(kBackboardDist, mid_y - kHalfBackboard, kBackboardDist,
+                      mid_y + kHalfBackboard, kLines, 3);
     painter.DrawLineM(len - kBackboardDist, mid_y - kHalfBackboard, len - kBackboardDist,
                       mid_y + kHalfBackboard, kLines, 3);
 
@@ -156,7 +156,8 @@ class NbaCourtRenderer final : public IPitchRenderer {
     painter.DrawLineM(kCoachBoxDist, 0.0f, kCoachBoxDist, -kApronTickLen, kLines, 2);
     painter.DrawLineM(kCoachBoxDist, wid, kCoachBoxDist, wid + kApronTickLen, kLines, 2);
     painter.DrawLineM(len - kCoachBoxDist, 0.0f, len - kCoachBoxDist, -kApronTickLen, kLines, 2);
-    painter.DrawLineM(len - kCoachBoxDist, wid, len - kCoachBoxDist, wid + kApronTickLen, kLines, 2);
+    painter.DrawLineM(len - kCoachBoxDist, wid, len - kCoachBoxDist, wid + kApronTickLen, kLines,
+                      2);
   }
 };
 

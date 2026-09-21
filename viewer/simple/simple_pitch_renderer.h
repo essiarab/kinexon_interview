@@ -97,8 +97,14 @@ class SimplePitchRenderer {
       std::string id_text = std::format("S{}", sid);
       std::string speed_text = std::format("{:.1f}m/s", track.Speed());
 
+      // Dark text outlines for contrast over variable pitch line markings
+      cv::putText(canvas, id_text, cv::Point(pos.x + 14, pos.y + 4), cv::FONT_HERSHEY_SIMPLEX, 0.45,
+                  cv::Scalar(0, 0, 0), 2, cv::LINE_AA);
       cv::putText(canvas, id_text, cv::Point(pos.x + 14, pos.y + 4), cv::FONT_HERSHEY_SIMPLEX, 0.45,
                   Palette::kTextPrimary, 1, cv::LINE_AA);
+
+      cv::putText(canvas, speed_text, cv::Point(pos.x + 14, pos.y + 16), cv::FONT_HERSHEY_SIMPLEX,
+                  0.35, cv::Scalar(0, 0, 0), 2, cv::LINE_AA);
       cv::putText(canvas, speed_text, cv::Point(pos.x + 14, pos.y + 16), cv::FONT_HERSHEY_SIMPLEX,
                   0.35, Palette::kTextSecondary, 1, cv::LINE_AA);
     }
@@ -106,6 +112,27 @@ class SimplePitchRenderer {
 
   static void DrawHud(cv::Mat& canvas, size_t active_sensors, const SimpleViewConfig& config,
                       bool is_paused = false, bool show_trails = true) {
+    // Top Header Banner Backdrop
+    cv::Rect top_bar(0, 0, config.canvas_width_px, 34);
+    cv::Mat top_roi = canvas(top_bar);
+    cv::Mat top_overlay;
+    top_roi.copyTo(top_overlay);
+    top_overlay.setTo(cv::Scalar(10, 15, 10));
+    cv::addWeighted(top_overlay, 0.70, top_roi, 0.30, 0, top_roi);
+    cv::line(canvas, cv::Point(0, 34), cv::Point(config.canvas_width_px, 34),
+             cv::Scalar(40, 55, 40), 1, cv::LINE_AA);
+
+    // Bottom Footer Banner Backdrop
+    cv::Rect bottom_bar(0, config.canvas_height_px - 32, config.canvas_width_px, 32);
+    cv::Mat bottom_roi = canvas(bottom_bar);
+    cv::Mat bottom_overlay;
+    bottom_roi.copyTo(bottom_overlay);
+    bottom_overlay.setTo(cv::Scalar(10, 15, 10));
+    cv::addWeighted(bottom_overlay, 0.70, bottom_roi, 0.30, 0, bottom_roi);
+    cv::line(canvas, cv::Point(0, config.canvas_height_px - 32),
+             cv::Point(config.canvas_width_px, config.canvas_height_px - 32),
+             cv::Scalar(40, 55, 40), 1, cv::LINE_AA);
+
     // Top Header Banner (y = 22)
     std::string header = std::format("{} | Active: {} Sensors{}", config.stadium_name,
                                      active_sensors, is_paused ? " [PAUSED]" : "");
@@ -119,10 +146,10 @@ class SimplePitchRenderer {
                 cv::FONT_HERSHEY_SIMPLEX, 0.38, Palette::kTextSecondary, 1, cv::LINE_AA);
 
     // Bottom Footer Legend
-    int bottom_y = config.canvas_height_px - 16;
-    std::string legend = std::format(
-        "Simple 2D tracking view | Velocity chevrons | Trails: {} | 1:Std 2:FIFA 3:NBA",
-        show_trails ? "ON" : "OFF");
+    int bottom_y = config.canvas_height_px - 12;
+    std::string legend =
+        std::format("Simple 2D tracking view | Velocity chevrons | Trails: {} | 1:Std 2:FIFA 3:NBA",
+                    show_trails ? "ON" : "OFF");
     cv::putText(canvas, legend, cv::Point(config.margin_px, bottom_y), cv::FONT_HERSHEY_SIMPLEX,
                 0.36, Palette::kTextSecondary, 1, cv::LINE_AA);
   }
