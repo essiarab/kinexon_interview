@@ -80,6 +80,7 @@ class SimpleViewerEngine {
 
   /// \brief Allocates an uninitialized canvas sized according to configured pitch geometry.
   cv::Mat CreateCanvas() const {
+    std::lock_guard<std::mutex> lock(config_mutex_);
     return cv::Mat(config_.canvas_height_px, config_.canvas_width_px, CV_8UC3);
   }
 
@@ -111,7 +112,11 @@ class SimpleViewerEngine {
 
   /// \brief Saves an interactive snapshot to disk immediately.
   std::string SaveInteractiveSnapshot() {
-    std::string path = config_.snapshot_path;
+    std::string path;
+    {
+      std::lock_guard<std::mutex> lock(config_mutex_);
+      path = config_.snapshot_path;
+    }
     if (path.empty()) {
       auto now = std::chrono::system_clock::now().time_since_epoch();
       auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(now).count();
@@ -201,14 +206,26 @@ class SimpleViewerEngine {
 
   /// \brief Runs interactive ~60 FPS OpenCV GUI window until 'Q', 'Esc', or Stop().
   int RunInteractive() {
-    cv::namedWindow(config_.window_title, cv::WINDOW_AUTOSIZE);
-    const std::string window_name = config_.window_title;
+    std::string window_name;
+    std::string endpoint;
+    float len = 0.0f, wid = 0.0f;
+    int w = 0, h = 0;
+    {
+      std::lock_guard<std::mutex> lock(config_mutex_);
+      window_name = config_.window_title;
+      endpoint = config_.endpoint;
+      len = config_.field_length_m;
+      wid = config_.field_width_m;
+      w = config_.canvas_width_px;
+      h = config_.canvas_height_px;
+    }
+
+    cv::namedWindow(window_name, cv::WINDOW_AUTOSIZE);
     cv::Mat frame = CreateCanvas();
 
-    std::cout << "[SimpleViewer] Listening on " << config_.endpoint << "\n"
-              << "[SimpleViewer] Pitch: " << config_.field_length_m << "x" << config_.field_width_m
-              << "m | Resolution: " << config_.canvas_width_px << "x" << config_.canvas_height_px
-              << "\n"
+    std::cout << "[SimpleViewer] Listening on " << endpoint << "\n"
+              << "[SimpleViewer] Pitch: " << len << "x" << wid << "m | Resolution: " << w << "x"
+              << h << "\n"
               << "[SimpleViewer] Hotkeys: [Space] Pause | [T] Trails | [1-3] Pitch | [S] Snap | "
                  "[Q] Quit\n";
 
@@ -243,12 +260,21 @@ class SimpleViewerEngine {
 
   /// \brief Runs headless off-screen rendering until target frames/duration, saving image.
   int RunSnapshot() {
-    if (config_.snapshot_duration_s > 0.0f) {
-      std::cout << "[SimpleViewer] Capturing snapshot after " << config_.snapshot_duration_s
-                << "s to " << config_.snapshot_path << "...\n";
+    std::string snap_path;
+    float dur_s = 0.0f;
+    int num_frames = 0;
+    {
+      std::lock_guard<std::mutex> lock(config_mutex_);
+      snap_path = config_.snapshot_path;
+      dur_s = config_.snapshot_duration_s;
+      num_frames = config_.snapshot_frames;
+    }
+    if (dur_s > 0.0f) {
+      std::cout << "[SimpleViewer] Capturing snapshot after " << dur_s << "s to " << snap_path
+                << "...\n";
     } else {
-      std::cout << "[SimpleViewer] Capturing " << config_.snapshot_frames << " frames to "
-                << config_.snapshot_path << "...\n";
+      std::cout << "[SimpleViewer] Capturing " << num_frames << " frames to " << snap_path
+                << "...\n";
     }
 
     int frames_captured = 0;
@@ -268,19 +294,30 @@ class SimpleViewerEngine {
     }
 
     cv::Mat frame = RenderFrame();
-    cv::imwrite(config_.snapshot_path, frame);
-    std::cout << "[SimpleViewer] Saved snapshot to " << config_.snapshot_path << " ("
-              << tracks_.size() << " sensors rendered)\n";
+    {
+      std::lock_guard<std::mutex> lock(config_mutex_);
+      snap_path = config_.snapshot_path;
+    }
+    cv::imwrite(snap_path, frame);
+    std::cout << "[SimpleViewer] Saved snapshot to " << snap_path << " (" << tracks_.size()
+              << " sensors rendered)\n";
     return 0;
   }
 
   bool ShouldStopSnapshot(int frames_captured, double elapsed) const {
-    if (config_.snapshot_duration_s > 0.0f) {
+    float dur_s = 0.0f;
+    int num_frames = 0;
+    {
+      std::lock_guard<std::mutex> lock(config_mutex_);
+      dur_s = config_.snapshot_duration_s;
+      num_frames = config_.snapshot_frames;
+    }
+    if (dur_s > 0.0f) {
       if (tracks_.empty() && elapsed > 10.0)
         return true;
-      return elapsed >= config_.snapshot_duration_s;
+      return elapsed >= dur_s;
     }
-    if (frames_captured >= config_.snapshot_frames)
+    if (frames_captured >= num_frames)
       return true;
     return tracks_.empty() && elapsed > 5.0;
   }
@@ -291,7 +328,10 @@ class SimpleViewerEngine {
   /// \brief Checks if the engine loop is running.
   bool IsRunning() const { return running_.load(); }
 
-  const SimpleViewConfig& Config() const { return config_; }
+  SimpleViewConfig Config() const {
+    std::lock_guard<std::mutex> lock(config_mutex_);
+    return config_;
+  }
   const std::unordered_map<uint64_t, SimpleSensorTrack>& Tracks() const { return tracks_; }
   ZmqSubscriber& RawSubscriber() { return sub_; }
 
