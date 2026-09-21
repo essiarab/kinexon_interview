@@ -6,6 +6,8 @@
 #define KINEXON_SIMPLE_GENERATOR_CONFIG_H_
 
 #include <algorithm>
+#include <cerrno>
+#include <cmath>
 #include <cstddef>
 #include <cstdlib>
 #include <iostream>
@@ -15,6 +17,9 @@
 #include "simple_player.h"
 
 namespace kinexon {
+
+constexpr size_t kMaxPlayers = 10'000;  ///< Max athletes accepted from the CLI.
+constexpr int kMaxFrequencyHz = 1'000;  ///< Max tick rate (Hz) accepted from the CLI.
 
 /// \brief Encapsulated configuration and CLI options for the LPS telemetry generator.
 class SimpleGeneratorConfig {
@@ -114,27 +119,49 @@ class SimpleGeneratorConfig {
           config.SetError(arg + " requires a player count.");
           return config;
         }
-        config.SetNumPlayers(static_cast<size_t>(std::atoi(argv[++i])));
+        long count = 0;
+        if (!ParseInt(argv[++i], 1, static_cast<long>(kMaxPlayers), count)) {
+          config.SetError(arg + " expects an integer between 1 and " + std::to_string(kMaxPlayers) +
+                          ", got '" + argv[i] + "'.");
+          return config;
+        }
+        config.SetNumPlayers(static_cast<size_t>(count));
       } else if (arg == "-r" || arg == "--rate") {
         if (i + 1 >= argc) {
           config.SetError(arg + " requires a frequency in Hz.");
           return config;
         }
-        config.SetFrequencyHz(std::atoi(argv[++i]));
+        long hz = 0;
+        if (!ParseInt(argv[++i], 1, kMaxFrequencyHz, hz)) {
+          config.SetError(arg + " expects an integer between 1 and " +
+                          std::to_string(kMaxFrequencyHz) + ", got '" + argv[i] + "'.");
+          return config;
+        }
+        config.SetFrequencyHz(static_cast<int>(hz));
       } else if (arg == "-l" || arg == "--length" || arg == "--field-length" ||
                  arg == "--field_length") {
         if (i + 1 >= argc) {
           config.SetError(arg + " requires length in meters.");
           return config;
         }
-        config.SetFieldLengthM(std::stof(argv[++i]));
+        float length_m = 0.0f;
+        if (!ParsePositiveFloat(argv[++i], length_m)) {
+          config.SetError(arg + " expects a positive number of meters, got '" + argv[i] + "'.");
+          return config;
+        }
+        config.SetFieldLengthM(length_m);
       } else if (arg == "-w" || arg == "--width" || arg == "--field-width" ||
                  arg == "--field_width") {
         if (i + 1 >= argc) {
           config.SetError(arg + " requires width in meters.");
           return config;
         }
-        config.SetFieldWidthM(std::stof(argv[++i]));
+        float width_m = 0.0f;
+        if (!ParsePositiveFloat(argv[++i], width_m)) {
+          config.SetError(arg + " expects a positive number of meters, got '" + argv[i] + "'.");
+          return config;
+        }
+        config.SetFieldWidthM(width_m);
       } else if (arg == "--fifa" || arg == "--fifa-regulation" || arg == "--fifa_regulation" ||
                  arg == "--nba" || arg == "--nba-court" || arg == "--nba_court" ||
                  arg == "--basketball" || arg == "--standard") {
@@ -149,6 +176,30 @@ class SimpleGeneratorConfig {
   }
 
  private:
+  /// \brief Strictly parses a base-10 integer in [min, max]; rejects trailing garbage.
+  static bool ParseInt(const char* text, long min, long max, long& out) noexcept {
+    errno = 0;
+    char* end = nullptr;
+    const long value = std::strtol(text, &end, 10);
+    if (end == text || *end != '\0' || errno == ERANGE || value < min || value > max) {
+      return false;
+    }
+    out = value;
+    return true;
+  }
+
+  /// \brief Strictly parses a finite, strictly positive float; rejects trailing garbage.
+  static bool ParsePositiveFloat(const char* text, float& out) noexcept {
+    errno = 0;
+    char* end = nullptr;
+    const float value = std::strtof(text, &end);
+    if (end == text || *end != '\0' || errno == ERANGE || !std::isfinite(value) || value <= 0.0f) {
+      return false;
+    }
+    out = value;
+    return true;
+  }
+
   std::string endpoint_{"tcp://*:5556"};
   size_t num_players_{kNumSensors};  // 10 players
   int frequency_hz_{kFrequencyHz};   // 10 Hz

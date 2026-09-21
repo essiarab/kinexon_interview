@@ -132,7 +132,7 @@ inline std::array<SimplePlayer, kNumSensors> CreateDefaultPlayers() {
 }
 
 inline std::vector<SimplePlayer> CreateCustomPlayers(size_t count, float field_length_m = kFieldMax,
-                                                     float field_width_m = kFieldMax) noexcept {
+                                                     float field_width_m = kFieldMax) {
   std::vector<SimplePlayer> players;
   players.reserve(count);
   const float margin_x = field_length_m * 0.1f;

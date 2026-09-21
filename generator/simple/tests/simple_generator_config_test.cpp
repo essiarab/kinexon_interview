@@ -142,6 +142,33 @@ TEST(SimpleGeneratorConfigTest, CommandLineParserRejectsMissingFlagValues) {
   EXPECT_TRUE(SimpleGeneratorConfig::FromCommandLine(2, argv_w).Error());
 }
 
+TEST(SimpleGeneratorConfigTest, CommandLineParserRejectsInvalidNumbers) {
+  const std::vector<std::vector<const char*>> cases = {
+      {"simple", "--length", "abc"}, {"simple", "--width", "12m"},
+      {"simple", "-l", "0"},         {"simple", "-w", "-3"},
+      {"simple", "-l", "inf"},       {"simple", "-n", "-1"},
+      {"simple", "-n", "0"},         {"simple", "-n", "abc"},
+      {"simple", "-n", "5x"},        {"simple", "-n", "99999999999999999999"},
+      {"simple", "-n", "10001"},     {"simple", "-r", "0"},
+      {"simple", "-r", "1001"},      {"simple", "-r", "fast"}};
+  for (const auto& args : cases) {
+    const auto cfg = SimpleGeneratorConfig::FromCommandLine(static_cast<int>(args.size()),
+                                                            const_cast<char**>(args.data()));
+    EXPECT_TRUE(cfg.Error()) << args[1] << " " << args[2];
+    EXPECT_FALSE(cfg.ErrorMsg().empty());
+  }
+}
+
+TEST(SimpleGeneratorConfigTest, CommandLineParserAcceptsBoundaryValues) {
+  std::vector<const char*> args = {"simple", "-n", "10000", "-r", "1000", "-l", "28.65"};
+  const auto cfg = SimpleGeneratorConfig::FromCommandLine(static_cast<int>(args.size()),
+                                                          const_cast<char**>(args.data()));
+  EXPECT_FALSE(cfg.Error());
+  EXPECT_EQ(cfg.NumPlayers(), kMaxPlayers);
+  EXPECT_EQ(cfg.FrequencyHz(), kMaxFrequencyHz);
+  EXPECT_FLOAT_EQ(cfg.FieldLengthM(), 28.65f);
+}
+
 TEST(SimpleGeneratorConfigTest, CommandLineParserIgnoresStadiumPresets) {
   char* argv[] = {const_cast<char*>("simple"), const_cast<char*>("--fifa"),
                   const_cast<char*>("--nba"), const_cast<char*>("--standard")};
