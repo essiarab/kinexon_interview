@@ -1189,7 +1189,7 @@ TEST(SimplePitchRendererTest, HeadingChevronRenderBranches) {
   t1.Update(m2);
   tracks_moving[1] = t1;
 
-  SimplePitchRenderer::DrawPlayers(canvas1, tracks_moving, config);
+  SimplePitchRenderer::DrawPlayers(canvas1, tracks_moving, config, true);
 
   // Track stationary (< 0.2 m/s) or without heading
   std::unordered_map<uint64_t, SimpleSensorTrack> tracks_stationary;
@@ -1199,24 +1199,31 @@ TEST(SimplePitchRendererTest, HeadingChevronRenderBranches) {
 
   SimplePitchRenderer::DrawPlayers(canvas2, tracks_stationary, config);
 
-  // canvas1 with chevron must have more rendered non-zero pixels than canvas2 without chevron
-  cv::Mat gray1, gray2;
+  // Moving track but with show_chevrons = false
+  cv::Mat canvas3 = cv::Mat::zeros(config.canvas_height_px, config.canvas_width_px, CV_8UC3);
+  SimplePitchRenderer::DrawPlayers(canvas3, tracks_moving, config, false);
+
+  // canvas1 with chevron must have more rendered non-zero pixels than canvas2 and canvas3
+  cv::Mat gray1, gray2, gray3;
   cv::cvtColor(canvas1, gray1, cv::COLOR_BGR2GRAY);
   cv::cvtColor(canvas2, gray2, cv::COLOR_BGR2GRAY);
+  cv::cvtColor(canvas3, gray3, cv::COLOR_BGR2GRAY);
   int non_zero1 = cv::countNonZero(gray1);
   int non_zero2 = cv::countNonZero(gray2);
+  int non_zero3 = cv::countNonZero(gray3);
   EXPECT_GT(non_zero1, non_zero2);
+  EXPECT_GT(non_zero1, non_zero3);
 }
 
 TEST(SimplePitchRendererTest, DrawHudOptionsAndRenderOverloads) {
   SimpleViewConfig config;
   cv::Mat canvas = cv::Mat::zeros(config.canvas_height_px, config.canvas_width_px, CV_8UC3);
 
-  // DrawHud with paused and trails combinations
-  EXPECT_NO_THROW(SimplePitchRenderer::DrawHud(canvas, 10, config, true, true));
-  EXPECT_NO_THROW(SimplePitchRenderer::DrawHud(canvas, 10, config, false, false));
+  // DrawHud with paused, trails, and chevrons combinations
+  EXPECT_NO_THROW(SimplePitchRenderer::DrawHud(canvas, 10, config, true, true, true));
+  EXPECT_NO_THROW(SimplePitchRenderer::DrawHud(canvas, 10, config, false, false, false));
 
-  // Render overloads with show_trails and is_paused
+  // Render overloads with show_trails, is_paused, and show_chevrons
   std::unordered_map<uint64_t, SimpleSensorTrack> tracks;
   SimpleSensorTrack t(1);
   Position m1, m2;
@@ -1235,10 +1242,10 @@ TEST(SimplePitchRendererTest, DrawHudOptionsAndRenderOverloads) {
   tracks[1] = t;
 
   FifaPitchRenderer fifa_renderer;
-  EXPECT_NO_THROW(SimplePitchRenderer::Render(canvas, config, tracks, fifa_renderer, true, false));
-  EXPECT_NO_THROW(SimplePitchRenderer::Render(canvas, config, tracks, fifa_renderer, false, true));
-  EXPECT_NO_THROW(SimplePitchRenderer::Render(canvas, config, tracks, true, false));
-  EXPECT_NO_THROW(SimplePitchRenderer::Render(canvas, config, tracks, false, true));
+  EXPECT_NO_THROW(SimplePitchRenderer::Render(canvas, config, tracks, fifa_renderer, true, false, true));
+  EXPECT_NO_THROW(SimplePitchRenderer::Render(canvas, config, tracks, fifa_renderer, false, true, false));
+  EXPECT_NO_THROW(SimplePitchRenderer::Render(canvas, config, tracks, true, false, true));
+  EXPECT_NO_THROW(SimplePitchRenderer::Render(canvas, config, tracks, false, true, false));
 }
 
 TEST(SimpleViewerEngineTest, InteractiveHotkeysAndProcessKey) {
@@ -1248,6 +1255,7 @@ TEST(SimpleViewerEngineTest, InteractiveHotkeysAndProcessKey) {
 
   EXPECT_FALSE(engine.IsPaused());
   EXPECT_TRUE(engine.ShowTrails());
+  EXPECT_TRUE(engine.ShowChevrons());
 
   // Negative and unhandled keys
   EXPECT_FALSE(engine.ProcessKey(-1));
@@ -1272,6 +1280,16 @@ TEST(SimpleViewerEngineTest, InteractiveHotkeysAndProcessKey) {
   EXPECT_FALSE(engine.ShowTrails());
   engine.ToggleTrails();
   EXPECT_TRUE(engine.ShowTrails());
+
+  // 'c' and 'C' toggle velocity orientation chevrons
+  EXPECT_FALSE(engine.ProcessKey('c'));
+  EXPECT_FALSE(engine.ShowChevrons());
+  EXPECT_FALSE(engine.ProcessKey('C'));
+  EXPECT_TRUE(engine.ShowChevrons());
+  engine.SetShowChevrons(false);
+  EXPECT_FALSE(engine.ShowChevrons());
+  engine.ToggleChevrons();
+  EXPECT_TRUE(engine.ShowChevrons());
 
   // '1', '2', '3' switch pitch
   EXPECT_FALSE(engine.ProcessKey('2'));
