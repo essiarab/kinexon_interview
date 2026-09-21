@@ -12,23 +12,13 @@
 #include "hud_renderer.h"
 #include "pitch_renderer.h"
 #include "player_renderer.h"
+#include "scene_renderer.h"
 #include "simple_sensor_track.h"
 #include "simple_view_config.h"
 #include "stadium_preset.h"
 
 namespace kinexon {
 namespace simple_viewer {
-
-// ============================================================================
-// Render Options
-// ============================================================================
-
-/// \brief Rendering display configuration options for pitch overlays.
-struct RenderOptions {
-  bool show_trails{true};
-  bool is_paused{false};
-  bool show_chevrons{true};
-};
 
 // ============================================================================
 // Simple Pitch / Scene Composite Renderer
@@ -49,17 +39,7 @@ class SimplePitchRenderer {
                      const std::unordered_map<uint64_t, SimpleSensorTrack>& tracks,
                      const IPitchRenderer& pitch_renderer,
                      const RenderOptions& options = RenderOptions()) {
-    PitchRenderer::DrawPitch(canvas, config, pitch_renderer);
-    if (tracks.empty()) {
-      HudRenderer::DrawEmptyState(canvas, config);
-    } else {
-      if (options.show_trails) {
-        PlayerRenderer::DrawTrails(canvas, tracks, config);
-      }
-      PlayerRenderer::DrawPlayers(canvas, tracks, config, options.show_chevrons);
-    }
-    HudRenderer::DrawHud(canvas, tracks.size(), config, options.is_paused, options.show_trails,
-                         options.show_chevrons);
+    SceneRenderer::Render(canvas, config, tracks, pitch_renderer, options);
   }
 
   /// \brief Render overload accepting boolean flags for backward compatibility.

@@ -18,13 +18,17 @@
 #include <unordered_map>
 #include <utility>
 
+#include "input_controller.h"
 #include "pitch_renderer.h"
 #include "position.pb.h"
 #include "simple_pitch_renderer.h"
 #include "simple_sensor_track.h"
 #include "simple_view_config.h"
+#include "snapshot_runner.h"
 #include "stadium_preset.h"
+#include "track_manager.h"
 #include "util/scoped_engine_run.h"
+#include "viewer_window.h"
 #include "zmq/zmq_subscriber.h"
 
 namespace kinexon {
@@ -64,15 +68,7 @@ class SimpleViewerEngine {
 
   /// \brief Drains all queued telemetry packets from ZeroMQ non-blocking.
   /// \return Number of packets processed during this step.
-  size_t Step() {
-    size_t count = 0;
-    while (sub_.Recv(msg_, zmq::recv_flags::dontwait)) {
-      std::lock_guard<std::mutex> lock(mutex_);
-      tracks_[msg_.sensorid()].Update(msg_);
-      ++count;
-    }
-    return count;
-  }
+  size_t Step() { return track_manager_.Drain(sub_); }
 
   /// \brief Returns atomic snapshot of current rendering toggles.
   [[nodiscard]] SimplePitchRenderer::RenderOptions GetRenderOptions() const noexcept {
@@ -82,7 +78,9 @@ class SimpleViewerEngine {
   /// \brief Renders all visual layers (pitch, trails, athletes, HUD) to canvas.
   void Render(cv::Mat& canvas) const {
     std::lock_guard<std::mutex> lock(mutex_);
-    SimplePitchRenderer::Render(canvas, config_, tracks_, *pitch_renderer_, GetRenderOptions());
+    track_manager_.WithTracks([&](const auto& tracks) {
+      SimplePitchRenderer::Render(canvas, config_, tracks, *pitch_renderer_, GetRenderOptions());
+    });
   }
 
   /// \brief Allocates an uninitialized canvas sized according to configured pitch geometry.
@@ -99,16 +97,10 @@ class SimpleViewerEngine {
   }
 
   /// \brief Returns the number of currently tracked athletes.
-  size_t TrackCount() const {
-    std::lock_guard<std::mutex> lock(mutex_);
-    return tracks_.size();
-  }
+  [[nodiscard]] size_t TrackCount() const { return track_manager_.Count(); }
 
   /// \brief Clears all historical sensor tracking state.
-  void ClearTracks() {
-    std::lock_guard<std::mutex> lock(mutex_);
-    tracks_.clear();
-  }
+  void ClearTracks() { track_manager_.Clear(); }
 
   /// \brief Queries whether simulation playback is paused.
   [[nodiscard]] bool IsPaused() const noexcept { return paused_.load(); }
@@ -209,39 +201,33 @@ class SimpleViewerEngine {
   /// \brief Processes user keyboard input in interactive GUI mode.
   /// \return True if an exit key was pressed and the loop was signaled to stop.
   bool ProcessKey(int key) {
-    if (key < 0) {
-      return false;
-    }
-    switch (key & 0xFF) {
-      case 27:
-      case 'q':
-      case 'Q':
+    const ViewerAction action = InputController::Translate(key);
+    switch (action) {
+      case ViewerAction::kQuit:
         running_ = false;
         return true;
-      case ' ':
+      case ViewerAction::kTogglePause:
         TogglePause();
         return false;
-      case 't':
-      case 'T':
+      case ViewerAction::kToggleTrails:
         ToggleTrails();
         return false;
-      case 'c':
-      case 'C':
+      case ViewerAction::kToggleChevrons:
         ToggleChevrons();
         return false;
-      case '1':
+      case ViewerAction::kSwitchPitchStandard:
         SwitchPitch(StadiumType::kStandard);
         return false;
-      case '2':
+      case ViewerAction::kSwitchPitchFifa:
         SwitchPitch(StadiumType::kFifa);
         return false;
-      case '3':
+      case ViewerAction::kSwitchPitchNba:
         SwitchPitch(StadiumType::kNba);
         return false;
-      case 's':
-      case 'S':
+      case ViewerAction::kSaveSnapshot:
         SaveInteractiveSnapshot();
         return false;
+      case ViewerAction::kNone:
       default:
         return false;
     }
@@ -250,11 +236,7 @@ class SimpleViewerEngine {
   /// \brief Synchronizes canvas buffer size and window title to match current stadium geometry.
   void EnsureWindowDimensions(const WindowState& ws, const std::string& window_name,
                               cv::Mat& frame) const {
-    if (frame.rows != ws.height || frame.cols != ws.width) {
-      frame = cv::Mat(ws.height, ws.width, CV_8UC3);
-      cv::resizeWindow(window_name, ws.width, ws.height);
-      cv::setWindowTitle(window_name, ws.title);
-    }
+    ViewerWindow::EnsureDimensions({ws.width, ws.height, ws.title}, window_name, frame);
   }
 
   /// \brief Snapshot of target frame count, capture duration, and output file path.
@@ -273,9 +255,8 @@ class SimpleViewerEngine {
   /// \brief Runs interactive ~60 FPS OpenCV GUI window until 'Q', 'Esc', or Stop().
   int RunInteractive() {
     const WindowState initial = GetWindowState();
-    cv::namedWindow(initial.title, cv::WINDOW_AUTOSIZE);
-    const std::string window_name = initial.title;
-    cv::Mat frame(initial.height, initial.width, CV_8UC3);
+    ViewerWindow window;
+    window.Open({initial.width, initial.height, initial.title});
 
     std::cout << "[SimpleViewer] Listening on " << initial.endpoint << "\n"
               << "[SimpleViewer] Pitch: " << initial.length_m << "x" << initial.width_m
@@ -290,15 +271,15 @@ class SimpleViewerEngine {
         Step();
       }
       const WindowState curr = GetWindowState();
-      EnsureWindowDimensions(curr, window_name, frame);
-      Render(frame);
-      cv::imshow(window_name, frame);
+      window.Synchronize({curr.width, curr.height, curr.title});
+      Render(window.FrameBuffer());
+      window.Show(window.FrameBuffer());
 
-      ProcessKey(cv::waitKey(16));
+      ProcessKey(window.WaitKey(16));
     }
 
     std::cout << "\n[SimpleViewer] Exited cleanly.\n";
-    cv::destroyAllWindows();
+    window.Close();
     interactive_ready_.store(false);
     return 0;
   }
@@ -306,71 +287,44 @@ class SimpleViewerEngine {
   /// \brief Runs headless off-screen rendering until target frames/duration, saving image.
   int RunSnapshot() {
     const SnapshotTarget target = GetSnapshotTarget();
-    if (target.duration_s > 0.0f) {
-      std::cout << "[SimpleViewer] Capturing snapshot after " << target.duration_s << "s to "
-                << target.path << "...\n";
-    } else {
-      std::cout << "[SimpleViewer] Capturing " << target.frames << " frames to " << target.path
-                << "...\n";
-    }
-
-    int frames_captured = 0;
-    const auto start_time = std::chrono::steady_clock::now();
-
-    while (running_) {
-      if (Step() > 0 && TrackCount() > 0) {
-        ++frames_captured;
-      }
-      std::this_thread::sleep_for(std::chrono::milliseconds(20));
-
-      const double elapsed =
-          std::chrono::duration<double>(std::chrono::steady_clock::now() - start_time).count();
-      if (ShouldStopSnapshot(frames_captured, elapsed)) {
-        break;
-      }
-    }
-
-    cv::Mat frame = RenderFrame();
-    cv::imwrite(target.path, frame);
-    std::cout << "[SimpleViewer] Saved snapshot to " << target.path << " (" << TrackCount()
-              << " sensors rendered)\n";
-    return 0;
+    SnapshotOptions options{target.path, target.frames, target.duration_s};
+    return SnapshotRunner::Run(
+        options, running_, [this]() { return Step(); }, [this]() { return RenderFrame(); },
+        [this]() { return TrackCount(); });
   }
 
+  /// \brief Evaluates stopping criteria for headless snapshot capture.
   bool ShouldStopSnapshot(int frames_captured, double elapsed) const {
     std::lock_guard<std::mutex> lock(mutex_);
-    if (config_.snapshot_duration_s > 0.0f) {
-      if (tracks_.empty() && elapsed > 10.0) {
-        return true;
-      }
-      return elapsed >= config_.snapshot_duration_s;
-    }
-    if (frames_captured >= config_.snapshot_frames) {
-      return true;
-    }
-    return tracks_.empty() && elapsed > 5.0;
+    SnapshotOptions options{config_.snapshot_path, config_.snapshot_frames,
+                            config_.snapshot_duration_s};
+    return SnapshotRunner::ShouldStop(options, track_manager_.Count(), frames_captured, elapsed);
   }
 
   /// \brief Asynchronously signals the viewer loop to stop cleanly.
   void Stop() { running_ = false; }
 
   /// \brief Checks if the engine loop is running.
-  bool IsRunning() const { return running_.load(); }
+  [[nodiscard]] bool IsRunning() const { return running_.load(); }
 
-  SimpleViewConfig Config() const {
+  [[nodiscard]] SimpleViewConfig Config() const {
     std::lock_guard<std::mutex> lock(mutex_);
     return config_;
   }
-  const std::unordered_map<uint64_t, SimpleSensorTrack>& Tracks() const { return tracks_; }
+  [[nodiscard]] const std::unordered_map<uint64_t, SimpleSensorTrack>& Tracks() const {
+    return track_manager_.RawTracks();
+  }
+  [[nodiscard]] const TrackManager& GetTrackManager() const noexcept { return track_manager_; }
+  TrackManager& GetTrackManager() noexcept { return track_manager_; }
+
   ZmqSubscriber& RawSubscriber() { return sub_; }
 
  private:
   mutable std::mutex mutex_;
   SimpleViewConfig config_;
   ZmqSubscriber sub_;
-  std::unordered_map<uint64_t, SimpleSensorTrack> tracks_;
+  TrackManager track_manager_;
   std::unique_ptr<IPitchRenderer> pitch_renderer_;
-  Position msg_;
   std::atomic<bool> running_{false};
   std::atomic<bool> interactive_ready_{false};
   std::atomic<bool> paused_{false};
