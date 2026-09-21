@@ -22,21 +22,21 @@ namespace {
 TEST(SimpleViewerStadiumTest, FactoryCreatesCorrectStadiums) {
   auto standard = CreatePitchRendererFromFlag("--standard");
   EXPECT_NE(dynamic_cast<StandardPitchRenderer*>(standard.get()), nullptr);
-  EXPECT_EQ(standard->CliFlag(), "--standard");
-  EXPECT_FLOAT_EQ(standard->DefaultLengthM(), 100.0f);
-  EXPECT_FLOAT_EQ(standard->DefaultWidthM(), 100.0f);
+  EXPECT_EQ(standard->Preset().flag, "--standard");
+  EXPECT_FLOAT_EQ(standard->Preset().length_m, 100.0f);
+  EXPECT_FLOAT_EQ(standard->Preset().width_m, 100.0f);
 
   auto fifa = CreatePitchRendererFromFlag("--fifa");
   EXPECT_NE(dynamic_cast<FifaPitchRenderer*>(fifa.get()), nullptr);
-  EXPECT_EQ(fifa->CliFlag(), "--fifa");
-  EXPECT_FLOAT_EQ(fifa->DefaultLengthM(), 105.0f);
-  EXPECT_FLOAT_EQ(fifa->DefaultWidthM(), 68.0f);
+  EXPECT_EQ(fifa->Preset().flag, "--fifa");
+  EXPECT_FLOAT_EQ(fifa->Preset().length_m, 105.0f);
+  EXPECT_FLOAT_EQ(fifa->Preset().width_m, 68.0f);
 
   auto nba = CreatePitchRendererFromFlag("--nba");
   EXPECT_NE(dynamic_cast<NbaCourtRenderer*>(nba.get()), nullptr);
-  EXPECT_EQ(nba->CliFlag(), "--nba");
-  EXPECT_FLOAT_EQ(nba->DefaultLengthM(), 28.65f);
-  EXPECT_FLOAT_EQ(nba->DefaultWidthM(), 15.24f);
+  EXPECT_EQ(nba->Preset().flag, "--nba");
+  EXPECT_FLOAT_EQ(nba->Preset().length_m, 28.65f);
+  EXPECT_FLOAT_EQ(nba->Preset().width_m, 15.24f);
 }
 
 TEST(SimpleViewerStadiumTest, FifaRendererDrawsMarkings) {
@@ -79,27 +79,27 @@ TEST(SimpleViewerStadiumTest, NbaRendererDrawsTwoToneCourtAndKeys) {
 
 TEST(SimpleViewerStadiumTest, RendererAccessorsAndDefaults) {
   StandardPitchRenderer standard;
-  EXPECT_EQ(standard.Name(), "Standard Pitch (100x100m)");
-  EXPECT_EQ(standard.CliFlag(), "--standard");
-  EXPECT_FLOAT_EQ(standard.DefaultLengthM(), 100.0f);
-  EXPECT_FLOAT_EQ(standard.DefaultWidthM(), 100.0f);
-  EXPECT_FLOAT_EQ(standard.DefaultScalePxPerM(), 8.0f);
+  EXPECT_EQ(standard.Preset().name, "Standard Pitch (100x100m)");
+  EXPECT_EQ(standard.Preset().flag, "--standard");
+  EXPECT_FLOAT_EQ(standard.Preset().length_m, 100.0f);
+  EXPECT_FLOAT_EQ(standard.Preset().width_m, 100.0f);
+  EXPECT_FLOAT_EQ(standard.Preset().scale_px_per_m, 8.0f);
   EXPECT_EQ(standard.BackgroundColor(), Palette::kGrass);
 
   FifaPitchRenderer fifa;
-  EXPECT_EQ(fifa.Name(), "FIFA Regulation Pitch (105x68m)");
-  EXPECT_EQ(fifa.CliFlag(), "--fifa");
-  EXPECT_FLOAT_EQ(fifa.DefaultLengthM(), 105.0f);
-  EXPECT_FLOAT_EQ(fifa.DefaultWidthM(), 68.0f);
-  EXPECT_FLOAT_EQ(fifa.DefaultScalePxPerM(), 10.0f);
+  EXPECT_EQ(fifa.Preset().name, "FIFA Regulation Pitch (105x68m)");
+  EXPECT_EQ(fifa.Preset().flag, "--fifa");
+  EXPECT_FLOAT_EQ(fifa.Preset().length_m, 105.0f);
+  EXPECT_FLOAT_EQ(fifa.Preset().width_m, 68.0f);
+  EXPECT_FLOAT_EQ(fifa.Preset().scale_px_per_m, 10.0f);
   EXPECT_EQ(fifa.BackgroundColor(), cv::Scalar(18, 55, 18));
 
   NbaCourtRenderer nba;
-  EXPECT_EQ(nba.Name(), "NBA Basketball Court (28.65x15.24m)");
-  EXPECT_EQ(nba.CliFlag(), "--nba");
-  EXPECT_FLOAT_EQ(nba.DefaultLengthM(), 28.65f);
-  EXPECT_FLOAT_EQ(nba.DefaultWidthM(), 15.24f);
-  EXPECT_FLOAT_EQ(nba.DefaultScalePxPerM(), 28.0f);
+  EXPECT_EQ(nba.Preset().name, "NBA Basketball Court (28.65x15.24m)");
+  EXPECT_EQ(nba.Preset().flag, "--nba");
+  EXPECT_FLOAT_EQ(nba.Preset().length_m, 28.65f);
+  EXPECT_FLOAT_EQ(nba.Preset().width_m, 15.24f);
+  EXPECT_FLOAT_EQ(nba.Preset().scale_px_per_m, 28.0f);
   EXPECT_EQ(nba.BackgroundColor(), cv::Scalar(56, 48, 184));
 }
 
@@ -155,10 +155,10 @@ TEST(PitchRendererTest, DirectDrawPitchWithStrategy) {
   EXPECT_GT(cv::countNonZero(gray), 500);
 }
 
-TEST(PitchRendererTest, PitchPainterDrawDashedArcAndApplyStadium) {
+TEST(PitchRendererTest, PitchPainterDrawDashedArcAndApplyPreset) {
   SimpleViewConfig config;
   FifaPitchRenderer fifa;
-  config.ApplyStadium(fifa);
+  config.ApplyPreset(fifa.Preset());
   EXPECT_FLOAT_EQ(config.FieldLengthM(), 105.0f);
   EXPECT_FLOAT_EQ(config.FieldWidthM(), 68.0f);
   EXPECT_EQ(config.StadiumFlag(), "--fifa");

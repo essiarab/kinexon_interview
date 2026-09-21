@@ -269,7 +269,7 @@ The dedicated minimalist viewer ([`viewer/simple/main.cpp`](../viewer/simple/mai
 
 ### 5.1 Modular Component Architecture
 1. **Pitch Display & Coordinate Projection ([`viewer/simple/simple_view_config.h`](../viewer/simple/simple_view_config.h)):**
-   Encapsulates display geometry, canvas resolution, stadium preset helpers (`SetFifa()`, `SetNba()`, `SetStandard()`), dimension-based preset detection (`SetDimensions()` / `ClassifyStadium()`, so e.g. 105x68 m is recognized as FIFA), and metric-to-screen coordinate mapping (`ToScreen()`, `ToPixels()`, `PitchRectPx()`).
+   Defines the built-in stadiums once, as `StadiumPreset` entries (`kStandardPreset`, `kFifaPreset`, `kNbaPreset`: flag, name, dimensions, pixel scale), and encapsulates display geometry, canvas resolution, preset application (`ApplyPreset()`, `SetFifa()`, `SetNba()`, `SetStandard()`), dimension-based preset detection (`SetDimensions()` / `ClassifyStadium()`, which match against the preset table, so e.g. 105x68 m is recognized as FIFA), and metric-to-screen coordinate mapping (`ToScreen()`, `ToPixels()`, `PitchRectPx()`).
    Command-line parsing lives in [`command_line_parser.h`](../viewer/simple/command_line_parser.h) (`CommandLineParser::Parse`): options are applied left to right, numbers are parsed strictly, and unknown options or missing values set an error.
 2. **Pluggable Pitch Strategy & Metric Painter ([`viewer/simple/pitch_renderer.h`](../viewer/simple/pitch_renderer.h)):**
    Defines the abstract strategy interface `IPitchRenderer` decoupling pitch rendering from visualizer orchestration, and the `PitchPainter` geometry toolkit mapping real-world metric drawing primitives (`DrawLineM`, `DrawRectM`, `DrawFilledRectM`, `DrawCircleM`, `DrawSpotM`, `DrawArcM`) directly into canvas pixel space.
@@ -319,15 +319,13 @@ The viewer eliminates hardcoded pitch geometry by abstracting athletic surfaces 
 class IPitchRenderer {
  public:
   virtual ~IPitchRenderer() = default;
-  [[nodiscard]] virtual std::string Name() const = 0;
-  [[nodiscard]] virtual std::string CliFlag() const = 0;
-  [[nodiscard]] virtual float DefaultLengthM() const = 0;
-  [[nodiscard]] virtual float DefaultWidthM() const = 0;
-  [[nodiscard]] virtual float DefaultScalePxPerM() const = 0;
+  [[nodiscard]] virtual const StadiumPreset& Preset() const = 0;  // flag, name, size, scale
   [[nodiscard]] virtual cv::Scalar BackgroundColor() const = 0;
   virtual void DrawPitch(cv::Mat& canvas, const SimpleViewConfig& config) const = 0;
 };
 ```
+
+Each renderer returns its entry from the preset table, so a stadium's name, flag, dimensions, and scale are defined in exactly one place.
 
 `SimpleViewerEngine` holds a `std::unique_ptr<IPitchRenderer>` initialized via `CreatePitchRendererFromFlag(config.StadiumFlag())`. Custom renderers can be injected at runtime via constructor dependency injection or `SetPitchRenderer()`.
 
@@ -346,12 +344,32 @@ painter.DrawDashedArcM(cx, cy, radius_m, start_deg, end_deg, step_deg, dash_deg)
 ```
 
 ### 5.5 Step-by-Step Developer Guide: Adding a New Stadium
-To add a new stadium or court type (e.g. Ice Hockey, Tennis, Handball):
+To add a new stadium or court type (e.g. Tennis, Ice Hockey, Handball):
 
-1. **Implement `IPitchRenderer`**: Create `viewer/simple/<stadium>.h` defining dimensions, recommended scale, and drawing logic using `PitchPainter`.
-2. **Register in Factory**: In `viewer/simple/stadium_preset.h`, match the CLI flag in `CreatePitchRendererFromFlag()`. For a runtime hotkey, also add a `StadiumType` value, a case in `SimpleViewerEngine::SwitchPitch`, and a key in `InputController::Translate`.
-3. **Add View Configuration Helper**: In `viewer/simple/simple_view_config.h`, add `Set<Stadium>()` setting length, width, scale, and stadium metadata, and a matching branch in `ClassifyStadium()`. Then add the flag to `CommandLineParser::Parse()` in `viewer/simple/command_line_parser.h` (unknown flags are rejected, so this is required).
-4. **Update Runner Scripts**: In `run.sh` and `run.ps1`, add the CLI flag case translating the preset to `--length <L> --width <W>` for the generator and passing the flag to the viewer.
+1. **Define the preset** in `viewer/simple/simple_view_config.h` and append it to `kStadiumPresets`; dimension-based detection (`--length 23.77 --width 10.97` becoming "tennis") then works automatically:
+   ```cpp
+   inline constexpr StadiumPreset kTennisPreset{"--tennis", "Tennis Court (23.77x10.97m)", 23.77f,
+                                                10.97f, 30.0f};
+   ```
+2. **Implement `IPitchRenderer`** in `viewer/simple/tennis.h`, drawing with `PitchPainter` in meters:
+   ```cpp
+   class TennisCourtRenderer final : public IPitchRenderer {
+    public:
+     [[nodiscard]] const StadiumPreset& Preset() const override { return kTennisPreset; }
+     [[nodiscard]] cv::Scalar BackgroundColor() const override { return {40, 110, 50}; }
+     void DrawPitch(cv::Mat& canvas, const SimpleViewConfig& config) const override {
+       canvas.setTo(BackgroundColor());
+       PitchPainter painter(canvas, config);
+       painter.DrawRectM(0.0f, 0.0f, config.FieldLengthM(), config.FieldWidthM());
+       painter.DrawLineM(config.FieldLengthM() / 2.0f, 0.0f, config.FieldLengthM() / 2.0f,
+                         config.FieldWidthM());  // net
+     }
+   };
+   ```
+3. **Register the flag**: add a case to `CreatePitchRendererFromFlag()` in `viewer/simple/stadium_preset.h`, and `--tennis` → `config.ApplyPreset(kTennisPreset)` in `CommandLineParser::Parse()` (unknown flags are rejected, so this is required). For a runtime hotkey, also add a `StadiumType` value, a case in `SimpleViewerEngine::SwitchPitch`, and a key in `InputController::Translate`.
+4. **Update the runner**: in `run.sh`, translate `--tennis` to `--length 23.77 --width 10.97` for the generator and pass the flag to the viewer (and add a `-Tennis` switch to `run.ps1` if wanted).
+
+New code must pass the CI clang-tidy job; the example above follows the enforced style.
 
 ### 5.6 Metric Breadcrumb Trail History & Velocity Tags
 `SimpleSensorTrack` is an encapsulated domain class maintaining a rolling buffer of 25 previous metric coordinates per sensor:

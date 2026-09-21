@@ -6,7 +6,6 @@
 #define KINEXON_SIMPLE_NBA_COURT_H_
 
 #include <array>
-#include <string>
 
 #include "pitch_renderer.h"
 
@@ -17,11 +16,7 @@ namespace simple_viewer {
 /// featuring polished hardwood floor, painted keys, 3-point arcs, backboards, and rims.
 class NbaCourtRenderer final : public IPitchRenderer {
  public:
-  [[nodiscard]] std::string Name() const override { return "NBA Basketball Court (28.65x15.24m)"; }
-  [[nodiscard]] std::string CliFlag() const override { return "--nba"; }
-  [[nodiscard]] float DefaultLengthM() const override { return 28.65f; }
-  [[nodiscard]] float DefaultWidthM() const override { return 15.24f; }
-  [[nodiscard]] float DefaultScalePxPerM() const override { return 28.0f; }
+  [[nodiscard]] const StadiumPreset& Preset() const override { return kNbaPreset; }
   [[nodiscard]] cv::Scalar BackgroundColor() const override { return kCrimsonRed; }
 
   /// \brief Declarative 6-stage rendering pipeline for regulation basketball court geometry.

@@ -643,12 +643,16 @@ Architecture</h3>
 <ol type="1">
 <li><strong>Pitch Display &amp; Coordinate Projection (<a
 href="../viewer/simple/simple_view_config.h"><code>viewer/simple/simple_view_config.h</code></a>):</strong>
-Encapsulates display geometry, canvas resolution, stadium preset helpers
-(<code>SetFifa()</code>, <code>SetNba()</code>,
-<code>SetStandard()</code>), dimension-based preset detection
-(<code>SetDimensions()</code> / <code>ClassifyStadium()</code>, so e.g.
-105x68 m is recognized as FIFA), and metric-to-screen coordinate mapping
-(<code>ToScreen()</code>, <code>ToPixels()</code>,
+Defines the built-in stadiums once, as <code>StadiumPreset</code>
+entries (<code>kStandardPreset</code>, <code>kFifaPreset</code>,
+<code>kNbaPreset</code>: flag, name, dimensions, pixel scale), and
+encapsulates display geometry, canvas resolution, preset application
+(<code>ApplyPreset()</code>, <code>SetFifa()</code>,
+<code>SetNba()</code>, <code>SetStandard()</code>), dimension-based
+preset detection (<code>SetDimensions()</code> /
+<code>ClassifyStadium()</code>, which match against the preset table, so
+e.g. 105x68 m is recognized as FIFA), and metric-to-screen coordinate
+mapping (<code>ToScreen()</code>, <code>ToPixels()</code>,
 <code>PitchRectPx()</code>). Command-line parsing lives in <a
 href="../viewer/simple/command_line_parser.h"><code>command_line_parser.h</code></a>
 (<code>CommandLineParser::Parse</code>): options are applied left to
@@ -763,14 +767,12 @@ athletic surfaces behind the <code>IPitchRenderer</code> interface:</p>
 class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> IPitchRenderer <span class="op">{</span></span>
 <span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a> <span class="kw">public</span><span class="op">:</span></span>
 <span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>  <span class="kw">virtual</span> <span class="op">~</span>IPitchRenderer<span class="op">()</span> <span class="op">=</span> <span class="cf">default</span><span class="op">;</span></span>
-<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>  <span class="op">[[</span><span class="at">nodiscard</span><span class="op">]]</span> <span class="kw">virtual</span> <span class="bu">std::</span>string Name<span class="op">()</span> <span class="at">const</span> <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
-<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>  <span class="op">[[</span><span class="at">nodiscard</span><span class="op">]]</span> <span class="kw">virtual</span> <span class="bu">std::</span>string CliFlag<span class="op">()</span> <span class="at">const</span> <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
-<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>  <span class="op">[[</span><span class="at">nodiscard</span><span class="op">]]</span> <span class="kw">virtual</span> <span class="dt">float</span> DefaultLengthM<span class="op">()</span> <span class="at">const</span> <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
-<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>  <span class="op">[[</span><span class="at">nodiscard</span><span class="op">]]</span> <span class="kw">virtual</span> <span class="dt">float</span> DefaultWidthM<span class="op">()</span> <span class="at">const</span> <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
-<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>  <span class="op">[[</span><span class="at">nodiscard</span><span class="op">]]</span> <span class="kw">virtual</span> <span class="dt">float</span> DefaultScalePxPerM<span class="op">()</span> <span class="at">const</span> <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
-<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>  <span class="op">[[</span><span class="at">nodiscard</span><span class="op">]]</span> <span class="kw">virtual</span> cv<span class="op">::</span>Scalar BackgroundColor<span class="op">()</span> <span class="at">const</span> <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
-<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a>  <span class="kw">virtual</span> <span class="dt">void</span> DrawPitch<span class="op">(</span>cv<span class="op">::</span>Mat<span class="op">&amp;</span> canvas<span class="op">,</span> <span class="at">const</span> SimpleViewConfig<span class="op">&amp;</span> config<span class="op">)</span> <span class="at">const</span> <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
-<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a><span class="op">};</span></span></code></pre></div>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>  <span class="op">[[</span><span class="at">nodiscard</span><span class="op">]]</span> <span class="kw">virtual</span> <span class="at">const</span> StadiumPreset<span class="op">&amp;</span> Preset<span class="op">()</span> <span class="at">const</span> <span class="op">=</span> <span class="dv">0</span><span class="op">;</span>  <span class="co">// flag, name, size, scale</span></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>  <span class="op">[[</span><span class="at">nodiscard</span><span class="op">]]</span> <span class="kw">virtual</span> cv<span class="op">::</span>Scalar BackgroundColor<span class="op">()</span> <span class="at">const</span> <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>  <span class="kw">virtual</span> <span class="dt">void</span> DrawPitch<span class="op">(</span>cv<span class="op">::</span>Mat<span class="op">&amp;</span> canvas<span class="op">,</span> <span class="at">const</span> SimpleViewConfig<span class="op">&amp;</span> config<span class="op">)</span> <span class="at">const</span> <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a><span class="op">};</span></span></code></pre></div>
+<p>Each renderer returns its entry from the preset table, so a stadium's
+name, flag, dimensions, and scale are defined in exactly one place.</p>
 <p><code>SimpleViewerEngine</code> holds a
 <code>std::unique_ptr&lt;IPitchRenderer&gt;</code> initialized via
 <code>CreatePitchRendererFromFlag(config.StadiumFlag())</code>. Custom
@@ -792,55 +794,73 @@ class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb12-1"><a href="#
 <span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>painter<span class="op">.</span>DrawDashedArcM<span class="op">(</span>cx<span class="op">,</span> cy<span class="op">,</span> radius_m<span class="op">,</span> start_deg<span class="op">,</span> end_deg<span class="op">,</span> step_deg<span class="op">,</span> dash_deg<span class="op">);</span>  <span class="co">// Dashed arc</span></span></code></pre></div>
 <h3 id="55-step-by-step-developer-guide-adding-a-new-stadium">5.5
 Step-by-Step Developer Guide: Adding a New Stadium</h3>
-<p>To add a new stadium or court type (e.g. Ice Hockey, Tennis,
+<p>To add a new stadium or court type (e.g. Tennis, Ice Hockey,
 Handball):</p>
 <ol type="1">
-<li><strong>Implement <code>IPitchRenderer</code></strong>: Create
-<code>viewer/simple/&lt;stadium&gt;.h</code> defining dimensions,
-recommended scale, and drawing logic using
-<code>PitchPainter</code>.</li>
-<li><strong>Register in Factory</strong>: In
-<code>viewer/simple/stadium_preset.h</code>, match the CLI flag in
-<code>CreatePitchRendererFromFlag()</code>. For a runtime hotkey, also
-add a <code>StadiumType</code> value, a case in
+<li><strong>Define the preset</strong> in
+<code>viewer/simple/simple_view_config.h</code> and append it to
+<code>kStadiumPresets</code>; dimension-based detection
+(<code>--length 23.77 --width 10.97</code> becoming "tennis") then works
+automatically:
+<div class="sourceCode" id="cb13"><pre
+class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="kw">inline</span> <span class="kw">constexpr</span> StadiumPreset kTennisPreset<span class="op">{</span><span class="st">&quot;--tennis&quot;</span><span class="op">,</span> <span class="st">&quot;Tennis Court (23.77x10.97m)&quot;</span><span class="op">,</span> <span class="fl">23.77</span><span class="bu">f</span><span class="op">,</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>                                             <span class="fl">10.97</span><span class="bu">f</span><span class="op">,</span> <span class="fl">30.0</span><span class="bu">f</span><span class="op">};</span></span></code></pre></div></li>
+<li><strong>Implement <code>IPitchRenderer</code></strong> in
+<code>viewer/simple/tennis.h</code>, drawing with
+<code>PitchPainter</code> in meters:
+<div class="sourceCode" id="cb14"><pre
+class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> TennisCourtRenderer <span class="kw">final</span> <span class="op">:</span> <span class="kw">public</span> IPitchRenderer <span class="op">{</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a> <span class="kw">public</span><span class="op">:</span></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>  <span class="op">[[</span><span class="at">nodiscard</span><span class="op">]]</span> <span class="at">const</span> StadiumPreset<span class="op">&amp;</span> Preset<span class="op">()</span> <span class="at">const</span> <span class="kw">override</span> <span class="op">{</span> <span class="cf">return</span> kTennisPreset<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>  <span class="op">[[</span><span class="at">nodiscard</span><span class="op">]]</span> cv<span class="op">::</span>Scalar BackgroundColor<span class="op">()</span> <span class="at">const</span> <span class="kw">override</span> <span class="op">{</span> <span class="cf">return</span> <span class="op">{</span><span class="dv">40</span><span class="op">,</span> <span class="dv">110</span><span class="op">,</span> <span class="dv">50</span><span class="op">};</span> <span class="op">}</span></span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>  <span class="dt">void</span> DrawPitch<span class="op">(</span>cv<span class="op">::</span>Mat<span class="op">&amp;</span> canvas<span class="op">,</span> <span class="at">const</span> SimpleViewConfig<span class="op">&amp;</span> config<span class="op">)</span> <span class="at">const</span> <span class="kw">override</span> <span class="op">{</span></span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>    canvas<span class="op">.</span>setTo<span class="op">(</span>BackgroundColor<span class="op">());</span></span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>    PitchPainter painter<span class="op">(</span>canvas<span class="op">,</span> config<span class="op">);</span></span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>    painter<span class="op">.</span>DrawRectM<span class="op">(</span><span class="fl">0.0</span><span class="bu">f</span><span class="op">,</span> <span class="fl">0.0</span><span class="bu">f</span><span class="op">,</span> config<span class="op">.</span>FieldLengthM<span class="op">(),</span> config<span class="op">.</span>FieldWidthM<span class="op">());</span></span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a>    painter<span class="op">.</span>DrawLineM<span class="op">(</span>config<span class="op">.</span>FieldLengthM<span class="op">()</span> <span class="op">/</span> <span class="fl">2.0</span><span class="bu">f</span><span class="op">,</span> <span class="fl">0.0</span><span class="bu">f</span><span class="op">,</span> config<span class="op">.</span>FieldLengthM<span class="op">()</span> <span class="op">/</span> <span class="fl">2.0</span><span class="bu">f</span><span class="op">,</span></span>
+<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a>                      config<span class="op">.</span>FieldWidthM<span class="op">());</span>  <span class="co">// net</span></span>
+<span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a>  <span class="op">}</span></span>
+<span id="cb14-12"><a href="#cb14-12" aria-hidden="true" tabindex="-1"></a><span class="op">};</span></span></code></pre></div></li>
+<li><strong>Register the flag</strong>: add a case to
+<code>CreatePitchRendererFromFlag()</code> in
+<code>viewer/simple/stadium_preset.h</code>, and <code>--tennis</code> →
+<code>config.ApplyPreset(kTennisPreset)</code> in
+<code>CommandLineParser::Parse()</code> (unknown flags are rejected, so
+this is required). For a runtime hotkey, also add a
+<code>StadiumType</code> value, a case in
 <code>SimpleViewerEngine::SwitchPitch</code>, and a key in
 <code>InputController::Translate</code>.</li>
-<li><strong>Add View Configuration Helper</strong>: In
-<code>viewer/simple/simple_view_config.h</code>, add
-<code>Set&lt;Stadium&gt;()</code> setting length, width, scale, and
-stadium metadata, and a matching branch in
-<code>ClassifyStadium()</code>. Then add the flag to
-<code>CommandLineParser::Parse()</code> in
-<code>viewer/simple/command_line_parser.h</code> (unknown flags are
-rejected, so this is required).</li>
-<li><strong>Update Runner Scripts</strong>: In <code>run.sh</code> and
-<code>run.ps1</code>, add the CLI flag case translating the preset to
-<code>--length &lt;L&gt; --width &lt;W&gt;</code> for the generator and
-passing the flag to the viewer.</li>
+<li><strong>Update the runner</strong>: in <code>run.sh</code>,
+translate <code>--tennis</code> to
+<code>--length 23.77 --width 10.97</code> for the generator and pass the
+flag to the viewer (and add a <code>-Tennis</code> switch to
+<code>run.ps1</code> if wanted).</li>
 </ol>
+<p>New code must pass the CI clang-tidy job; the example above follows
+the enforced style.</p>
 <h3 id="56-metric-breadcrumb-trail-history--velocity-tags">5.6 Metric
 Breadcrumb Trail History &amp; Velocity Tags</h3>
 <p><code>SimpleSensorTrack</code> is an encapsulated domain class
 maintaining a rolling buffer of 25 previous metric coordinates per
 sensor:</p>
-<div class="sourceCode" id="cb13"><pre
-class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> SimpleSensorTrack <span class="op">{</span></span>
-<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a> <span class="kw">public</span><span class="op">:</span></span>
-<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>  SimpleSensorTrack<span class="op">()</span> <span class="op">=</span> <span class="cf">default</span><span class="op">;</span></span>
-<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>  <span class="kw">explicit</span> SimpleSensorTrack<span class="op">(</span><span class="dt">uint64_t</span> sensor_id<span class="op">);</span></span>
-<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>  <span class="dt">void</span> Update<span class="op">(</span><span class="at">const</span> Position<span class="op">&amp;</span> msg<span class="op">);</span></span>
-<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>  <span class="dt">void</span> ClearTrail<span class="op">();</span></span>
-<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>  <span class="dt">uint64_t</span> SensorId<span class="op">()</span> <span class="at">const</span><span class="op">;</span></span>
-<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a>  <span class="dt">float</span> X<span class="op">()</span> <span class="at">const</span><span class="op">;</span> <span class="dt">float</span> Y<span class="op">()</span> <span class="at">const</span><span class="op">;</span> <span class="dt">float</span> Z<span class="op">()</span> <span class="at">const</span><span class="op">;</span></span>
-<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a>  <span class="dt">uint64_t</span> TimestampMs<span class="op">()</span> <span class="at">const</span><span class="op">;</span></span>
-<span id="cb13-12"><a href="#cb13-12" aria-hidden="true" tabindex="-1"></a>  <span class="dt">double</span> Speed<span class="op">()</span> <span class="at">const</span><span class="op">;</span></span>
-<span id="cb13-13"><a href="#cb13-13" aria-hidden="true" tabindex="-1"></a>  <span class="dt">float</span> Vx<span class="op">()</span> <span class="at">const</span><span class="op">;</span> <span class="dt">float</span> Vy<span class="op">()</span> <span class="at">const</span><span class="op">;</span></span>
-<span id="cb13-14"><a href="#cb13-14" aria-hidden="true" tabindex="-1"></a>  <span class="dt">float</span> HeadingRad<span class="op">()</span> <span class="at">const</span><span class="op">;</span> <span class="dt">bool</span> HasHeading<span class="op">()</span> <span class="at">const</span><span class="op">;</span></span>
-<span id="cb13-15"><a href="#cb13-15" aria-hidden="true" tabindex="-1"></a>  <span class="at">const</span> cv<span class="op">::</span>Scalar<span class="op">&amp;</span> Color<span class="op">()</span> <span class="at">const</span><span class="op">;</span></span>
-<span id="cb13-16"><a href="#cb13-16" aria-hidden="true" tabindex="-1"></a>  <span class="at">const</span> <span class="bu">std::</span>deque<span class="op">&lt;</span>cv<span class="op">::</span>Point2f<span class="op">&gt;&amp;</span> Trail<span class="op">()</span> <span class="at">const</span><span class="op">;</span></span>
-<span id="cb13-17"><a href="#cb13-17" aria-hidden="true" tabindex="-1"></a><span class="op">};</span></span></code></pre></div>
+<div class="sourceCode" id="cb15"><pre
+class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> SimpleSensorTrack <span class="op">{</span></span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a> <span class="kw">public</span><span class="op">:</span></span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>  SimpleSensorTrack<span class="op">()</span> <span class="op">=</span> <span class="cf">default</span><span class="op">;</span></span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>  <span class="kw">explicit</span> SimpleSensorTrack<span class="op">(</span><span class="dt">uint64_t</span> sensor_id<span class="op">);</span></span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>  <span class="dt">void</span> Update<span class="op">(</span><span class="at">const</span> Position<span class="op">&amp;</span> msg<span class="op">);</span></span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a>  <span class="dt">void</span> ClearTrail<span class="op">();</span></span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a>  <span class="dt">uint64_t</span> SensorId<span class="op">()</span> <span class="at">const</span><span class="op">;</span></span>
+<span id="cb15-10"><a href="#cb15-10" aria-hidden="true" tabindex="-1"></a>  <span class="dt">float</span> X<span class="op">()</span> <span class="at">const</span><span class="op">;</span> <span class="dt">float</span> Y<span class="op">()</span> <span class="at">const</span><span class="op">;</span> <span class="dt">float</span> Z<span class="op">()</span> <span class="at">const</span><span class="op">;</span></span>
+<span id="cb15-11"><a href="#cb15-11" aria-hidden="true" tabindex="-1"></a>  <span class="dt">uint64_t</span> TimestampMs<span class="op">()</span> <span class="at">const</span><span class="op">;</span></span>
+<span id="cb15-12"><a href="#cb15-12" aria-hidden="true" tabindex="-1"></a>  <span class="dt">double</span> Speed<span class="op">()</span> <span class="at">const</span><span class="op">;</span></span>
+<span id="cb15-13"><a href="#cb15-13" aria-hidden="true" tabindex="-1"></a>  <span class="dt">float</span> Vx<span class="op">()</span> <span class="at">const</span><span class="op">;</span> <span class="dt">float</span> Vy<span class="op">()</span> <span class="at">const</span><span class="op">;</span></span>
+<span id="cb15-14"><a href="#cb15-14" aria-hidden="true" tabindex="-1"></a>  <span class="dt">float</span> HeadingRad<span class="op">()</span> <span class="at">const</span><span class="op">;</span> <span class="dt">bool</span> HasHeading<span class="op">()</span> <span class="at">const</span><span class="op">;</span></span>
+<span id="cb15-15"><a href="#cb15-15" aria-hidden="true" tabindex="-1"></a>  <span class="at">const</span> cv<span class="op">::</span>Scalar<span class="op">&amp;</span> Color<span class="op">()</span> <span class="at">const</span><span class="op">;</span></span>
+<span id="cb15-16"><a href="#cb15-16" aria-hidden="true" tabindex="-1"></a>  <span class="at">const</span> <span class="bu">std::</span>deque<span class="op">&lt;</span>cv<span class="op">::</span>Point2f<span class="op">&gt;&amp;</span> Trail<span class="op">()</span> <span class="at">const</span><span class="op">;</span></span>
+<span id="cb15-17"><a href="#cb15-17" aria-hidden="true" tabindex="-1"></a><span class="op">};</span></span></code></pre></div>
 <p>Fading alpha lines connect consecutive history coordinates to
 visualize agent velocity headings (projected dynamically to screen
 pixels via <code>config.ToScreen(...)</code>), while player discs
@@ -987,15 +1007,15 @@ stadium flag (<code>SwitchPitch(StadiumType::kCustom)</code> restores
 the dimensions the viewer was launched with). Each loop iteration calls
 <code>ViewerWindow::Synchronize</code>, which delegates to
 <code>EnsureDimensions</code>:</p>
-<div class="sourceCode" id="cb14"><pre
-class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(</span>frame<span class="op">.</span>rows <span class="op">!=</span> cfg<span class="op">.</span>height <span class="op">||</span> frame<span class="op">.</span>cols <span class="op">!=</span> cfg<span class="op">.</span>width<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>  frame <span class="op">=</span> cv<span class="op">::</span>Mat<span class="op">(</span>cfg<span class="op">.</span>height<span class="op">,</span> cfg<span class="op">.</span>width<span class="op">,</span> CV_8UC3<span class="op">);</span></span>
-<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>  <span class="cf">try</span> <span class="op">{</span></span>
-<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>    cv<span class="op">::</span>resizeWindow<span class="op">(</span>window_name<span class="op">,</span> cfg<span class="op">.</span>width<span class="op">,</span> cfg<span class="op">.</span>height<span class="op">);</span></span>
-<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>    cv<span class="op">::</span>setWindowTitle<span class="op">(</span>window_name<span class="op">,</span> cfg<span class="op">.</span>title<span class="op">);</span></span>
-<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>  <span class="op">}</span> <span class="cf">catch</span> <span class="op">(</span><span class="at">const</span> cv<span class="op">::</span>Exception<span class="op">&amp;)</span> <span class="op">{</span>  <span class="co">// headless / no Qt display: skip OS window ops</span></span>
-<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>  <span class="op">}</span></span>
-<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<div class="sourceCode" id="cb16"><pre
+class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(</span>frame<span class="op">.</span>rows <span class="op">!=</span> cfg<span class="op">.</span>height <span class="op">||</span> frame<span class="op">.</span>cols <span class="op">!=</span> cfg<span class="op">.</span>width<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>  frame <span class="op">=</span> cv<span class="op">::</span>Mat<span class="op">(</span>cfg<span class="op">.</span>height<span class="op">,</span> cfg<span class="op">.</span>width<span class="op">,</span> CV_8UC3<span class="op">);</span></span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>  <span class="cf">try</span> <span class="op">{</span></span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>    cv<span class="op">::</span>resizeWindow<span class="op">(</span>window_name<span class="op">,</span> cfg<span class="op">.</span>width<span class="op">,</span> cfg<span class="op">.</span>height<span class="op">);</span></span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>    cv<span class="op">::</span>setWindowTitle<span class="op">(</span>window_name<span class="op">,</span> cfg<span class="op">.</span>title<span class="op">);</span></span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>  <span class="op">}</span> <span class="cf">catch</span> <span class="op">(</span><span class="at">const</span> cv<span class="op">::</span>Exception<span class="op">&amp;)</span> <span class="op">{</span>  <span class="co">// headless / no Qt display: skip OS window ops</span></span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>  <span class="op">}</span></span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <p>This reallocates the frame buffer and resizes the native GUI window
 at runtime.</p>
 <p>All HighGUI calls (<code>Open</code>, <code>Show</code>,
@@ -1088,13 +1108,13 @@ releases bound ports immediately, completely preventing
 <code>EADDRINUSE</code> port collision when restarting processes
 quickly.</li>
 <li><strong>Direct Wire Serialization</strong>:
-<div class="sourceCode" id="cb17"><pre
-class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="kw">template</span> <span class="op">&lt;</span><span class="kw">typename</span> ProtoMessage<span class="op">&gt;</span></span>
-<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> Send<span class="op">(</span><span class="at">const</span> ProtoMessage<span class="op">&amp;</span> msg<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>  zmq<span class="op">::</span><span class="dt">message_t</span> zmsg<span class="op">(</span>msg<span class="op">.</span>ByteSizeLong<span class="op">());</span></span>
-<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>  msg<span class="op">.</span>SerializeToArray<span class="op">(</span>zmsg<span class="op">.</span>data<span class="op">(),</span> <span class="kw">static_cast</span><span class="op">&lt;</span><span class="dt">int</span><span class="op">&gt;(</span>zmsg<span class="op">.</span>size<span class="op">()));</span></span>
-<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>  <span class="va">pub_</span><span class="op">.</span>send<span class="op">(</span>zmsg<span class="op">,</span> zmq<span class="op">::</span>send_flags<span class="op">::</span>none<span class="op">);</span></span>
-<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<div class="sourceCode" id="cb19"><pre
+class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="kw">template</span> <span class="op">&lt;</span><span class="kw">typename</span> ProtoMessage<span class="op">&gt;</span></span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> Send<span class="op">(</span><span class="at">const</span> ProtoMessage<span class="op">&amp;</span> msg<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>  zmq<span class="op">::</span><span class="dt">message_t</span> zmsg<span class="op">(</span>msg<span class="op">.</span>ByteSizeLong<span class="op">());</span></span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>  msg<span class="op">.</span>SerializeToArray<span class="op">(</span>zmsg<span class="op">.</span>data<span class="op">(),</span> <span class="kw">static_cast</span><span class="op">&lt;</span><span class="dt">int</span><span class="op">&gt;(</span>zmsg<span class="op">.</span>size<span class="op">()));</span></span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a>  <span class="va">pub_</span><span class="op">.</span>send<span class="op">(</span>zmsg<span class="op">,</span> zmq<span class="op">::</span>send_flags<span class="op">::</span>none<span class="op">);</span></span>
+<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 Pre-computes exact serialized wire size via
 <code>msg.ByteSizeLong()</code> and serializes bytes directly into the
 ZeroMQ frame buffer with zero intermediate heap copies.</li>

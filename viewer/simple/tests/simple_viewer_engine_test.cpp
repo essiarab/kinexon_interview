@@ -319,8 +319,8 @@ TEST(SimpleViewerEngineTest, EngineAcceptsCustomPitchRenderer) {
   auto custom_renderer = std::make_unique<NbaCourtRenderer>();
   SimpleViewerEngine viewer(config, std::move(custom_renderer));
 
-  EXPECT_EQ(viewer.PitchRenderer().CliFlag(), "--nba");
-  EXPECT_NE(viewer.PitchRenderer().Name().find("NBA"), std::string::npos);
+  EXPECT_EQ(viewer.PitchRenderer().Preset().flag, "--nba");
+  EXPECT_NE(viewer.PitchRenderer().Preset().name.find("NBA"), std::string::npos);
 
   cv::Mat canvas = viewer.RenderFrame();
   EXPECT_FALSE(canvas.empty());
@@ -332,14 +332,14 @@ TEST(SimpleViewerEngineTest, NullPitchRendererFallbackAndMutator) {
   SimpleViewConfig config;
   config.SetFifa();
   SimpleViewerEngine viewer(config, nullptr);
-  EXPECT_EQ(viewer.PitchRenderer().CliFlag(), "--fifa");
+  EXPECT_EQ(viewer.PitchRenderer().Preset().flag, "--fifa");
 
   viewer.SetPitchRenderer(std::make_unique<NbaCourtRenderer>());
-  EXPECT_EQ(viewer.PitchRenderer().CliFlag(), "--nba");
+  EXPECT_EQ(viewer.PitchRenderer().Preset().flag, "--nba");
 
   // Setting nullptr must safely be ignored
   viewer.SetPitchRenderer(nullptr);
-  EXPECT_EQ(viewer.PitchRenderer().CliFlag(), "--nba");
+  EXPECT_EQ(viewer.PitchRenderer().Preset().flag, "--nba");
 }
 
 TEST(SimpleViewerEngineTest, ScopedEngineRunSignalStopsEngine) {
@@ -401,15 +401,15 @@ TEST(SimpleViewerEngineTest, InteractiveHotkeysAndProcessKey) {
   // '1', '2', '3' switch pitch
   EXPECT_FALSE(engine.ProcessKey('2'));
   EXPECT_EQ(engine.Config().StadiumFlag(), "--fifa");
-  EXPECT_EQ(engine.PitchRenderer().CliFlag(), "--fifa");
+  EXPECT_EQ(engine.PitchRenderer().Preset().flag, "--fifa");
 
   EXPECT_FALSE(engine.ProcessKey('3'));
   EXPECT_EQ(engine.Config().StadiumFlag(), "--nba");
-  EXPECT_EQ(engine.PitchRenderer().CliFlag(), "--nba");
+  EXPECT_EQ(engine.PitchRenderer().Preset().flag, "--nba");
 
   EXPECT_FALSE(engine.ProcessKey('1'));
   EXPECT_EQ(engine.Config().StadiumFlag(), "--standard");
-  EXPECT_EQ(engine.PitchRenderer().CliFlag(), "--standard");
+  EXPECT_EQ(engine.PitchRenderer().Preset().flag, "--standard");
 
   // Letter shortcuts and layout aliases
   EXPECT_FALSE(engine.ProcessKey('f'));
@@ -449,15 +449,15 @@ TEST(SimpleViewerEngineTest, SwitchPitchUpdatesConfigAndRenderer) {
 
   engine.SwitchPitch(StadiumType::kFifa);
   EXPECT_EQ(engine.Config().StadiumFlag(), "--fifa");
-  EXPECT_EQ(engine.PitchRenderer().CliFlag(), "--fifa");
+  EXPECT_EQ(engine.PitchRenderer().Preset().flag, "--fifa");
 
   engine.SwitchPitch(StadiumType::kNba);
   EXPECT_EQ(engine.Config().StadiumFlag(), "--nba");
-  EXPECT_EQ(engine.PitchRenderer().CliFlag(), "--nba");
+  EXPECT_EQ(engine.PitchRenderer().Preset().flag, "--nba");
 
   engine.SwitchPitch(StadiumType::kStandard);
   EXPECT_EQ(engine.Config().StadiumFlag(), "--standard");
-  EXPECT_EQ(engine.PitchRenderer().CliFlag(), "--standard");
+  EXPECT_EQ(engine.PitchRenderer().Preset().flag, "--standard");
 
   engine.SwitchPitch(StadiumType::kCustom);
   EXPECT_EQ(engine.Config().StadiumFlag(), "--standard");
@@ -475,7 +475,7 @@ TEST(SimpleViewerEngineTest, SwitchPitchCustomRestoresLaunchDimensions) {
   EXPECT_FLOAT_EQ(engine.Config().FieldLengthM(), 60.0f);
   EXPECT_FLOAT_EQ(engine.Config().FieldWidthM(), 40.0f);
   EXPECT_EQ(engine.Config().StadiumFlag(), "--custom");
-  EXPECT_EQ(engine.PitchRenderer().CliFlag(), "--standard");
+  EXPECT_EQ(engine.PitchRenderer().Preset().flag, "--standard");
 }
 
 TEST(SimpleViewerEngineTest, FailedInteractiveSnapshotDoesNotUpdateLastPath) {

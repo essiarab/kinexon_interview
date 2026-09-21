@@ -216,10 +216,10 @@ TEST(SimpleViewConfigClassTest, MutatorsAndInvariants) {
   EXPECT_FALSE(config.HelpRequested());
 }
 
-TEST(SimpleViewConfigClassTest, ApplyStadiumDelegatesToPitchRenderer) {
+TEST(SimpleViewConfigClassTest, ApplyPresetFromRenderer) {
   SimpleViewConfig config;
   FifaPitchRenderer fifa;
-  config.ApplyStadium(fifa);
+  config.ApplyPreset(fifa.Preset());
 
   EXPECT_FLOAT_EQ(config.FieldLengthM(), 105.0f);
   EXPECT_FLOAT_EQ(config.FieldWidthM(), 68.0f);

@@ -1,29 +1,51 @@
 // Copyright 2026 Kinexon Simulation Platform. All rights reserved.
 //
-// Defines field dimensions, canvas sizing, coordinate projection, and CLI argument parsing.
+// Defines built-in stadiums, field dimensions, canvas sizing, and coordinate projection.
 
 #ifndef KINEXON_SIMPLE_VIEW_CONFIG_H_
 #define KINEXON_SIMPLE_VIEW_CONFIG_H_
 
 #include <algorithm>
+#include <array>
 #include <cmath>
-#include <cstdint>
 #include <format>
-#include <iostream>
 #include <opencv2/core.hpp>
 #include <string>
+#include <string_view>
 #include <utility>
 
 namespace kinexon {
 namespace simple_viewer {
 
 // ============================================================================
-// Fixed Pitch Dimensions & Display Constants
+// Built-in Stadiums (single source of truth for names, flags, sizes, and scales)
 // ============================================================================
 
-constexpr float kFieldLengthM = 100.0f;
-constexpr float kFieldWidthM = 100.0f;
-constexpr float kScalePxPerM = 8.0f;
+/// \brief Identity, default dimensions, and display scale of a built-in stadium.
+struct StadiumPreset {
+  std::string_view flag;
+  std::string_view name;
+  float length_m;
+  float width_m;
+  float scale_px_per_m;
+};
+
+inline constexpr StadiumPreset kStandardPreset{"--standard", "Standard Pitch (100x100m)", 100.0f,
+                                               100.0f, 8.0f};
+inline constexpr StadiumPreset kFifaPreset{"--fifa", "FIFA Regulation Pitch (105x68m)", 105.0f,
+                                           68.0f, 10.0f};
+inline constexpr StadiumPreset kNbaPreset{"--nba", "NBA Basketball Court (28.65x15.24m)", 28.65f,
+                                          15.24f, 28.0f};
+inline constexpr std::array<StadiumPreset, 3> kStadiumPresets{kStandardPreset, kFifaPreset,
+                                                              kNbaPreset};
+
+// ============================================================================
+// Default Pitch Dimensions & Display Constants
+// ============================================================================
+
+constexpr float kFieldLengthM = kStandardPreset.length_m;
+constexpr float kFieldWidthM = kStandardPreset.width_m;
+constexpr float kScalePxPerM = kStandardPreset.scale_px_per_m;
 constexpr int kMarginPx = 50;
 constexpr int kCanvasWidthPx = 900;
 constexpr int kCanvasHeightPx = 900;
@@ -32,12 +54,10 @@ constexpr int kCanvasHeightPx = 900;
 // Simple Pitch Coordinate Mapping & Configuration
 // ============================================================================
 
-class IPitchRenderer;
-
 /// \brief Encapsulated configuration and coordinate projection for the 2D pitch visualizer.
 class SimpleViewConfig {
  public:
-  SimpleViewConfig() { RecalculateDimensions(); }
+  SimpleViewConfig() { ApplyPreset(kStandardPreset); }
 
   // --------------------------------------------------------------------------
   // Domain Mutators with Invariant Enforcement
@@ -106,60 +126,34 @@ class SimpleViewConfig {
   /// \brief Derives stadium flag and name from the current field dimensions, optionally
   /// adopting the matching preset's pixel scale.
   void ClassifyStadium(bool apply_preset_scale) {
-    if (std::abs(field_length_m_ - 105.0f) < 0.1f && std::abs(field_width_m_ - 68.0f) < 0.1f) {
-      stadium_flag_ = "--fifa";
-      stadium_name_ = "FIFA Regulation Pitch (105x68m)";
-      if (apply_preset_scale) {
-        scale_px_per_m_ = 10.0f;
+    for (const StadiumPreset& preset : kStadiumPresets) {
+      if (std::abs(field_length_m_ - preset.length_m) < 0.1f &&
+          std::abs(field_width_m_ - preset.width_m) < 0.1f) {
+        stadium_flag_ = preset.flag;
+        stadium_name_ = preset.name;
+        if (apply_preset_scale) {
+          scale_px_per_m_ = preset.scale_px_per_m;
+        }
+        return;
       }
-    } else if (std::abs(field_length_m_ - 28.65f) < 0.1f &&
-               std::abs(field_width_m_ - 15.24f) < 0.1f) {
-      stadium_flag_ = "--nba";
-      stadium_name_ = "NBA Basketball Court (28.65x15.24m)";
-      if (apply_preset_scale) {
-        scale_px_per_m_ = 28.0f;
-      }
-    } else if (std::abs(field_length_m_ - 100.0f) < 0.1f &&
-               std::abs(field_width_m_ - 100.0f) < 0.1f) {
-      stadium_flag_ = "--standard";
-      stadium_name_ = "Standard Pitch (100x100m)";
-      if (apply_preset_scale) {
-        scale_px_per_m_ = 8.0f;
-      }
-    } else {
-      stadium_flag_ = "--custom";
-      stadium_name_ = std::format("Custom Pitch ({:.0f}x{:.0f}m)", field_length_m_, field_width_m_);
     }
+    stadium_flag_ = "--custom";
+    stadium_name_ = std::format("Custom Pitch ({:.0f}x{:.0f}m)", field_length_m_, field_width_m_);
   }
 
-  void SetFifa() {
-    field_length_m_ = 105.0f;
-    field_width_m_ = 68.0f;
-    scale_px_per_m_ = 10.0f;
-    stadium_flag_ = "--fifa";
-    stadium_name_ = "FIFA Regulation Pitch (105x68m)";
+  /// \brief Switches to a built-in stadium's dimensions, scale, flag, and name.
+  void ApplyPreset(const StadiumPreset& preset) {
+    field_length_m_ = preset.length_m;
+    field_width_m_ = preset.width_m;
+    scale_px_per_m_ = preset.scale_px_per_m;
+    stadium_flag_ = preset.flag;
+    stadium_name_ = preset.name;
     RecalculateDimensions();
   }
 
-  void SetNba() {
-    field_length_m_ = 28.65f;
-    field_width_m_ = 15.24f;
-    scale_px_per_m_ = 28.0f;
-    stadium_flag_ = "--nba";
-    stadium_name_ = "NBA Basketball Court (28.65x15.24m)";
-    RecalculateDimensions();
-  }
-
-  void SetStandard() {
-    field_length_m_ = 100.0f;
-    field_width_m_ = 100.0f;
-    scale_px_per_m_ = 8.0f;
-    stadium_flag_ = "--standard";
-    stadium_name_ = "Standard Pitch (100x100m)";
-    RecalculateDimensions();
-  }
-
-  void ApplyStadium(const IPitchRenderer& renderer);
+  void SetFifa() { ApplyPreset(kFifaPreset); }
+  void SetNba() { ApplyPreset(kNbaPreset); }
+  void SetStandard() { ApplyPreset(kStandardPreset); }
 
   void RecalculateDimensions() {
     canvas_width_px_ =
@@ -226,17 +220,18 @@ class SimpleViewConfig {
   }
 
  private:
-  float field_length_m_{kFieldLengthM};
-  float field_width_m_{kFieldWidthM};
-  float scale_px_per_m_{kScalePxPerM};
+  // Stadium fields are set by the constructor (ApplyPreset(kStandardPreset)).
+  float field_length_m_{};
+  float field_width_m_{};
+  float scale_px_per_m_{};
   int margin_px_{kMarginPx};
-  int canvas_width_px_{kCanvasWidthPx};
-  int canvas_height_px_{kCanvasHeightPx};
+  int canvas_width_px_{};
+  int canvas_height_px_{};
 
   std::string endpoint_{"tcp://localhost:5556"};
-  std::string window_title_{"Kinexon Simple LPS Viewer (100x100m)"};
-  std::string stadium_flag_{"--standard"};
-  std::string stadium_name_{"Standard Pitch (100x100m)"};
+  std::string window_title_;
+  std::string stadium_flag_;
+  std::string stadium_name_;
   std::string snapshot_path_;
   int snapshot_frames_{15};
   float snapshot_duration_s_{0.0f};

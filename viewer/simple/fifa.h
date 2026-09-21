@@ -5,8 +5,6 @@
 #ifndef KINEXON_SIMPLE_FIFA_PITCH_H_
 #define KINEXON_SIMPLE_FIFA_PITCH_H_
 
-#include <string>
-
 #include "pitch_renderer.h"
 
 namespace kinexon {
@@ -16,11 +14,7 @@ namespace simple_viewer {
 /// alternating mown lawn stripes, penalty boxes, goal areas, penalty arcs, and corner arcs.
 class FifaPitchRenderer final : public IPitchRenderer {
  public:
-  [[nodiscard]] std::string Name() const override { return "FIFA Regulation Pitch (105x68m)"; }
-  [[nodiscard]] std::string CliFlag() const override { return "--fifa"; }
-  [[nodiscard]] float DefaultLengthM() const override { return 105.0f; }
-  [[nodiscard]] float DefaultWidthM() const override { return 68.0f; }
-  [[nodiscard]] float DefaultScalePxPerM() const override { return 10.0f; }
+  [[nodiscard]] const StadiumPreset& Preset() const override { return kFifaPreset; }
   [[nodiscard]] cv::Scalar BackgroundColor() const override { return {18, 55, 18}; }
 
   /// \brief Declarative 4-stage rendering pipeline for regulation soccer pitch geometry.

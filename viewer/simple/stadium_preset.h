@@ -27,10 +27,10 @@ enum class StadiumType : std::uint8_t {
 
 /// \brief Factory function resolving a CLI argument or stadium name to an IPitchRenderer.
 inline std::unique_ptr<IPitchRenderer> CreatePitchRendererFromFlag(const std::string& flag) {
-  if (flag == "--fifa" || flag == "fifa" || flag == "--fifa-regulation") {
+  if (flag == kFifaPreset.flag || flag == "fifa" || flag == "--fifa-regulation") {
     return std::make_unique<FifaPitchRenderer>();
   }
-  if (flag == "--nba" || flag == "nba" || flag == "--nba-court" || flag == "--basketball") {
+  if (flag == kNbaPreset.flag || flag == "nba" || flag == "--nba-court" || flag == "--basketball") {
     return std::make_unique<NbaCourtRenderer>();
   }
   return std::make_unique<StandardPitchRenderer>();

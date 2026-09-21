@@ -9,7 +9,6 @@
 #include <memory>
 #include <opencv2/core.hpp>
 #include <opencv2/imgproc.hpp>
-#include <string>
 
 #include "simple_sensor_track.h"
 #include "simple_view_config.h"
@@ -96,20 +95,8 @@ class IPitchRenderer {
  public:
   virtual ~IPitchRenderer() = default;
 
-  /// \brief Human-readable display name (e.g. "FIFA Regulation Pitch").
-  [[nodiscard]] virtual std::string Name() const = 0;
-
-  /// \brief Canonical CLI flag identifying this pitch (e.g. "--fifa").
-  [[nodiscard]] virtual std::string CliFlag() const = 0;
-
-  /// \brief Standard length of this athletic field in meters.
-  [[nodiscard]] virtual float DefaultLengthM() const = 0;
-
-  /// \brief Standard width of this athletic field in meters.
-  [[nodiscard]] virtual float DefaultWidthM() const = 0;
-
-  /// \brief Recommended canvas pixels-per-meter scaling factor for optimal display.
-  [[nodiscard]] virtual float DefaultScalePxPerM() const = 0;
+  /// \brief Name, CLI flag, default dimensions, and display scale of this stadium.
+  [[nodiscard]] virtual const StadiumPreset& Preset() const = 0;
 
   /// \brief Base surface / grass / hardwood color.
   [[nodiscard]] virtual cv::Scalar BackgroundColor() const = 0;
@@ -117,15 +104,6 @@ class IPitchRenderer {
   /// \brief Renders the complete pitch surface and regulation markings onto the canvas.
   virtual void DrawPitch(cv::Mat& canvas, const SimpleViewConfig& config) const = 0;
 };
-
-inline void SimpleViewConfig::ApplyStadium(const IPitchRenderer& renderer) {
-  field_length_m_ = renderer.DefaultLengthM();
-  field_width_m_ = renderer.DefaultWidthM();
-  scale_px_per_m_ = renderer.DefaultScalePxPerM();
-  stadium_flag_ = renderer.CliFlag();
-  stadium_name_ = renderer.Name();
-  RecalculateDimensions();
-}
 
 }  // namespace simple_viewer
 }  // namespace kinexon

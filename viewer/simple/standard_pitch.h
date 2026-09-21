@@ -13,11 +13,7 @@ namespace simple_viewer {
 /// \brief Baseline 100x100m square field renderer with clean turf grass and center circle.
 class StandardPitchRenderer final : public IPitchRenderer {
  public:
-  [[nodiscard]] std::string Name() const override { return "Standard Pitch (100x100m)"; }
-  [[nodiscard]] std::string CliFlag() const override { return "--standard"; }
-  [[nodiscard]] float DefaultLengthM() const override { return 100.0f; }
-  [[nodiscard]] float DefaultWidthM() const override { return 100.0f; }
-  [[nodiscard]] float DefaultScalePxPerM() const override { return 8.0f; }
+  [[nodiscard]] const StadiumPreset& Preset() const override { return kStandardPreset; }
   [[nodiscard]] cv::Scalar BackgroundColor() const override { return Palette::kGrass; }
 
   void DrawPitch(cv::Mat& canvas, const SimpleViewConfig& config) const override {
