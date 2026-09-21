@@ -81,13 +81,13 @@ class SimplePlayer {
   }
 
   // Const Accessors
-  uint64_t Id() const { return id_; }
-  float X() const { return x_; }
-  float Y() const { return y_; }
-  float Z() const { return z_; }
-  float Vx() const { return vx_; }
-  float Vy() const { return vy_; }
-  float Speed() const { return std::sqrt(vx_ * vx_ + vy_ * vy_); }
+  [[nodiscard]] uint64_t Id() const { return id_; }
+  [[nodiscard]] float X() const { return x_; }
+  [[nodiscard]] float Y() const { return y_; }
+  [[nodiscard]] float Z() const { return z_; }
+  [[nodiscard]] float Vx() const { return vx_; }
+  [[nodiscard]] float Vy() const { return vy_; }
+  [[nodiscard]] float Speed() const { return std::sqrt(vx_ * vx_ + vy_ * vy_); }
 
  private:
   uint64_t id_{0};

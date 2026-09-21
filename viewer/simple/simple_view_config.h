@@ -7,6 +7,7 @@
 
 #include <cmath>
 #include <cstdint>
+#include <format>
 #include <iostream>
 #include <opencv2/core.hpp>
 #include <string>
@@ -57,22 +58,23 @@ struct SimpleViewConfig {
   void RecalculateDimensions() {
     canvas_width_px = static_cast<int>(std::round(field_length_m * scale_px_per_m)) + 2 * margin_px;
     canvas_height_px = static_cast<int>(std::round(field_width_m * scale_px_per_m)) + 2 * margin_px;
-    window_title = "Kinexon Simple LPS Viewer (" +
-                   std::to_string(static_cast<int>(field_length_m)) + "x" +
-                   std::to_string(static_cast<int>(field_width_m)) + "m)";
+    window_title = std::format("Kinexon Simple LPS Viewer ({}x{}m)",
+                               static_cast<int>(field_length_m), static_cast<int>(field_width_m));
   }
 
-  cv::Point2i ToScreen(float x_m, float y_m) const {
+  [[nodiscard]] cv::Point2i ToScreen(float x_m, float y_m) const {
     int px = margin_px + static_cast<int>(std::round(x_m * scale_px_per_m));
     int py = margin_px + static_cast<int>(std::round((field_width_m - y_m) * scale_px_per_m));
     return {px, py};
   }
 
-  int ToPixels(float distance_m) const {
+  [[nodiscard]] cv::Point2i ToScreen(const cv::Point2f& pt) const { return ToScreen(pt.x, pt.y); }
+
+  [[nodiscard]] int ToPixels(float distance_m) const {
     return static_cast<int>(std::round(distance_m * scale_px_per_m));
   }
 
-  cv::Rect PitchRectPx() const {
+  [[nodiscard]] cv::Rect PitchRectPx() const {
     int w = ToPixels(field_length_m);
     int h = ToPixels(field_width_m);
     return cv::Rect(margin_px, margin_px, w, h);

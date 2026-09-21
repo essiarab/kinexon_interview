@@ -101,14 +101,14 @@ class SimpleSensorTrack {
   void ClearTrail() { trail_.clear(); }
 
   // Const Accessors
-  uint64_t SensorId() const { return sensor_id_; }
-  float X() const { return x_; }
-  float Y() const { return y_; }
-  float Z() const { return z_; }
-  uint64_t TimestampMs() const { return timestamp_ms_; }
-  double Speed() const { return speed_mps_; }
-  const cv::Scalar& Color() const { return color_; }
-  const std::deque<cv::Point2f>& Trail() const { return trail_; }
+  [[nodiscard]] uint64_t SensorId() const { return sensor_id_; }
+  [[nodiscard]] float X() const { return x_; }
+  [[nodiscard]] float Y() const { return y_; }
+  [[nodiscard]] float Z() const { return z_; }
+  [[nodiscard]] uint64_t TimestampMs() const { return timestamp_ms_; }
+  [[nodiscard]] double Speed() const { return speed_mps_; }
+  [[nodiscard]] const cv::Scalar& Color() const { return color_; }
+  [[nodiscard]] const std::deque<cv::Point2f>& Trail() const { return trail_; }
 
  private:
   uint64_t sensor_id_{0};

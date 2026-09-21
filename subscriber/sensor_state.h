@@ -53,9 +53,9 @@ struct SensorState {
   }
 
   // Const Accessors
-  uint64_t LastTimestampMs() const { return last_ts; }
-  float LastX() const { return last_x; }
-  float LastY() const { return last_y; }
+  [[nodiscard]] uint64_t LastTimestampMs() const { return last_ts; }
+  [[nodiscard]] float LastX() const { return last_x; }
+  [[nodiscard]] float LastY() const { return last_y; }
 };
 
 /// \brief Formats and writes a single sensor telemetry row to standard output.
