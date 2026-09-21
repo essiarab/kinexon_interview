@@ -342,6 +342,7 @@ When running in interactive GUI mode, the viewer provides real-time keyboard sho
 | Key | Action | Description |
 | :--- | :--- | :--- |
 | <kbd>Space</kbd> | **Pause / Resume** | Halts/resumes telemetry playback, displaying `[PAUSED]` in the top HUD |
+| <kbd>C</kbd> / <kbd>c</kbd> | **Toggle Chevrons** | Toggles athlete velocity orientation heading chevrons on and off dynamically |
 | <kbd>T</kbd> / <kbd>t</kbd> | **Toggle Trails** | Toggles fading motion breadcrumb trails on and off dynamically |
 | <kbd>1</kbd> | **Standard Pitch** | Switches canvas and pitch geometry dynamically to Standard 100×100m |
 | <kbd>2</kbd> | **FIFA Pitch** | Switches canvas and pitch geometry dynamically to FIFA regulation (105×68m) |
@@ -349,7 +350,7 @@ When running in interactive GUI mode, the viewer provides real-time keyboard sho
 | <kbd>S</kbd> / <kbd>s</kbd> | **Interactive Snapshot** | Captures the current frame to disk (`snapshot_<timestamp>.png` or configured path) |
 | <kbd>Q</kbd> / <kbd>Esc</kbd> | **Quit** | Exits the visualizer cleanly |
 
-* **Velocity Orientation Chevrons**: Moving athletes ($v \ge 0.2\text{ m/s}$) are rendered with a high-contrast directional chevron pointing along their instantaneous heading $\theta = \text{atan2}(v_y, v_x)$ in screen space, providing instant visual feedback on athlete momentum and trajectory orientation.
+* **Velocity Orientation Chevrons**: Moving athletes ($v \ge 0.2\text{ m/s}$) are rendered with a high-contrast directional chevron pointing along their instantaneous heading $\theta = \text{atan2}(v_y, v_x)$ in screen space, providing instant visual feedback on athlete momentum and trajectory orientation. Can be toggled on/off at runtime via <kbd>C</kbd>.
 
 ---
 
