@@ -73,7 +73,8 @@ class SimpleViewerEngine {
 
   /// \brief Renders all visual layers (pitch, trails, athletes, HUD) to canvas.
   void Render(cv::Mat& canvas) const {
-    SimplePitchRenderer::Render(canvas, config_, tracks_, *pitch_renderer_, show_trails_, paused_);
+    SimplePitchRenderer::Render(canvas, config_, tracks_, *pitch_renderer_, show_trails_, paused_,
+                                show_chevrons_);
   }
 
   /// \brief Allocates an uninitialized canvas sized according to configured pitch geometry.
@@ -103,6 +104,11 @@ class SimpleViewerEngine {
   [[nodiscard]] bool ShowTrails() const noexcept { return show_trails_; }
   void SetShowTrails(bool show) noexcept { show_trails_ = show; }
   void ToggleTrails() noexcept { show_trails_ = !show_trails_; }
+
+  /// \brief Queries whether velocity orientation chevrons are visible.
+  [[nodiscard]] bool ShowChevrons() const noexcept { return show_chevrons_; }
+  void SetShowChevrons(bool show) noexcept { show_chevrons_ = show; }
+  void ToggleChevrons() noexcept { show_chevrons_ = !show_chevrons_; }
 
   /// \brief Returns the filesystem path of the most recently saved interactive snapshot.
   [[nodiscard]] const std::string& LastSnapshotPath() const noexcept { return last_snapshot_path_; }
@@ -176,6 +182,10 @@ class SimpleViewerEngine {
       ToggleTrails();
       return false;
     }
+    if (key == 'c' || key == 'C') {
+      ToggleChevrons();
+      return false;
+    }
     if (key == '1') {
       SwitchPitch(StadiumType::kStandard);
       return false;
@@ -205,7 +215,7 @@ class SimpleViewerEngine {
               << "[SimpleViewer] Pitch: " << config_.field_length_m << "x" << config_.field_width_m
               << "m | Resolution: " << config_.canvas_width_px << "x" << config_.canvas_height_px
               << "\n"
-              << "[SimpleViewer] Hotkeys: [Space] Pause | [T] Trails | [1-3] Pitch | [S] Snap | [Q] Quit\n";
+              << "[SimpleViewer] Hotkeys: [Space] Pause | [C] Chevrons | [T] Trails | [1-3] Pitch | [S] Snap | [Q] Quit\n";
 
     while (running_) {
       if (!paused_) {
@@ -290,6 +300,7 @@ class SimpleViewerEngine {
   std::atomic<bool> running_{false};
   bool paused_{false};
   bool show_trails_{true};
+  bool show_chevrons_{true};
   std::string last_snapshot_path_;
   friend class kinexon::ScopedEngineRun<SimpleViewerEngine>;
 };
