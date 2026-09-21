@@ -8,6 +8,7 @@
 #include <string>
 #include <vector>
 
+#include "command_line_parser.h"
 #include "fifa.h"
 #include "simple_sensor_track.h"
 
@@ -22,7 +23,7 @@ namespace {
 TEST(SimpleViewerCommandLineTest, DefaultOptions) {
   char arg0[] = "simple_viewer";
   char* argv[] = {arg0};
-  SimpleViewConfig config = ParseSimpleViewerCommandLine(1, argv);
+  SimpleViewConfig config = CommandLineParser::Parse(1, argv);
 
   EXPECT_EQ(config.Endpoint(), "tcp://localhost:5556");
   EXPECT_TRUE(config.SnapshotPath().empty());
@@ -39,7 +40,7 @@ TEST(SimpleViewerCommandLineTest, CustomEndpointAndSnapshot) {
   char arg6[] = "15";
   char* argv[] = {arg0, arg1, arg2, arg3, arg4, arg5, arg6};
 
-  SimpleViewConfig config = ParseSimpleViewerCommandLine(7, argv);
+  SimpleViewConfig config = CommandLineParser::Parse(7, argv);
   EXPECT_EQ(config.Endpoint(), "tcp://127.0.0.1:7777");
   EXPECT_EQ(config.SnapshotPath(), "test_snap.png");
   EXPECT_FLOAT_EQ(config.SnapshotDurationS(), 15.0f);
@@ -53,7 +54,7 @@ TEST(SimpleViewerCommandLineTest, CustomFieldDimensions) {
   char arg4[] = "80";
   char* argv[] = {arg0, arg1, arg2, arg3, arg4};
 
-  SimpleViewConfig config = ParseSimpleViewerCommandLine(5, argv);
+  SimpleViewConfig config = CommandLineParser::Parse(5, argv);
   EXPECT_FLOAT_EQ(config.FieldLengthM(), 120.0f);
   EXPECT_FLOAT_EQ(config.FieldWidthM(), 80.0f);
   EXPECT_EQ(config.CanvasWidthPx(), static_cast<int>(120 * 8.0f) + 100);
@@ -63,14 +64,14 @@ TEST(SimpleViewerCommandLineTest, CustomFieldDimensions) {
   char arg1_alt[] = "--field-length";
   char arg3_alt[] = "--field-width";
   char* argv_alt[] = {arg0, arg1_alt, arg2, arg3_alt, arg4};
-  SimpleViewConfig config_alt = ParseSimpleViewerCommandLine(5, argv_alt);
+  SimpleViewConfig config_alt = CommandLineParser::Parse(5, argv_alt);
   EXPECT_FLOAT_EQ(config_alt.FieldLengthM(), 120.0f);
   EXPECT_FLOAT_EQ(config_alt.FieldWidthM(), 80.0f);
 
   // Test --fifa
   char arg_fifa[] = "--fifa";
   char* argv_fifa[] = {arg0, arg_fifa};
-  SimpleViewConfig config_fifa = ParseSimpleViewerCommandLine(2, argv_fifa);
+  SimpleViewConfig config_fifa = CommandLineParser::Parse(2, argv_fifa);
   EXPECT_FLOAT_EQ(config_fifa.FieldLengthM(), 105.0f);
   EXPECT_FLOAT_EQ(config_fifa.FieldWidthM(), 68.0f);
 }
@@ -143,7 +144,7 @@ TEST(SimpleViewerCommandLineTest, SnapshotFramesFlag) {
   char arg2[] = "45";
   char* argv[] = {arg0, arg1, arg2};
 
-  SimpleViewConfig config = ParseSimpleViewerCommandLine(3, argv);
+  SimpleViewConfig config = CommandLineParser::Parse(3, argv);
   EXPECT_EQ(config.SnapshotFrames(), 45);
 }
 
@@ -153,7 +154,7 @@ TEST(SimpleViewerCommandLineTest, InvalidNumericArgumentsSetErrorFlag) {
   char arg2[] = "not_a_number";
   char* argv[] = {arg0, arg1, arg2};
 
-  SimpleViewConfig config = ParseSimpleViewerCommandLine(3, argv);
+  SimpleViewConfig config = CommandLineParser::Parse(3, argv);
   EXPECT_TRUE(config.Error());
   EXPECT_FALSE(config.ErrorMsg().empty());
 
@@ -161,19 +162,19 @@ TEST(SimpleViewerCommandLineTest, InvalidNumericArgumentsSetErrorFlag) {
   char arg_invalid[] = "abc";
   char* argv_len[] = {arg0, arg_l, arg_invalid};
 
-  SimpleViewConfig config_len = ParseSimpleViewerCommandLine(3, argv_len);
+  SimpleViewConfig config_len = CommandLineParser::Parse(3, argv_len);
   EXPECT_TRUE(config_len.Error());
 
   char arg_dur[] = "--duration";
   char* argv_dur[] = {arg0, arg_dur, arg_invalid};
 
-  SimpleViewConfig config_dur = ParseSimpleViewerCommandLine(3, argv_dur);
+  SimpleViewConfig config_dur = CommandLineParser::Parse(3, argv_dur);
   EXPECT_TRUE(config_dur.Error());
 }
 
-TEST(SimpleViewerCommandLineTest, PrintViewerUsage) {
+TEST(SimpleViewerCommandLineTest, PrintUsageListsOptions) {
   testing::internal::CaptureStdout();
-  PrintViewerUsage("test_simple_viewer");
+  CommandLineParser::PrintUsage("test_simple_viewer");
   std::string output = testing::internal::GetCapturedStdout();
 
   EXPECT_NE(output.find("Kinexon Simple 2D Pitch Visualizer"), std::string::npos);
@@ -194,37 +195,37 @@ TEST(SimpleViewerCommandLineTest, TrailingFlagsWithoutValuesPreserveDefaults) {
   // Test --endpoint with no argument
   char arg_ep[] = "--endpoint";
   char* argv_ep[] = {arg0, arg_ep};
-  SimpleViewConfig config_ep = ParseSimpleViewerCommandLine(2, argv_ep);
+  SimpleViewConfig config_ep = CommandLineParser::Parse(2, argv_ep);
   EXPECT_EQ(config_ep.Endpoint(), "tcp://localhost:5556");
 
   // Test --length with no argument
   char arg_len[] = "--length";
   char* argv_len[] = {arg0, arg_len};
-  SimpleViewConfig config_len = ParseSimpleViewerCommandLine(2, argv_len);
+  SimpleViewConfig config_len = CommandLineParser::Parse(2, argv_len);
   EXPECT_FLOAT_EQ(config_len.FieldLengthM(), 100.0f);
 
   // Test --width with no argument
   char arg_wid[] = "--width";
   char* argv_wid[] = {arg0, arg_wid};
-  SimpleViewConfig config_wid = ParseSimpleViewerCommandLine(2, argv_wid);
+  SimpleViewConfig config_wid = CommandLineParser::Parse(2, argv_wid);
   EXPECT_FLOAT_EQ(config_wid.FieldWidthM(), 100.0f);
 
   // Test --snapshot with no argument
   char arg_snap[] = "--snapshot";
   char* argv_snap[] = {arg0, arg_snap};
-  SimpleViewConfig config_snap = ParseSimpleViewerCommandLine(2, argv_snap);
+  SimpleViewConfig config_snap = CommandLineParser::Parse(2, argv_snap);
   EXPECT_TRUE(config_snap.SnapshotPath().empty());
 
   // Test --frames with no argument
   char arg_frm[] = "--frames";
   char* argv_frm[] = {arg0, arg_frm};
-  SimpleViewConfig config_frm = ParseSimpleViewerCommandLine(2, argv_frm);
+  SimpleViewConfig config_frm = CommandLineParser::Parse(2, argv_frm);
   EXPECT_EQ(config_frm.SnapshotFrames(), 15);
 
   // Test --duration with no argument
   char arg_dur[] = "--duration";
   char* argv_dur[] = {arg0, arg_dur};
-  SimpleViewConfig config_dur = ParseSimpleViewerCommandLine(2, argv_dur);
+  SimpleViewConfig config_dur = CommandLineParser::Parse(2, argv_dur);
   EXPECT_FLOAT_EQ(config_dur.SnapshotDurationS(), 0.0f);
 }
 
@@ -238,7 +239,7 @@ TEST(SimpleViewerCommandLineTest, UnderscoreNormalization) {
   char arg6[] = "5.0";
   char* argv[] = {arg0, arg1, arg2, arg3, arg4, arg5, arg6};
 
-  SimpleViewConfig config = ParseSimpleViewerCommandLine(7, argv);
+  SimpleViewConfig config = CommandLineParser::Parse(7, argv);
   EXPECT_FLOAT_EQ(config.FieldLengthM(), 110.0f);
   EXPECT_FLOAT_EQ(config.FieldWidthM(), 75.0f);
   EXPECT_FLOAT_EQ(config.SnapshotDurationS(), 5.0f);
@@ -246,7 +247,7 @@ TEST(SimpleViewerCommandLineTest, UnderscoreNormalization) {
   // Test --fifa_regulation
   char arg_fifa[] = "--fifa_regulation";
   char* argv_fifa[] = {arg0, arg_fifa};
-  SimpleViewConfig config_fifa = ParseSimpleViewerCommandLine(2, argv_fifa);
+  SimpleViewConfig config_fifa = CommandLineParser::Parse(2, argv_fifa);
   EXPECT_FLOAT_EQ(config_fifa.FieldLengthM(), 105.0f);
   EXPECT_FLOAT_EQ(config_fifa.FieldWidthM(), 68.0f);
 }
@@ -259,7 +260,7 @@ TEST(SimpleViewerCommandLineTest, UnknownFlagsIgnored) {
   char arg4[] = "-z";
   char* argv[] = {arg0, arg1, arg2, arg3, arg4};
 
-  SimpleViewConfig config = ParseSimpleViewerCommandLine(5, argv);
+  SimpleViewConfig config = CommandLineParser::Parse(5, argv);
   EXPECT_EQ(config.Endpoint(), "tcp://localhost:5556");
   EXPECT_FLOAT_EQ(config.FieldLengthM(), 100.0f);
   EXPECT_FLOAT_EQ(config.FieldWidthM(), 100.0f);
@@ -275,7 +276,7 @@ TEST(SimpleViewerCommandLineTest, HelpFlagEarlyReturn) {
   char arg5[] = "200";
   char* argv[] = {arg0, arg1, arg2, arg3, arg4, arg5};
 
-  SimpleViewConfig config = ParseSimpleViewerCommandLine(6, argv);
+  SimpleViewConfig config = CommandLineParser::Parse(6, argv);
   EXPECT_TRUE(config.HelpRequested());
   EXPECT_EQ(config.Endpoint(), "tcp://1.2.3.4:5555");
   // Sub-sequent argument --length 200 should NOT have been processed due to early return
@@ -290,13 +291,13 @@ TEST(SimpleViewerCommandLineTest, DimensionOverrideBehavior) {
   char arg2[] = "--length";
   char arg3[] = "120";
   char* argv1[] = {arg0, arg1, arg2, arg3};
-  SimpleViewConfig config1 = ParseSimpleViewerCommandLine(4, argv1);
+  SimpleViewConfig config1 = CommandLineParser::Parse(4, argv1);
   EXPECT_FLOAT_EQ(config1.FieldLengthM(), 120.0f);
   EXPECT_FLOAT_EQ(config1.FieldWidthM(), 68.0f);
 
   // --length 120 followed by --fifa
   char* argv2[] = {arg0, arg2, arg3, arg1};
-  SimpleViewConfig config2 = ParseSimpleViewerCommandLine(4, argv2);
+  SimpleViewConfig config2 = CommandLineParser::Parse(4, argv2);
   EXPECT_FLOAT_EQ(config2.FieldLengthM(), 105.0f);
   EXPECT_FLOAT_EQ(config2.FieldWidthM(), 68.0f);
 }
@@ -306,7 +307,7 @@ TEST(SimpleViewerCommandLineTest, NbaFlagParsesCorrectly) {
   char arg1[] = "--nba";
   char* argv[] = {arg0, arg1};
 
-  SimpleViewConfig config = ParseSimpleViewerCommandLine(2, argv);
+  SimpleViewConfig config = CommandLineParser::Parse(2, argv);
   EXPECT_FLOAT_EQ(config.FieldLengthM(), 28.65f);
   EXPECT_FLOAT_EQ(config.FieldWidthM(), 15.24f);
   EXPECT_FLOAT_EQ(config.ScalePxPerM(), 28.0f);
@@ -319,7 +320,7 @@ TEST(SimpleViewerCommandLineTest, StandardFlagParsesCorrectly) {
   char arg1[] = "--standard";
   char* argv[] = {arg0, arg1};
 
-  SimpleViewConfig config = ParseSimpleViewerCommandLine(2, argv);
+  SimpleViewConfig config = CommandLineParser::Parse(2, argv);
   EXPECT_FLOAT_EQ(config.FieldLengthM(), 100.0f);
   EXPECT_FLOAT_EQ(config.FieldWidthM(), 100.0f);
   EXPECT_FLOAT_EQ(config.ScalePxPerM(), 8.0f);
@@ -363,7 +364,7 @@ TEST(SimpleViewerConfigTest, ConfigurationMethodsAndCoordinateMapping) {
   EXPECT_GT(pitch_rect.width, 0);
   EXPECT_GT(pitch_rect.height, 0);
 
-  EXPECT_NO_THROW(PrintViewerUsage("simple_viewer_test"));
+  EXPECT_NO_THROW(CommandLineParser::PrintUsage("simple_viewer_test"));
 }
 
 // ============================================================================
@@ -480,21 +481,6 @@ TEST(SimpleViewConfigClassTest, ApplyStadiumDelegatesToPitchRenderer) {
   EXPECT_FLOAT_EQ(config.ScalePxPerM(), 10.0f);
   EXPECT_EQ(config.StadiumFlag(), "--fifa");
   EXPECT_EQ(config.StadiumName(), "FIFA Regulation Pitch (105x68m)");
-}
-
-TEST(SimpleViewConfigClassTest, StaticCLIForwarders) {
-  char arg0[] = "simple_viewer";
-  char arg1[] = "--fifa";
-  char* argv[] = {arg0, arg1};
-
-  SimpleViewConfig config = SimpleViewConfig::FromCommandLine(2, argv);
-  EXPECT_EQ(config.StadiumFlag(), "--fifa");
-  EXPECT_FLOAT_EQ(config.FieldLengthM(), 105.0f);
-
-  testing::internal::CaptureStdout();
-  SimpleViewConfig::PrintUsage("test_prog");
-  std::string output = testing::internal::GetCapturedStdout();
-  EXPECT_NE(output.find("Kinexon Simple 2D Pitch Visualizer"), std::string::npos);
 }
 
 }  // namespace

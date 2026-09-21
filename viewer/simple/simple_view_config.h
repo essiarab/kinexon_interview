@@ -235,10 +235,6 @@ class SimpleViewConfig {
     return {margin_px_, margin_px_, w, h};
   }
 
-  // Static CLI forwarders
-  static SimpleViewConfig FromCommandLine(int argc, char** argv) noexcept;
-  static void PrintUsage(const char* prog);
-
  private:
   float field_length_m_{kFieldLengthM};
   float field_width_m_{kFieldWidthM};
@@ -261,7 +257,5 @@ class SimpleViewConfig {
 
 }  // namespace simple_viewer
 }  // namespace kinexon
-
-#include "command_line_parser.h"
 
 #endif  // KINEXON_SIMPLE_VIEW_CONFIG_H_
