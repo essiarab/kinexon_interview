@@ -23,6 +23,7 @@ endif()
 # Build options
 option(BUILD_VIEWER "Build OpenCV-based viewer targets" ON)
 option(BUILD_BENCHMARKS "Build micro-benchmarks" ON)
+option(BUILD_TESTS "Build unit and CLI tests (downloads GoogleTest)" ON)
 option(ENABLE_SANITIZERS "Enable AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
 option(ENABLE_COVERAGE "Enable gcov code coverage instrumentation" OFF)
 
@@ -127,30 +128,20 @@ if(BUILD_VIEWER)
   target_include_directories(simple_viewer PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/viewer/simple ${OpenCV_INCLUDE_DIRS})
   target_link_libraries(simple_viewer PRIVATE kinexon_proto kinexon_zmq ${OpenCV_LIBS})
 
-  # Convenient viewer alias
-  add_executable(viewer
-      viewer/simple/main.cpp
-      viewer/simple/simple_view_config.h
-      viewer/simple/command_line_parser.h
-      viewer/simple/simple_sensor_track.h
-      viewer/simple/track_manager.h
-      viewer/simple/input_controller.h
-      viewer/simple/snapshot_runner.h
-      viewer/simple/viewer_window.h
-      viewer/simple/player_renderer.h
-      viewer/simple/hud_renderer.h
-      viewer/simple/pitch_renderer.h
-      viewer/simple/scene_renderer.h
-      viewer/simple/simple_pitch_renderer.h
-      viewer/simple/simple_viewer_engine.h
+  # Convenient viewer alias: a copy of simple_viewer rather than a second full compilation
+  add_custom_target(viewer ALL
+      COMMAND ${CMAKE_COMMAND} -E copy_if_different
+              $<TARGET_FILE:simple_viewer>
+              $<TARGET_FILE_DIR:simple_viewer>/viewer$<TARGET_FILE_SUFFIX:simple_viewer>
+      DEPENDS simple_viewer
+      COMMENT "Creating viewer alias for simple_viewer"
   )
-  target_include_directories(viewer PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/viewer/simple ${OpenCV_INCLUDE_DIRS})
-  target_link_libraries(viewer PRIVATE kinexon_proto kinexon_zmq ${OpenCV_LIBS})
 endif()
 
 # ============================================================================
 # 6. Automated Unit Tests (GoogleTest)
 # ============================================================================
+if(BUILD_TESTS)
 FetchContent_Declare(
     googletest
     URL https://github.com/google/googletest/archive/refs/tags/v1.14.0.zip
@@ -224,8 +215,20 @@ if(BUILD_VIEWER)
   add_test(NAME SimpleViewerCliHelp COMMAND simple_viewer --help)
   add_test(NAME SimpleViewerCliInvalidArg COMMAND simple_viewer --length invalid)
   set_tests_properties(SimpleViewerCliInvalidArg PROPERTIES WILL_FAIL TRUE)
-  add_test(NAME SimpleViewerCliSnapshot COMMAND simple_viewer --snapshot /tmp/cli_test.png --frames 1)
+  add_test(NAME SimpleViewerCliUnknownArg COMMAND simple_viewer --bogus-flag)
+  set_tests_properties(SimpleViewerCliUnknownArg PROPERTIES WILL_FAIL TRUE)
+  add_test(NAME SimpleViewerCliSnapshot
+           COMMAND simple_viewer --snapshot ${CMAKE_CURRENT_BINARY_DIR}/cli_test.png --frames 1)
+  add_test(NAME SimpleViewerCliSnapshotBadExtension
+           COMMAND simple_viewer --snapshot ${CMAKE_CURRENT_BINARY_DIR}/cli_test.unsupported
+                   --duration 0.1)
+  set_tests_properties(SimpleViewerCliSnapshotBadExtension PROPERTIES WILL_FAIL TRUE)
 endif()
+
+add_test(NAME SimpleCliInvalidLength COMMAND simple --length abc)
+set_tests_properties(SimpleCliInvalidLength PROPERTIES WILL_FAIL TRUE)
+add_test(NAME SimpleCliNegativePlayers COMMAND simple -n -1)
+set_tests_properties(SimpleCliNegativePlayers PROPERTIES WILL_FAIL TRUE)
 
 find_package(Python3 COMPONENTS Interpreter QUIET)
 if(Python3_Interpreter_FOUND)
@@ -242,6 +245,7 @@ if(ENABLE_SANITIZERS)
       PROPERTIES ENVIRONMENT "LSAN_OPTIONS=suppressions=${CMAKE_CURRENT_SOURCE_DIR}/tools/lsan.supp"
   )
 endif()
+endif()  # BUILD_TESTS
 
 # ============================================================================
 # 7. Performance Micro-Benchmarks

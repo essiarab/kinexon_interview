@@ -1,6 +1,6 @@
 .git
 .github
-build
+build*
 bin
 docs
 viewer

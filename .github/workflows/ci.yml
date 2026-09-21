@@ -15,6 +15,7 @@ jobs:
   code-formatting:
     name: Code Formatting (clang-format)
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
@@ -31,6 +32,7 @@ jobs:
   build-and-test:
     name: Build & Test (Ubuntu C++20)
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
@@ -66,7 +68,7 @@ jobs:
         run: cmake --build build --parallel $(nproc)
 
       - name: Execute CTest Unit Test Suites
-        run: xvfb-run -a ctest --test-dir build --output-on-failure --verbose
+        run: xvfb-run -a ctest --test-dir build --output-on-failure --verbose --timeout 300
 
       - name: Run Micro-Benchmarks
         run: ./build/benchmark_simple
@@ -80,6 +82,7 @@ jobs:
   sanitizers:
     name: Runtime Sanitizers (ASan / UBSan)
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
@@ -115,11 +118,12 @@ jobs:
         run: cmake --build build_san --parallel $(nproc)
 
       - name: Run CTest with ASan / UBSan
-        run: xvfb-run -a ctest --test-dir build_san --output-on-failure --verbose
+        run: xvfb-run -a ctest --test-dir build_san --output-on-failure --verbose --timeout 300
 
   docker-validation:
     name: Docker Build Validation
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4

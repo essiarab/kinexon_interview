@@ -21,7 +21,7 @@
     {
       "label": "Run Unit Tests",
       "type": "shell",
-      "command": "xvfb-run -a ctest --test-dir build --output-on-failure --verbose",
+      "command": "xvfb-run -a ctest --test-dir build --output-on-failure --verbose --timeout 300",
       "group": {
         "kind": "test",
         "isDefault": true
@@ -31,7 +31,7 @@
     {
       "label": "Run Sanitizer Tests",
       "type": "shell",
-      "command": "xvfb-run -a ctest --test-dir build_san --output-on-failure --verbose",
+      "command": "xvfb-run -a ctest --test-dir build_san --output-on-failure --verbose --timeout 300",
       "group": "test",
       "dependsOn": "Build All (Sanitizers ASan/UBSan)"
     },
