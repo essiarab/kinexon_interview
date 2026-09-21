@@ -33,8 +33,12 @@ RUN apk add --no-cache \
     protobuf \
     zeromq
 
+# Unprivileged runtime user (the generator needs no root access; port 5556 is unprivileged)
+RUN addgroup -S kinexon && adduser -S -G kinexon -H -s /sbin/nologin kinexon
+
 WORKDIR /app
 COPY --from=builder /app/build/simple /app/simple
+USER kinexon
 
 # Telemetry streaming port
 EXPOSE 5556
