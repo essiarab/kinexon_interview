@@ -32,4 +32,6 @@ if ($RemainingArgs) {
 }
 
 Write-Host "==> Executing in WSL: ./run.sh $argsList" -ForegroundColor Cyan
-wsl --cd "$PSScriptRoot" bash ./run.sh @argsList
+# --exec runs bash directly instead of through the Linux default shell, so arguments are passed
+# verbatim: without it, $(...) and backticks in arguments would be evaluated (command injection).
+wsl --cd "$PSScriptRoot" --exec bash ./run.sh @argsList
