@@ -7,8 +7,9 @@
 
 #include <cmath>
 #include <cstdint>
-#include <cstdio>
+#include <format>
 #include <functional>
+#include <iostream>
 
 #include "position.pb.h"
 
@@ -60,15 +61,15 @@ struct SensorState {
 /// \brief Formats and writes a single sensor telemetry row to standard output.
 inline void PrintTelemetry(const Position& msg, double speed) {
   if (!msg.has_position_m()) {
-    std::printf("Sensor %02lu | t=%lums | pos: (   N/A,    N/A,  N/A)m | speed: %4.2f m/s\n",
-                static_cast<unsigned long>(msg.sensorid()),
-                static_cast<unsigned long>(msg.timestamp_ms()), speed);
+    std::cout << std::format(
+        "Sensor {:02d} | t={}ms | pos: (   N/A,    N/A,  N/A)m | speed: {:4.2f} m/s\n",
+        msg.sensorid(), msg.timestamp_ms(), speed);
     return;
   }
-  std::printf("Sensor %02lu | t=%lums | pos: (%6.2f, %6.2f, %4.2f)m | speed: %4.2f m/s\n",
-              static_cast<unsigned long>(msg.sensorid()),
-              static_cast<unsigned long>(msg.timestamp_ms()), msg.position_m().x_m(),
-              msg.position_m().y_m(), msg.position_m().z_m(), speed);
+  std::cout << std::format(
+      "Sensor {:02d} | t={}ms | pos: ({:6.2f}, {:6.2f}, {:4.2f})m | speed: {:4.2f} m/s\n",
+      msg.sensorid(), msg.timestamp_ms(), msg.position_m().x_m(), msg.position_m().y_m(),
+      msg.position_m().z_m(), speed);
 }
 
 /// \brief Optional callback handler invoked on each ingested telemetry packet.
