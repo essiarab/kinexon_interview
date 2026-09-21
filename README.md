@@ -664,8 +664,8 @@ cmake --build build_cov -j && ctest --test-dir build_cov --timeout 300
 gcovr --gcov-executable gcov-13 -r . --filter 'generator/' --filter 'viewer/' --filter 'subscriber/' --filter 'lib/' --txt
 ```
 
-Individual test executables (162 GoogleTest cases in total):
-- `./build/simple_tests` — 30 tests (generator kinematics, bounds, proto serialization, CLI parsing, lifecycle)
+Individual test executables (161 GoogleTest cases in total):
+- `./build/simple_tests` — 29 tests (generator kinematics, bounds, proto serialization, CLI parsing, lifecycle)
 - `./build/subscriber_tests` — 18 tests (packet ingestion, velocity derivation, monotonicity guard)
 - `./build/simple_viewer_tests` — 99 tests (CLI parsing, coordinate projections, stadium presets, chevrons, key decoding, snapshots, HUD, interactive lifecycle)
 - `./build/zmq_tests` — 10 tests (PUB/SUB transports, framing, non-blocking polling, zero linger)
