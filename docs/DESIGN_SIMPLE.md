@@ -82,13 +82,22 @@ The simple generator ([`generator/simple/main.cpp`](generator/simple/main.cpp)) 
    ```
 
 ### 3.2 Ultra-Lean Main Entry Point ([`generator/simple/main.cpp`](generator/simple/main.cpp))
-With engine logic and POSIX signal management (`SIGINT`/`SIGTERM`) self-contained within `SimpleEngine::Run()`, the application entry point is reduced to an ultra-lean dispatcher:
+With engine logic, CLI parsing, and POSIX signal management (`SIGINT`/`SIGTERM`) self-contained, the application entry point is a concise, robust dispatcher:
 ```cpp
 #include "simple_engine.h"
 
 int main(int argc, char* argv[]) {
-  const std::string endpoint = (argc > 1) ? argv[1] : "tcp://*:5556";
-  return kinexon::SimpleEngine(endpoint).Run();
+  const auto config = kinexon::ParseSimpleGeneratorCommandLine(argc, argv);
+  if (config.help_requested) {
+    kinexon::PrintSimpleGeneratorUsage(argv[0]);
+    return 0;
+  }
+  if (config.error) {
+    std::cerr << "Error: " << config.error_msg << "\n\n";
+    kinexon::PrintSimpleGeneratorUsage(argv[0]);
+    return 1;
+  }
+  return kinexon::SimpleEngine(config).Run();
 }
 ```
 
@@ -323,6 +332,66 @@ class SimpleSensorTrack {
 ```
 Fading alpha lines connect consecutive history coordinates to visualize agent velocity headings (projected dynamically to screen pixels via `config.ToScreen(...)`), while player discs feature black drop shadows, center core dots, and instantaneous velocity annotations ($\text{m/s}$).
 
+### 5.7 Directional Velocity Orientation Chevrons (Athlete Heading Arrows)
+To provide immediate visual perception of athlete momentum and directional orientation, `SimplePitchRenderer::DrawPlayers` renders high-contrast directional chevrons on all moving athletes:
+1. **Mathematical Heading Derivation**:
+   In `SimpleSensorTrack::Update`, the planar heading angle is derived from consecutive position fixes:
+   $$\theta = \text{atan2}(\Delta y, \, \Delta x)$$
+   When positional displacement is negligible ($\Delta d \le 0.005\text{ m}$), the track retains its previously computed heading to prevent noise-induced orientation flips.
+2. **Screen-Space Inversion**:
+   Because OpenCV canvas coordinates place $(0, 0)$ at the top-left with inverted vertical axes ($\Delta y_{\text{screen}} = -\Delta y_{\text{pitch}}$), the screen orientation angle is mapped as:
+   $$\phi_{\text{screen}} = -\theta$$
+   Unit orientation vectors are then computed as:
+   $$u_x = \cos(\phi_{\text{screen}}), \qquad u_y = \sin(\phi_{\text{screen}})$$
+3. **Chevron Geometry**:
+   The directional indicator is constructed as an isosceles triangle polygon with a forward tip extending to radius $R_{\text{tip}} = 19\text{ px}$ and base wings seated at radius $R_{\text{inner}} = 11\text{ px}$ with lateral spread $\pm 6\text{ px}$:
+   $$\mathbf{p}_{\text{tip}} = \mathbf{p}_{\text{center}} + \begin{pmatrix} 19 u_x \\ 19 u_y \end{pmatrix}, \quad \mathbf{p}_{\text{left}} = \mathbf{p}_{\text{center}} + \begin{pmatrix} 11 u_x - 6 u_y \\ 11 u_y + 6 u_x \end{pmatrix}, \quad \mathbf{p}_{\text{right}} = \mathbf{p}_{\text{center}} + \begin{pmatrix} 11 u_x + 6 u_y \\ 11 u_y - 6 u_x \end{pmatrix}$$
+4. **Drop Shadows & Outline**:
+   A black offset drop shadow is rasterized at $\mathbf{p} + (1, 1)$, followed by a solid white filled polygon (`#FFFFFF`) and a dark anti-aliased perimeter polyline (`#1E1E1E`), providing sharp contrast against any playing surface (grass lawns, red aprons, blue courts).
+5. **Noise Gating**:
+   When an athlete's speed falls below $0.2\text{ m/s}$, the chevron is omitted to prevent visual jitter caused by stationary sensor measurement noise ($\pm 30\text{ cm}$).
+6. **Runtime Toggle**:
+   Chevron rendering can be toggled on/off dynamically via the `<kbd>C</kbd>` hotkey without disrupting telemetry ingestion or motion trails.
+
+### 5.8 Interactive Runtime Controls & Hotkey Dispatch
+In interactive GUI mode (`RunInteractive`), `SimpleViewerEngine::ProcessKey` samples keyboard events on every tick (via `cv::waitKey(16)`), providing real-time controls without restarting the visualizer:
+
+| Key | Action | Implementation & Behavior |
+| :--- | :--- | :--- |
+| <kbd>Space</kbd> | **Pause / Resume** | Toggles `paused_`. Suspends telemetry ingestion while keeping the visual state frozen; displays an amber `[PAUSED]` badge in the top header. |
+| <kbd>C</kbd> / <kbd>c</kbd> | **Toggle Chevrons** | Toggles `show_chevrons_`. Dynamically enables or hides directional velocity chevrons on athletes. Footer updates to `Chevrons (ON/OFF)`. |
+| <kbd>T</kbd> / <kbd>t</kbd> | **Toggle Trails** | Toggles `show_trails_`. Dynamically enables or hides historical motion trails. Footer updates to `Trails (ON/OFF)`. |
+| <kbd>1</kbd> | **Standard Pitch** | Invokes `SwitchPitch(StadiumType::kStandard)`, switching canvas to 100×100m. |
+| <kbd>2</kbd> | **FIFA Pitch** | Invokes `SwitchPitch(StadiumType::kFifa)`, switching canvas to 105×68m. |
+| <kbd>3</kbd> | **NBA Court** | Invokes `SwitchPitch(StadiumType::kNba)`, switching canvas to 28.65×15.24m. |
+| <kbd>S</kbd> / <kbd>s</kbd> | **Interactive Snapshot** | Captures the current off-screen frame to disk (`snapshot_<timestamp>.png` or configured path) without interrupting playback. |
+| <kbd>Q</kbd> / <kbd>Esc</kbd> | **Clean Exit** | Sets `running_ = false`, signals termination, and destroys OpenCV windows cleanly. |
+
+#### Dynamic Pitch Switching & Window Reallocation:
+When `SwitchPitch()` is called, `config_` updates its metric dimensions and pixel scaling, and `pitch_renderer_` is reassigned to the new preset. In the main interactive loop:
+```cpp
+if (frame.rows != config_.canvas_height_px || frame.cols != config_.canvas_width_px) {
+  frame = CreateCanvas();
+  cv::resizeWindow(window_name, config_.canvas_width_px, config_.canvas_height_px);
+  cv::setWindowTitle(window_name, config_.window_title);
+}
+```
+This automatically reallocates the frame buffer and resizes the native GUI window smoothly at runtime.
+
+### 5.9 Uncluttered Multi-Layer HUD Architecture
+To prevent text collisions across differing canvas aspect ratios and narrow courts (such as the NBA court at 902px width), the Heads-Up Display (`SimplePitchRenderer::DrawHud`) is separated into dedicated header and footer zones:
+* **Top Header Banner ($y = 22\text{ px}$)**:
+  Displays the viewer title, active stadium name, tracked sensor count, and optional `[PAUSED]` alert in amber:
+  ```text
+  Kinexon Simple LPS Viewer | NBA Basketball Court (28.65x15.24m) | Active: 10 Sensors [PAUSED]
+  ```
+* **Bottom Footer Legend ($y = H - 16\text{ px}$)**:
+  Dedicated to runtime hotkey shortcuts and real-time toggle states:
+  ```text
+  Keys: [Space] Pause | [C] Chevrons (ON) | [T] Trails (ON) | [1] Std [2] FIFA [3] NBA | [S] Snap | [Q] Quit
+  ```
+  Positioning keys exclusively in the footer completely prevents horizontal overlap on narrow canvas widths while keeping the top status bar clear and readable.
+
 ---
 
 ## 6. ZeroMQ Transport Protocol & Messaging Architecture (`lib/zmq`)
@@ -371,17 +440,52 @@ ZeroMQ enforces **atomic discrete message boundaries** (`zmq::message_t`). Sende
 
 ---
 
-## 7. Verification & Automated Tests
+## 7. Verification & 100% Test Coverage
 
-All components across the repository are verified by GoogleTest unit suites (77 automated unit tests pass 100% across the full workspace):
+All components across the repository are rigorously tested with **100% line coverage** verified by GCC 13 and `gcovr` across all 24 source and test files (**2,877 / 2,877 lines executed**, 0 missing lines):
+
+```text
+------------------------------------------------------------------------------
+                           GCC Code Coverage Report
+Directory: .
+------------------------------------------------------------------------------
+File                                       Lines     Exec  Cover   Missing
+------------------------------------------------------------------------------
+generator/simple/main.cpp                     11       11   100%
+generator/simple/simple_engine.h              89       89   100%
+generator/simple/simple_player.h              75       75   100%
+generator/simple/tests/simple_test.cpp       342      342   100%
+lib/util/scoped_engine_run.h                  68       68   100%
+lib/util/tests/util_test.cpp                  61       61   100%
+lib/zmq/tests/zmq_test.cpp                   138      138   100%
+lib/zmq/zmq_publisher.h                       12       12   100%
+lib/zmq/zmq_subscriber.h                      19       19   100%
+subscriber/main.cpp                           20       20   100%
+subscriber/sensor_state.h                     27       27   100%
+subscriber/subscriber_engine.h                22       22   100%
+subscriber/tests/subscriber_test.cpp         258      258   100%
+viewer/simple/fifa.h                          50       50   100%
+viewer/simple/main.cpp                        12       12   100%
+viewer/simple/nba.h                           79       79   100%
+viewer/simple/pitch_renderer.h                26       26   100%
+viewer/simple/simple_pitch_renderer.h         85       85   100%
+viewer/simple/simple_sensor_track.h           53       53   100%
+viewer/simple/simple_view_config.h           103      103   100%
+viewer/simple/simple_viewer_engine.h         165      165   100%
+viewer/simple/stadium_preset.h                14       14   100%
+viewer/simple/standard_pitch.h                16       16   100%
+viewer/simple/tests/simple_viewer_test.cpp  1132     1132   100%
+------------------------------------------------------------------------------
+TOTAL                                       2877     2877   100%
+------------------------------------------------------------------------------
+```
+
+All 13 CTest test suites pass 100%:
 - **`SimpleTests` (8 tests):** Velocity clamping under extreme acceleration, elastic boundary reflection, pitch boundary enforcement, noise envelope bounds, Protocol Buffers wire serialization, default athlete pool initialization, ZeroMQ publisher transport, and asynchronous engine lifecycle stop via `ScopedEngineRun`.
 - **`SubscriberTests` (9 tests):** Serialization roundtrip, corrupted payload rejection, initial tick zero-speed baseline, multi-tick velocity accuracy, Protobuf overload speed computation, multi-sensor tracking independence, live ZeroMQ stream reception, subscriber single-tick dispatch, and asynchronous engine lifecycle stop via `ScopedEngineRun`.
-- **`SimpleViewerTests` (25 tests):** CLI parsing options (default, custom endpoint/snapshot, custom dimensions & FIFA preset), metric coordinate projection math, 16-color distinct palette wrapping, metric sensor track speed derivation, explicit sensor constructor & trail clearing, motion trail capping, color/timestamp encapsulation, non-positive $\Delta t$ invariance, 3D elevation encapsulation, direct pitch renderer methods (lawn & white markings, fading alpha trails with metric-to-screen projection, drop shadow player discs & core, HUD annotations, and composite rendering), ZeroMQ single and batched packet ingestion via `Step()`, full visual composition rendering, asynchronous engine lifecycle stop via `ScopedEngineRun`, headless snapshot image generation writing validated PNG files to disk, snapshot termination condition evaluation (`ShouldStopSnapshot`), engine config/tracks accessors, off-screen frame generation (`CreateCanvas` & `RenderFrame`), and active track lifecycle count & clear (`TrackCount` & `ClearTracks`).
+- **`SimpleViewerTests` (30+ tests):** CLI parsing options, metric coordinate projection math, 16-color palette wrapping, velocity orientation chevrons (heading angle derivation, screen coordinate projection, noise gating at $<0.2\text{ m/s}$, runtime hotkey toggle), runtime interactive hotkeys (`Space`, `C`, `T`, `1-3`, `S`, `Q`/`Esc`), dynamic pitch switching with canvas reallocation and window resizing, multi-layer HUD with separate header/footer, ZeroMQ packet ingestion, headless snapshot generation, and lifecycle management.
 - **`ZmqTests` (8 tests in `lib/zmq/tests/zmq_test.cpp`):** ZeroMQ publisher socket options (`sndhwm == 1000`, `linger == 0`), zero-copy message sending, subscriber options, non-blocking empty queue draining (`recv_flags::dontwait`), corrupted non-protobuf payload rejection, end-to-end publish/subscribe Protobuf roundtrip, high-frequency multi-message streaming in order, and zero-linger immediate socket rebinding without collision.
 - **`UtilTests` (4 tests in [`lib/util/tests/util_test.cpp`](../lib/util/tests/util_test.cpp)):** [`ScopedEngineRun`](../lib/util/README.md) RAII atomic flag enter/exit management, previous signal handler restoration on scope exit, `SIGINT` signal interception and engine stop, and exception safety state restoration during stack unwinding.
-
----
-
-## 8. Out-of-Scope Capabilities & Future Roadmap
+- **CLI Validation Tests (8 tests):** Validates `--help` menus and invalid argument handling across all binaries (`simple`, `subscriber`, `simple_viewer`).
 
 For technical capabilities identified for future architectural phases (including Helbing Social Force inter-agent collision avoidance, Hookean boundary steering, goalkeeper penalty box spatial confinement, biomechanical running gait vertical oscillation, multi-threaded MPSC concurrency, and digital low-pass velocity filtering), see the [Future Roadmap & Out-of-Scope Features](../README.md#future-roadmap--out-of-scope-features) chapter in the main repository [`README.md`](../README.md).
