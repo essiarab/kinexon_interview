@@ -245,8 +245,8 @@ vy_ = std::clamp(vy_, -v_max, v_max);</code></pre>
       <p>Neither component breaches the limit, but diagonal speed exceeds Olympic 100m sprint limits! Creates an artificial <strong>square speed envelope</strong> where diagonal sprinters outrun cardinal sprinters by $\sqrt{2} \approx 1.414\times$.</p>
       <p><strong>Fatal Flaw 2 &mdash; Heading Angle Distortion (Swerving Glitch):</strong></p>
       $$\text{At } (v_x, v_y) = (10.0, 2.0)\text{ m/s}:$$
-      $$\theta_{\text{original}} = \operatorname{atan2}(2.0, 10.0) = \mathbf{11.3^\circ}$$
-      $$\theta_{\text{clamped}} = \operatorname{atan2}(2.0, 8.5) = \mathbf{13.2^\circ}$$
+      $$\theta_{\text{original}} = \text{atan2}(2.0, 10.0) = \mathbf{11.3^\circ}$$
+      $$\theta_{\text{clamped}} = \text{atan2}(2.0, 8.5) = \mathbf{13.2^\circ}$$
       <p>Clamping $v_x \to 8.5$ while leaving $v_y$ alone unnaturally steers the athlete off course.</p>
     </div>
 
@@ -274,7 +274,7 @@ if (speed &gt; kMaxVelocity) {
 
   <h4>3.3.3 Position Integration &amp; Elastic Boundary Reflection</h4>
   <div class="math-card">
-    $$x(t + \Delta t) = \operatorname{clamp}(x(t) + v_x(t + \Delta t) \Delta t, \, 0, \, 100), \quad y(t + \Delta t) = \operatorname{clamp}(y(t) + v_y(t + \Delta t) \Delta t, \, 0, \, 100)$$
+    $$x(t + \Delta t) = \text{clamp}(x(t) + v_x(t + \Delta t) \Delta t, \, 0, \, 100), \quad y(t + \Delta t) = \text{clamp}(y(t) + v_y(t + \Delta t) \Delta t, \, 0, \, 100)$$
     <p>When an athlete contacts the perimeter boundary ($100.0\text{ m} \times 100.0\text{ m}$), an elastic collision inverts the normal velocity component:</p>
     $$x \le 0 \implies v_x \leftarrow +|v_x|, \quad x \ge 100 \implies v_x \leftarrow -|v_x|$$
     $$y \le 0 \implies v_y \leftarrow +|v_y|, \quad y \ge 100 \implies v_y \leftarrow -|v_y|$$
@@ -283,8 +283,8 @@ if (speed &gt; kMaxVelocity) {
   <h4>3.3.4 Spatial Telemetry Measurement Noise Jitter</h4>
   <div class="math-card">
     <p>Spatial noise is injected during Protocol Buffers serialization in <code>SimplePlayer::ToProto</code> to emulate UWB radio multipath and tag jitter ($\pm 30\text{ cm}$):</p>
-    $$\tilde{x} = \operatorname{clamp}(x + \delta_x, \, 0, \, 100), \quad \delta_x \sim \mathcal{U}(-0.30, +0.30)\text{ m}$$
-    $$\tilde{y} = \operatorname{clamp}(y + \delta_y, \, 0, \, 100), \quad \delta_y \sim \mathcal{U}(-0.30, +0.30)\text{ m}$$
+    $$\tilde{x} = \text{clamp}(x + \delta_x, \, 0, \, 100), \quad \delta_x \sim \mathcal{U}(-0.30, +0.30)\text{ m}$$
+    $$\tilde{y} = \text{clamp}(y + \delta_y, \, 0, \, 100), \quad \delta_y \sim \mathcal{U}(-0.30, +0.30)\text{ m}$$
     $$\tilde{z} = \max(0, \, z + \delta_z), \quad \delta_z \sim \mathcal{U}(-0.30, +0.30)\text{ m}$$
     <p><em>Separation of Physical State and Sensor Jitter:</em> <code>ToProto(...) const</code> is read-only. The ground-truth coordinates (<code>x_</code>, <code>y_</code>, <code>z_</code>) remain pure, preventing measurement noise from accumulating or corrupting physical motion integration across successive steps.</p>
   </div>
@@ -346,7 +346,7 @@ int main(int argc, char* argv[]) {
 
   <h3>5.3 Baseline Coordinate Projection</h3>
   <div class="math-card">
-    $$u = \operatorname{margin} + x \cdot \text{scale\_x}, \qquad v = \operatorname{margin} + (L_y - y) \cdot \text{scale\_y}$$
+    $$u = \text{margin} + x \cdot \text{scale\_x}, \qquad v = \text{margin} + (L_y - y) \cdot \text{scale\_y}$$
     $$\text{scale\_x} = \text{scale\_y} = 8.0\text{ px/m}, \qquad \text{Canvas: } 900\text{ px} \times 900\text{ px}$$
   </div>
   <p>Maintains rolling 25-point breadcrumb trails per athlete with fading alpha gradients, black drop shadows, center core dots, and instantaneous velocity tags ($\text{m/s}$). Built with zero dynamic reflection overhead.</p>

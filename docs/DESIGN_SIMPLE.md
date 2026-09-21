@@ -115,7 +115,7 @@ $$\|\mathbf{v}\|_2 = \sqrt{v_x^2 + v_y^2}$$
 
 ##### The Broken Alternative: Independent Component Clamping
 A naive approach would clamp Cartesian components independently:
-$$\begin{cases} v_x \leftarrow \operatorname{clamp}(v_x, -v_{\max}, +v_{\max}) \\ v_y \leftarrow \operatorname{clamp}(v_y, -v_{\max}, +v_{\max}) \end{cases}$$
+$$\begin{cases} v_x \leftarrow \text{clamp}(v_x, -v_{\max}, +v_{\max}) \\ v_y \leftarrow \text{clamp}(v_y, -v_{\max}, +v_{\max}) \end{cases}$$
 
 This creates two critical physical violations:
 1. **The Diagonal Speed Cheat (+41.4% Unphysical Boost):**
@@ -124,7 +124,7 @@ This creates two critical physical violations:
    This generates an artificial **square velocity envelope** where diagonal sprinters outpace Olympic sprinters ($\sqrt{2} \approx 1.414\times$ faster than cardinal directions).
 2. **Heading Angle Distortion (Steering Glitch):**
    If an athlete reaches $(v_x, v_y) = (10.0, 2.0)\text{ m/s}$, independent clamping reduces $v_x \to 8.5$ while leaving $v_y = 2.0$. The trajectory angle shifts:
-   $$\theta_{\text{original}} = \operatorname{atan2}(2.0, 10.0) = \mathbf{11.3^\circ} \;\longrightarrow\; \theta_{\text{clamped}} = \operatorname{atan2}(2.0, 8.5) = \mathbf{13.2^\circ}$$
+   $$\theta_{\text{original}} = \text{atan2}(2.0, 10.0) = \mathbf{11.3^\circ} \;\longrightarrow\; \theta_{\text{clamped}} = \text{atan2}(2.0, 8.5) = \mathbf{13.2^\circ}$$
    The athlete unnaturally swerves off course simply because they hit the velocity cap.
 
 ##### The Physically Sound Solution: True Scalar Normalization
@@ -257,8 +257,8 @@ int main(int argc, char* argv[]) {
 
 ### 5.3 Baseline Coordinate Projection
 Converts continuous real-world metric coordinates $(x, y) \in [0, 100]^2$ to canvas pixels $(u, v)$:
-$$u = \operatorname{margin} + x \cdot \text{scale\_x}$$
-$$v = \operatorname{margin} + (L_y - y) \cdot \text{scale\_y}$$
+$$u = \text{margin} + x \cdot \text{scale\_x}$$
+$$v = \text{margin} + (L_y - y) \cdot \text{scale\_y}$$
 Where:
 - $\text{scale\_x} = \text{scale\_y} = 8.0\text{ pixels/meter}$
 - Canvas Size: $900\text{ px} \times 900\text{ px}$ (including 50 px margins)
