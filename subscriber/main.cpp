@@ -31,7 +31,12 @@ int main(int argc, char* argv[]) {
     if (arg == "-h" || arg == "--help") {
       PrintUsage(argv[0]);
       return 0;
-    } else if ((arg == "-e" || arg == "--endpoint") && i + 1 < argc) {
+    } else if (arg == "-e" || arg == "--endpoint") {
+      if (i + 1 >= argc) {
+        std::cerr << "Error: " << arg << " requires an endpoint URL.\n\n";
+        PrintUsage(argv[0]);
+        return 1;
+      }
       endpoint = argv[++i];
     } else if (arg.rfind("-", 0) != 0) {
       // Positional endpoint argument for backwards compatibility

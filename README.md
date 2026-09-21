@@ -553,10 +553,10 @@ ctest --test-dir build_san --output-on-failure
 
 ## Unit Testing & 100% Test Coverage
 
-The platform enforces **100% line test coverage** across all 24 source and test files (**2,877 / 2,877 lines executed** with 0 missing lines), verified by GCC 13 and `gcovr`:
+The platform maintains **100% line coverage of all production source files** (generator, subscriber, viewer, and `lib/`), verified by GCC 13 and `gcovr`. Including test files, 3,925 / 3,935 lines execute (99%); the remaining lines are defensive failure paths inside the tests themselves:
 
 ```bash
-# Execute full CTest suite (13/13 test suites pass 100%):
+# Execute full CTest suite (18/18 tests pass):
 ctest --test-dir build --output-on-failure
 
 # Generate line coverage report:

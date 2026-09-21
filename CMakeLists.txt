@@ -210,6 +210,8 @@ set_tests_properties(SimpleCliInvalidArg PROPERTIES WILL_FAIL TRUE)
 add_test(NAME SubscriberCliHelp COMMAND subscriber --help)
 add_test(NAME SubscriberCliInvalidArg COMMAND subscriber --invalid-arg)
 set_tests_properties(SubscriberCliInvalidArg PROPERTIES WILL_FAIL TRUE)
+add_test(NAME SubscriberCliMissingEndpoint COMMAND subscriber -e)
+set_tests_properties(SubscriberCliMissingEndpoint PROPERTIES WILL_FAIL TRUE)
 
 if(BUILD_VIEWER)
   add_test(NAME SimpleViewerCliHelp COMMAND simple_viewer --help)
