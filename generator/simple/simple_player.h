@@ -38,8 +38,22 @@ class SimplePlayer {
  public:
   SimplePlayer() = default;
 
-  SimplePlayer(uint64_t id, float x, float y, float z = 1.5f, float vx = 0.0f, float vy = 0.0f)
-      : id_(id), x_(x), y_(y), z_(z), vx_(vx), vy_(vy) {}
+  SimplePlayer(uint64_t id, float x, float y, float z = 1.5f, float vx = 0.0f, float vy = 0.0f,
+               float field_length_m = kFieldMax, float field_width_m = kFieldMax)
+      : id_(id),
+        x_(x),
+        y_(y),
+        z_(z),
+        vx_(vx),
+        vy_(vy),
+        field_length_m_(field_length_m),
+        field_width_m_(field_width_m) {}
+
+  /// \brief Sets or updates the field boundaries for kinematics and clamping.
+  void SetFieldBounds(float length_m, float width_m) {
+    field_length_m_ = length_m;
+    field_width_m_ = width_m;
+  }
 
   /// \brief Integrates acceleration, clamps sprint velocity, and performs elastic bounces.
   void Step(float dt, std::mt19937& rng) {
@@ -59,12 +73,12 @@ class SimplePlayer {
       vy_ *= scale;
     }
 
-    x_ = std::clamp(x_ + vx_ * dt, 0.0f, kFieldMax);
-    y_ = std::clamp(y_ + vy_ * dt, 0.0f, kFieldMax);
+    x_ = std::clamp(x_ + vx_ * dt, 0.0f, field_length_m_);
+    y_ = std::clamp(y_ + vy_ * dt, 0.0f, field_width_m_);
 
-    if (x_ <= 0.0f || x_ >= kFieldMax)
+    if (x_ <= 0.0f || x_ >= field_length_m_)
       vx_ = (x_ <= 0.0f ? std::abs(vx_) : -std::abs(vx_));
-    if (y_ <= 0.0f || y_ >= kFieldMax)
+    if (y_ <= 0.0f || y_ >= field_width_m_)
       vy_ = (y_ <= 0.0f ? std::abs(vy_) : -std::abs(vy_));
   }
 
@@ -75,8 +89,8 @@ class SimplePlayer {
     out.set_timestamp_ms(ts_ms);
 
     auto* pos = out.mutable_position_m();
-    pos->set_x_m(std::clamp(x_ + d_noise(rng), 0.0f, kFieldMax));
-    pos->set_y_m(std::clamp(y_ + d_noise(rng), 0.0f, kFieldMax));
+    pos->set_x_m(std::clamp(x_ + d_noise(rng), 0.0f, field_length_m_));
+    pos->set_y_m(std::clamp(y_ + d_noise(rng), 0.0f, field_width_m_));
     pos->set_z_m(std::max(0.0f, z_ + d_noise(rng)));
   }
 
@@ -88,6 +102,8 @@ class SimplePlayer {
   [[nodiscard]] float Vx() const { return vx_; }
   [[nodiscard]] float Vy() const { return vy_; }
   [[nodiscard]] float Speed() const { return std::sqrt(vx_ * vx_ + vy_ * vy_); }
+  [[nodiscard]] float FieldLengthM() const { return field_length_m_; }
+  [[nodiscard]] float FieldWidthM() const { return field_width_m_; }
 
  private:
   uint64_t id_{0};
@@ -96,6 +112,8 @@ class SimplePlayer {
   float z_{1.5f};
   float vx_{0.0f};
   float vy_{0.0f};
+  float field_length_m_{kFieldMax};
+  float field_width_m_{kFieldMax};
 };
 
 inline uint64_t NowMs() {
@@ -107,18 +125,33 @@ inline uint64_t NowMs() {
 inline std::array<SimplePlayer, kNumSensors> CreateDefaultPlayers() {
   std::array<SimplePlayer, kNumSensors> players;
   for (uint64_t id = 1; id <= kNumSensors; ++id) {
-    players[id - 1] = SimplePlayer(id, 20.0f + id * 5.0f, 20.0f + id * 5.0f, 1.5f, 0.0f, 0.0f);
+    players[id - 1] = SimplePlayer(id, 20.0f + id * 5.0f, 20.0f + id * 5.0f, 1.5f, 0.0f, 0.0f,
+                                   kFieldMax, kFieldMax);
   }
   return players;
 }
 
-inline std::vector<SimplePlayer> CreateCustomPlayers(size_t count) {
+inline std::vector<SimplePlayer> CreateCustomPlayers(size_t count, float field_length_m = kFieldMax,
+                                                     float field_width_m = kFieldMax) noexcept {
   std::vector<SimplePlayer> players;
   players.reserve(count);
+  const float margin_x = field_length_m * 0.1f;
+  const float margin_y = field_width_m * 0.1f;
+  const float usable_len = field_length_m * 0.8f;
+  const float usable_wid = field_width_m * 0.8f;
+  const size_t cols = std::max<size_t>(1, static_cast<size_t>(std::ceil(std::sqrt(count))));
+  const size_t rows = std::max<size_t>(1, (count + cols - 1) / cols);
+
   for (uint64_t id = 1; id <= count; ++id) {
-    const float init_x = 10.0f + static_cast<float>((id - 1) % 10) * 8.0f;
-    const float init_y = 10.0f + static_cast<float>(((id - 1) / 10) % 10) * 8.0f;
-    players.emplace_back(id, init_x, init_y, 1.5f, 0.0f, 0.0f);
+    const size_t col = (id - 1) % cols;
+    const size_t row = (id - 1) / cols;
+    const float init_x =
+        margin_x + (cols > 1 ? (static_cast<float>(col) / static_cast<float>(cols - 1)) * usable_len
+                             : usable_len * 0.5f);
+    const float init_y =
+        margin_y + (rows > 1 ? (static_cast<float>(row) / static_cast<float>(rows - 1)) * usable_wid
+                             : usable_wid * 0.5f);
+    players.emplace_back(id, init_x, init_y, 1.5f, 0.0f, 0.0f, field_length_m, field_width_m);
   }
   return players;
 }

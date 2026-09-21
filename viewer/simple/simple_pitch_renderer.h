@@ -6,13 +6,16 @@
 #define KINEXON_SIMPLE_PITCH_RENDERER_H_
 
 #include <format>
+#include <memory>
 #include <opencv2/core.hpp>
 #include <opencv2/imgproc.hpp>
 #include <string>
 #include <unordered_map>
 
+#include "pitch_renderer.h"
 #include "simple_sensor_track.h"
 #include "simple_view_config.h"
+#include "stadium_preset.h"
 
 namespace kinexon {
 namespace simple_viewer {
@@ -21,27 +24,20 @@ namespace simple_viewer {
 // Simple Pitch Renderer Class
 // ============================================================================
 
-/// \brief Dedicated static renderer for pitch geometry, breadcrumbs, players, and HUD.
+/// \brief Pitch-agnostic composite renderer coordinating pitch geometry,
+/// breadcrumbs, players, and HUD overlays.
 class SimplePitchRenderer {
  public:
+  /// \brief Delegates pitch drawing to the pluggable IPitchRenderer strategy.
+  static void DrawPitch(cv::Mat& canvas, const SimpleViewConfig& config,
+                        const IPitchRenderer& pitch_renderer) {
+    pitch_renderer.DrawPitch(canvas, config);
+  }
+
+  /// \brief Default pitch drawing overload resolving renderer via config.stadium_flag.
   static void DrawPitch(cv::Mat& canvas, const SimpleViewConfig& config) {
-    // 1. Background pitch canvas
-    canvas.setTo(Palette::kGrass);
-
-    // 2. Outer boundary perimeter
-    cv::Point tl = config.ToScreen(0.0f, config.field_width_m);
-    cv::Point br = config.ToScreen(config.field_length_m, 0.0f);
-    cv::rectangle(canvas, cv::Rect(tl, br), Palette::kWhiteLines, 2);
-
-    // 3. Halfway line
-    float half_len = config.field_length_m / 2.0f;
-    cv::line(canvas, config.ToScreen(half_len, 0.0f),
-             config.ToScreen(half_len, config.field_width_m), Palette::kWhiteLines, 2, cv::LINE_AA);
-
-    // 4. Center circle (9.15m radius) and center spot
-    cv::Point center = config.ToScreen(half_len, config.field_width_m / 2.0f);
-    cv::circle(canvas, center, config.ToPixels(9.15f), Palette::kWhiteLines, 2, cv::LINE_AA);
-    cv::circle(canvas, center, 4, Palette::kWhiteLines, -1, cv::LINE_AA);
+    auto default_renderer = CreatePitchRendererFromFlag(config.stadium_flag);
+    default_renderer->DrawPitch(canvas, config);
   }
 
   static void DrawTrails(cv::Mat& canvas,
@@ -85,30 +81,9 @@ class SimplePitchRenderer {
   }
 
   static void DrawHud(cv::Mat& canvas, size_t active_sensors, const SimpleViewConfig& config) {
-    // 1. Semi-transparent dark background banners constrained strictly to HUD ROI rectangles
-    int top_banner_height = config.margin_px - 10;
-    if (top_banner_height > 0) {
-      cv::Rect top_rect(0, 0, config.canvas_width_px, top_banner_height);
-      cv::Mat top_roi = canvas(top_rect);
-      cv::Mat top_overlay = top_roi.clone();
-      top_overlay.setTo(cv::Scalar(15, 20, 25));
-      cv::addWeighted(top_overlay, 0.85, top_roi, 0.15, 0, top_roi);
-    }
-
-    int footer_start_y = config.canvas_height_px - config.margin_px + 10;
-    int footer_banner_height = config.margin_px - 10;
-    if (footer_start_y < config.canvas_height_px && footer_banner_height > 0) {
-      cv::Rect footer_rect(0, footer_start_y, config.canvas_width_px, footer_banner_height);
-      cv::Mat footer_roi = canvas(footer_rect);
-      cv::Mat footer_overlay = footer_roi.clone();
-      footer_overlay.setTo(cv::Scalar(15, 20, 25));
-      cv::addWeighted(footer_overlay, 0.85, footer_roi, 0.15, 0, footer_roi);
-    }
-
     // Top Header Banner (y = 22)
-    std::string header = std::format(
-        "Kinexon Simple LPS Viewer | Active: {} Sensors | Field: {}x{}m", active_sensors,
-        static_cast<int>(config.field_length_m), static_cast<int>(config.field_width_m));
+    std::string header = std::format("Kinexon Simple LPS Viewer | {} | Active: {} Sensors",
+                                     config.stadium_name, active_sensors);
     cv::putText(canvas, header, cv::Point(config.margin_px, 22), cv::FONT_HERSHEY_SIMPLEX, 0.48,
                 Palette::kTextPrimary, 1, cv::LINE_AA);
 
@@ -152,9 +127,11 @@ class SimplePitchRenderer {
                 cv::FONT_HERSHEY_SIMPLEX, 0.38, Palette::kTextSecondary, 1, cv::LINE_AA);
   }
 
+  /// \brief Fully renders a frame using the specified IPitchRenderer.
   static void Render(cv::Mat& canvas, const SimpleViewConfig& config,
-                     const std::unordered_map<uint64_t, SimpleSensorTrack>& tracks) {
-    DrawPitch(canvas, config);
+                     const std::unordered_map<uint64_t, SimpleSensorTrack>& tracks,
+                     const IPitchRenderer& pitch_renderer) {
+    DrawPitch(canvas, config, pitch_renderer);
     if (tracks.empty()) {
       DrawEmptyState(canvas, config);
     } else {
@@ -162,6 +139,13 @@ class SimplePitchRenderer {
       DrawPlayers(canvas, tracks, config);
     }
     DrawHud(canvas, tracks.size(), config);
+  }
+
+  /// \brief Default Render overload using the configured stadium flag.
+  static void Render(cv::Mat& canvas, const SimpleViewConfig& config,
+                     const std::unordered_map<uint64_t, SimpleSensorTrack>& tracks) {
+    auto renderer = CreatePitchRendererFromFlag(config.stadium_flag);
+    Render(canvas, config, tracks, *renderer);
   }
 };
 

@@ -8,6 +8,7 @@
 #include <atomic>
 #include <chrono>
 #include <iostream>
+#include <memory>
 #include <opencv2/highgui.hpp>
 #include <opencv2/imgproc.hpp>
 #include <string>
@@ -15,10 +16,12 @@
 #include <unordered_map>
 #include <utility>
 
+#include "pitch_renderer.h"
 #include "position.pb.h"
 #include "simple_pitch_renderer.h"
 #include "simple_sensor_track.h"
 #include "simple_view_config.h"
+#include "stadium_preset.h"
 #include "util/scoped_engine_run.h"
 #include "zmq/zmq_subscriber.h"
 
@@ -29,7 +32,28 @@ namespace simple_viewer {
 class SimpleViewerEngine {
  public:
   explicit SimpleViewerEngine(SimpleViewConfig config = SimpleViewConfig())
-      : config_(std::move(config)), sub_(config_.endpoint) {}
+      : config_(std::move(config)),
+        sub_(config_.endpoint),
+        pitch_renderer_(CreatePitchRendererFromFlag(config_.stadium_flag)) {}
+
+  SimpleViewerEngine(SimpleViewConfig config, std::unique_ptr<IPitchRenderer> pitch_renderer)
+      : config_(std::move(config)),
+        sub_(config_.endpoint),
+        pitch_renderer_(std::move(pitch_renderer)) {
+    if (!pitch_renderer_) {
+      pitch_renderer_ = CreatePitchRendererFromFlag(config_.stadium_flag);
+    }
+  }
+
+  /// \brief Replaces the active stadium pitch renderer strategy.
+  void SetPitchRenderer(std::unique_ptr<IPitchRenderer> pitch_renderer) {
+    if (pitch_renderer) {
+      pitch_renderer_ = std::move(pitch_renderer);
+    }
+  }
+
+  /// \brief Const accessor to the active IPitchRenderer strategy.
+  [[nodiscard]] const IPitchRenderer& PitchRenderer() const { return *pitch_renderer_; }
 
   /// \brief Drains all queued telemetry packets from ZeroMQ non-blocking.
   /// \return Number of packets processed during this step.
@@ -43,7 +67,9 @@ class SimpleViewerEngine {
   }
 
   /// \brief Renders all visual layers (pitch, trails, athletes, HUD) to canvas.
-  void Render(cv::Mat& canvas) const { SimplePitchRenderer::Render(canvas, config_, tracks_); }
+  void Render(cv::Mat& canvas) const {
+    SimplePitchRenderer::Render(canvas, config_, tracks_, *pitch_renderer_);
+  }
 
   /// \brief Allocates an uninitialized canvas sized according to configured pitch geometry.
   cv::Mat CreateCanvas() const {
@@ -51,7 +77,7 @@ class SimpleViewerEngine {
   }
 
   /// \brief Generates a fully rendered off-screen canvas with all visual layers.
-  cv::Mat RenderFrame() const {
+  cv::Mat RenderFrame() const noexcept {
     cv::Mat canvas = CreateCanvas();
     Render(canvas);
     return canvas;
@@ -160,6 +186,7 @@ class SimpleViewerEngine {
   SimpleViewConfig config_;
   ZmqSubscriber sub_;
   std::unordered_map<uint64_t, SimpleSensorTrack> tracks_;
+  std::unique_ptr<IPitchRenderer> pitch_renderer_;
   Position msg_;
   std::atomic<bool> running_{false};
   friend class kinexon::ScopedEngineRun<SimpleViewerEngine>;

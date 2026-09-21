@@ -4,8 +4,10 @@
 # run.sh - All-in-one build, launch, and orchestration runner script.
 #
 # Usage:
-#   ./run.sh                  # Runs Simple Generator + Subscriber
-#   ./run.sh --viewer         # Runs Simple Generator + Simple Viewer
+#   ./run.sh                  # Runs Simple Generator + Subscriber (100x100m)
+#   ./run.sh --viewer         # Runs Simple Generator + Simple Viewer (100x100m)
+#   ./run.sh --fifa --viewer  # Runs Generator (105x68m) + Simple Viewer (FIFA pitch)
+#   ./run.sh --nba --viewer   # Runs Generator (28.65x15.24m) + Simple Viewer (NBA court)
 #
 
 set -e
@@ -18,12 +20,50 @@ echo "==> Building project..."
 cmake -B build -S .
 cmake --build build -j$(nproc)
 
-# 2. Check for --viewer flag
+# 2. Parse command-line flags and translate stadium presets
 USE_VIEWER=0
-for arg in "$@"; do
-    if [ "$arg" = "--viewer" ]; then
-        USE_VIEWER=1
-    fi
+FIELD_LEN=100
+FIELD_WID=100
+STADIUM_FLAG=""
+EXTRA_ARGS=()
+
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --viewer|-v)
+            USE_VIEWER=1
+            shift
+            ;;
+        --fifa|--fifa-regulation|--fifa_regulation)
+            FIELD_LEN=105
+            FIELD_WID=68
+            STADIUM_FLAG="--fifa"
+            shift
+            ;;
+        --nba|--nba-court|--nba_court|--basketball)
+            FIELD_LEN=28.65
+            FIELD_WID=15.24
+            STADIUM_FLAG="--nba"
+            shift
+            ;;
+        --standard)
+            FIELD_LEN=100
+            FIELD_WID=100
+            STADIUM_FLAG="--standard"
+            shift
+            ;;
+        -l|--length|--field-length|--field_length)
+            FIELD_LEN="$2"
+            shift 2
+            ;;
+        -w|--width|--field-width|--field_width)
+            FIELD_WID="$2"
+            shift 2
+            ;;
+        *)
+            EXTRA_ARGS+=("$1")
+            shift
+            ;;
+    esac
 done
 
 GEN_BIN="./build/simple"
@@ -59,14 +99,24 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
-# 4. Launch generator in the background
-echo "==> Starting Generator -> $GEN_BIN"
-"$GEN_BIN" &
+# 4. Launch generator in the background (passed strictly field dimensions)
+echo "==> Starting Generator -> $GEN_BIN --length $FIELD_LEN --width $FIELD_WID"
+"$GEN_BIN" --length "$FIELD_LEN" --width "$FIELD_WID" &
 GEN_PID=$!
 
 # Brief pause to allow ZeroMQ to bind the socket endpoint
 sleep 0.5
 
 # 5. Launch client in the foreground (Ctrl+C exits both processes cleanly)
-echo "==> Starting $CLIENT_NAME -> $CLIENT_BIN (Press Ctrl+C or 'q' to stop)"
-"$CLIENT_BIN"
+CLIENT_ARGS=()
+if [ "$USE_VIEWER" -eq 1 ]; then
+    if [ -n "$STADIUM_FLAG" ]; then
+        CLIENT_ARGS+=("$STADIUM_FLAG")
+    fi
+fi
+if [ ${#EXTRA_ARGS[@]} -gt 0 ]; then
+    CLIENT_ARGS+=("${EXTRA_ARGS[@]}")
+fi
+
+echo "==> Starting $CLIENT_NAME -> $CLIENT_BIN ${CLIENT_ARGS[*]} (Press Ctrl+C or 'q' to stop)"
+"$CLIENT_BIN" "${CLIENT_ARGS[@]}"

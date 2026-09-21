@@ -40,6 +40,8 @@ struct SimpleViewConfig {
 
   std::string endpoint{"tcp://localhost:5556"};
   std::string window_title{"Kinexon Simple LPS Viewer (100x100m)"};
+  std::string stadium_flag{"--standard"};
+  std::string stadium_name{"Standard Pitch (100x100m)"};
   std::string snapshot_path;
   int snapshot_frames{15};
   float snapshot_duration_s{0.0f};
@@ -49,16 +51,59 @@ struct SimpleViewConfig {
 
   SimpleViewConfig() { RecalculateDimensions(); }
 
+  void SetFifa() {
+    field_length_m = 105.0f;
+    field_width_m = 68.0f;
+    scale_px_per_m = 10.0f;
+    stadium_flag = "--fifa";
+    stadium_name = "FIFA Regulation Pitch (105x68m)";
+    RecalculateDimensions();
+  }
+
+  void SetNba() {
+    field_length_m = 28.65f;
+    field_width_m = 15.24f;
+    scale_px_per_m = 28.0f;
+    stadium_flag = "--nba";
+    stadium_name = "NBA Basketball Court (28.65x15.24m)";
+    RecalculateDimensions();
+  }
+
+  void SetStandard() {
+    field_length_m = 100.0f;
+    field_width_m = 100.0f;
+    scale_px_per_m = 8.0f;
+    stadium_flag = "--standard";
+    stadium_name = "Standard Pitch (100x100m)";
+    RecalculateDimensions();
+  }
+
   void SetDimensions(float length_m, float width_m) {
     field_length_m = length_m;
     field_width_m = width_m;
+    if (std::abs(length_m - 105.0f) < 0.1f && std::abs(width_m - 68.0f) < 0.1f) {
+      stadium_flag = "--fifa";
+      stadium_name = "FIFA Regulation Pitch (105x68m)";
+      scale_px_per_m = 10.0f;
+    } else if (std::abs(length_m - 28.65f) < 0.1f && std::abs(width_m - 15.24f) < 0.1f) {
+      stadium_flag = "--nba";
+      stadium_name = "NBA Basketball Court (28.65x15.24m)";
+      scale_px_per_m = 28.0f;
+    } else if (std::abs(length_m - 100.0f) < 0.1f && std::abs(width_m - 100.0f) < 0.1f) {
+      stadium_flag = "--standard";
+      stadium_name = "Standard Pitch (100x100m)";
+      scale_px_per_m = 8.0f;
+    } else {
+      stadium_flag = "--custom";
+      stadium_name = std::format("Custom Pitch ({:.0f}x{:.0f}m)", length_m, width_m);
+    }
     RecalculateDimensions();
   }
 
   void RecalculateDimensions() {
     canvas_width_px = static_cast<int>(std::round(field_length_m * scale_px_per_m)) + 2 * margin_px;
     canvas_height_px = static_cast<int>(std::round(field_width_m * scale_px_per_m)) + 2 * margin_px;
-    window_title = std::format("Kinexon Simple LPS Viewer ({}x{}m)",
+    window_title = std::format("Kinexon Simple LPS Viewer - {} ({}x{}m)", stadium_name,
                                static_cast<int>(field_length_m), static_cast<int>(field_width_m));
   }
 
@@ -90,6 +135,8 @@ inline void PrintViewerUsage(const char* prog) {
       << "  -l, --length <meters>    Pitch length in meters (default: 100.0)\n"
       << "  -w, --width <meters>     Pitch width in meters (default: 100.0)\n"
       << "  --fifa                   Configure standard FIFA regulation pitch (105x68m)\n"
+      << "  --nba                    Configure standard NBA basketball court (28.65x15.24m)\n"
+      << "  --standard               Configure standard square pitch (100x100m)\n"
       << "  --snapshot <path>        Save canvas screenshot to image file and exit\n"
       << "  --frames <count>         Number of frames before saving snapshot (default: 15)\n"
       << "  --duration <seconds>     Seconds to capture before saving snapshot\n"
@@ -97,10 +144,11 @@ inline void PrintViewerUsage(const char* prog) {
       << "Examples:\n"
       << "  " << prog << "\n"
       << "  " << prog << " --fifa\n"
+      << "  " << prog << " --nba\n"
       << "  " << prog << " --snapshot /tmp/pitch.png --frames 30\n";
 }
 
-inline SimpleViewConfig ParseSimpleViewerCommandLine(int argc, char* argv[]) {
+inline SimpleViewConfig ParseSimpleViewerCommandLine(int argc, char* argv[]) noexcept {
   SimpleViewConfig config;
   for (int i = 1; i < argc; ++i) {
     std::string norm_arg(argv[i]);
@@ -123,7 +171,11 @@ inline SimpleViewConfig ParseSimpleViewerCommandLine(int argc, char* argv[]) {
         config.field_width_m = std::stof(argv[++i]);
         config.RecalculateDimensions();
       } else if (norm_arg == "--fifa" || norm_arg == "--fifa-regulation") {
-        config.SetDimensions(105.0f, 68.0f);
+        config.SetFifa();
+      } else if (norm_arg == "--nba" || norm_arg == "--nba-court" || norm_arg == "--basketball") {
+        config.SetNba();
+      } else if (norm_arg == "--standard") {
+        config.SetStandard();
       } else if (norm_arg == "--snapshot" && i + 1 < argc) {
         config.snapshot_path = argv[++i];
       } else if (norm_arg == "--frames" && i + 1 < argc) {

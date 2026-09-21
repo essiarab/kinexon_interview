@@ -30,6 +30,8 @@ struct SimpleGeneratorConfig {
   std::string endpoint{"tcp://*:5556"};
   size_t num_players{kNumSensors};  // 10 players
   int frequency_hz{kFrequencyHz};   // 10 Hz
+  float field_length_m{kFieldMax};  // 100 m
+  float field_width_m{kFieldMax};   // 100 m
   bool help_requested{false};
   bool error{false};
   std::string error_msg;
@@ -42,14 +44,16 @@ inline void PrintSimpleGeneratorUsage(const char* prog) {
             << "  -e, --endpoint <url>   ZeroMQ publisher endpoint (default: tcp://*:5556)\n"
             << "  -n, --players <count>  Number of athletes to simulate (default: 10)\n"
             << "  -r, --rate <hz>        Simulation tick rate in Hz (default: 10)\n"
+            << "  -l, --length <meters>  Field length in meters (default: 100.0)\n"
+            << "  -w, --width <meters>   Field width in meters (default: 100.0)\n"
             << "  -h, --help             Display this help message and exit\n\n"
             << "Examples:\n"
             << "  " << prog << "\n"
             << "  " << prog << " -e tcp://*:5556 -n 10 -r 10\n"
-            << "  " << prog << " --players 22 --rate 20\n";
+            << "  " << prog << " --players 22 --rate 20 --length 105 --width 68\n";
 }
 
-inline SimpleGeneratorConfig ParseSimpleGeneratorCommandLine(int argc, char* argv[]) {
+inline SimpleGeneratorConfig ParseSimpleGeneratorCommandLine(int argc, char* argv[]) noexcept {
   SimpleGeneratorConfig config;
   for (int i = 1; i < argc; ++i) {
     const std::string arg = argv[i];
@@ -77,6 +81,27 @@ inline SimpleGeneratorConfig ParseSimpleGeneratorCommandLine(int argc, char* arg
         return config;
       }
       config.frequency_hz = std::max(1, std::atoi(argv[++i]));
+    } else if (arg == "-l" || arg == "--length" || arg == "--field-length" ||
+               arg == "--field_length") {
+      if (i + 1 >= argc) {
+        config.error = true;
+        config.error_msg = arg + " requires length in meters.";
+        return config;
+      }
+      config.field_length_m = std::stof(argv[++i]);
+    } else if (arg == "-w" || arg == "--width" || arg == "--field-width" ||
+               arg == "--field_width") {
+      if (i + 1 >= argc) {
+        config.error = true;
+        config.error_msg = arg + " requires width in meters.";
+        return config;
+      }
+      config.field_width_m = std::stof(argv[++i]);
+    } else if (arg == "--fifa" || arg == "--fifa-regulation" || arg == "--fifa_regulation" ||
+               arg == "--nba" || arg == "--nba-court" || arg == "--nba_court" ||
+               arg == "--basketball" || arg == "--standard") {
+      // Ignored per architecture specification: generator receives dimension metrics only
+      continue;
     } else {
       config.error = true;
       config.error_msg = "Unknown option or unexpected positional argument: " + arg;
@@ -94,14 +119,18 @@ inline SimpleGeneratorConfig ParseSimpleGeneratorCommandLine(int argc, char* arg
 class SimpleEngine {
  public:
   explicit SimpleEngine(const SimpleGeneratorConfig& config)
-      : SimpleEngine(config.endpoint, config.num_players, config.frequency_hz) {}
+      : SimpleEngine(config.endpoint, config.num_players, config.frequency_hz,
+                     config.field_length_m, config.field_width_m) {}
 
   explicit SimpleEngine(std::string endpoint = "tcp://*:5556", size_t num_players = kNumSensors,
-                        int frequency_hz = kFrequencyHz)
+                        int frequency_hz = kFrequencyHz, float field_length_m = kFieldMax,
+                        float field_width_m = kFieldMax)
       : endpoint_(std::move(endpoint)),
         frequency_hz_(frequency_hz > 0 ? frequency_hz : kFrequencyHz),
+        field_length_m_(field_length_m > 0.0f ? field_length_m : kFieldMax),
+        field_width_m_(field_width_m > 0.0f ? field_width_m : kFieldMax),
         pub_(endpoint_),
-        players_(CreateCustomPlayers(num_players)) {}
+        players_(CreateCustomPlayers(num_players, field_length_m_, field_width_m_)) {}
 
   /// \brief Advances all athletes by one delta tick and publishes telemetry.
   void Step() {
@@ -119,7 +148,8 @@ class SimpleEngine {
     ScopedEngineRun guard(this);
 
     std::cout << "[Simple] Broadcasting on " << endpoint_ << " at " << frequency_hz_ << " Hz ("
-              << players_.size() << " athletes)\n";
+              << players_.size() << " athletes) | Field: " << field_length_m_ << "x"
+              << field_width_m_ << "m\n";
 
     const auto interval = std::chrono::microseconds(1'000'000 / frequency_hz_);
     auto next_tick = std::chrono::steady_clock::now();
@@ -142,10 +172,14 @@ class SimpleEngine {
 
   const std::vector<SimplePlayer>& Players() const { return players_; }
   int FrequencyHz() const { return frequency_hz_; }
+  [[nodiscard]] float FieldLengthM() const { return field_length_m_; }
+  [[nodiscard]] float FieldWidthM() const { return field_width_m_; }
 
  private:
   std::string endpoint_;
   int frequency_hz_{kFrequencyHz};
+  float field_length_m_{kFieldMax};
+  float field_width_m_{kFieldMax};
   ZmqPublisher pub_;
   std::vector<SimplePlayer> players_;
   std::mt19937 rng_{std::random_device{}()};

@@ -9,6 +9,10 @@ param(
     [Alias("v")]
     [switch]$Viewer,
 
+    [switch]$Fifa,
+
+    [switch]$Nba,
+
     [Parameter(ValueFromRemainingArguments = $true)]
     [string[]]$RemainingArgs
 )
@@ -16,6 +20,12 @@ param(
 $argsList = @()
 if ($Viewer) {
     $argsList += "--viewer"
+}
+if ($Fifa) {
+    $argsList += "--fifa"
+}
+if ($Nba) {
+    $argsList += "--nba"
 }
 if ($RemainingArgs) {
     $argsList += $RemainingArgs
