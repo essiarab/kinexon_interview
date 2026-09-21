@@ -1356,4 +1356,3 @@ TEST(SimpleViewerEngineTest, SwitchPitchEnumsAndFlags) {
 }  // namespace
 }  // namespace simple_viewer
 }  // namespace kinexon
-

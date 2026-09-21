@@ -76,12 +76,15 @@ class SimpleSensorTrack {
     float prev_y = y_;
     uint64_t prev_ts = timestamp_ms_;
 
-    sensor_id_ = msg.sensorid();
+    uint64_t msg_sid = msg.sensorid();
+    if (sensor_id_ != msg_sid || color_ == Palette::kTextPrimary) {
+      sensor_id_ = msg_sid;
+      color_ = Palette::GetSensorColor(sensor_id_);
+    }
     x_ = msg.position_m().x_m();
     y_ = msg.position_m().y_m();
     z_ = msg.position_m().z_m();
     timestamp_ms_ = msg.has_timestamp_ms() ? msg.timestamp_ms() : 0;
-    color_ = Palette::GetSensorColor(sensor_id_);
 
     if (prev_ts > 0 && timestamp_ms_ > prev_ts) {
       double dt = static_cast<double>(timestamp_ms_ - prev_ts) / 1000.0;

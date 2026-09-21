@@ -46,12 +46,20 @@ class SimplePitchRenderer {
     for (const auto& [sid, track] : tracks) {
       (void)sid;
       const auto& trail = track.Trail();
+      if (trail.empty()) {
+        continue;
+      }
+      // Performance Optimization: Cache starting screen coordinate p1 once per track,
+      // reuse p1 = p2 across segment iterations, and precompute inv_trail_size
+      // to eliminate redundant ToScreen projection calculations and division operations.
+      cv::Point2i p1 = config.ToScreen(trail[0].x, trail[0].y);
+      const float inv_trail_size = 1.0f / static_cast<float>(trail.size());
       for (size_t i = 1; i < trail.size(); ++i) {
-        float alpha = static_cast<float>(i) / static_cast<float>(trail.size());
+        float alpha = static_cast<float>(i) * inv_trail_size;
         cv::Scalar trail_color = track.Color() * alpha;
-        cv::Point2i p1 = config.ToScreen(trail[i - 1].x, trail[i - 1].y);
         cv::Point2i p2 = config.ToScreen(trail[i].x, trail[i].y);
         cv::line(canvas, p1, p2, trail_color, 2, cv::LINE_AA);
+        p1 = p2;
       }
     }
   }
@@ -69,8 +77,10 @@ class SimplePitchRenderer {
         const float ux = std::cos(screen_angle);
         const float uy = std::sin(screen_angle);
 
-        // Chevron points: tip at R=19, base wings at R=11 spread +/- 6px
-        std::vector<cv::Point> pts = {
+        // Chevron points: tip at R=19, base wings at R=11 spread +/- 6px.
+        // Performance Optimization: Use stack-allocated arrays instead of std::vector
+        // to bypass heap allocation/deallocation on every frame.
+        const cv::Point pts[3] = {
             cv::Point(pos.x + static_cast<int>(std::round(19.0f * ux)),
                       pos.y + static_cast<int>(std::round(19.0f * uy))),
             cv::Point(pos.x + static_cast<int>(std::round(11.0f * ux - 6.0f * uy)),
@@ -79,11 +89,13 @@ class SimplePitchRenderer {
                       pos.y + static_cast<int>(std::round(11.0f * uy - 6.0f * ux)))};
 
         // Shadow and filled chevron
-        std::vector<cv::Point> shadow_pts = {pts[0] + cv::Point(1, 1), pts[1] + cv::Point(1, 1),
-                                             pts[2] + cv::Point(1, 1)};
-        cv::fillConvexPoly(canvas, shadow_pts, cv::Scalar(0, 0, 0), cv::LINE_AA);
-        cv::fillConvexPoly(canvas, pts, cv::Scalar(255, 255, 255), cv::LINE_AA);
-        cv::polylines(canvas, pts, true, cv::Scalar(30, 30, 30), 1, cv::LINE_AA);
+        const cv::Point shadow_pts[3] = {pts[0] + cv::Point(1, 1), pts[1] + cv::Point(1, 1),
+                                         pts[2] + cv::Point(1, 1)};
+        cv::fillConvexPoly(canvas, shadow_pts, 3, cv::Scalar(0, 0, 0), cv::LINE_AA);
+        cv::fillConvexPoly(canvas, pts, 3, cv::Scalar(255, 255, 255), cv::LINE_AA);
+        const cv::Point* pts_ptr = pts;
+        int npts = 3;
+        cv::polylines(canvas, &pts_ptr, &npts, 1, true, cv::Scalar(30, 30, 30), 1, cv::LINE_AA);
       }
 
       // Drop shadow
@@ -120,9 +132,9 @@ class SimplePitchRenderer {
 
     // Bottom Footer Legend
     int bottom_y = config.canvas_height_px - 16;
-    std::string legend = std::format(
-        "Simple 2D tracking view | Velocity chevrons | Trails: {} | 1:Std 2:FIFA 3:NBA",
-        show_trails ? "ON" : "OFF");
+    std::string legend =
+        std::format("Simple 2D tracking view | Velocity chevrons | Trails: {} | 1:Std 2:FIFA 3:NBA",
+                    show_trails ? "ON" : "OFF");
     cv::putText(canvas, legend, cv::Point(config.margin_px, bottom_y), cv::FONT_HERSHEY_SIMPLEX,
                 0.36, Palette::kTextSecondary, 1, cv::LINE_AA);
   }

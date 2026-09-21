@@ -144,7 +144,8 @@ class SimpleViewerEngine {
   void SwitchPitch(const std::string& flag) {
     if (flag == "--fifa" || flag == "fifa" || flag == "--fifa-regulation") {
       SwitchPitch(StadiumType::kFifa);
-    } else if (flag == "--nba" || flag == "nba" || flag == "--nba-court" || flag == "--basketball") {
+    } else if (flag == "--nba" || flag == "nba" || flag == "--nba-court" ||
+               flag == "--basketball") {
       SwitchPitch(StadiumType::kNba);
     } else {
       SwitchPitch(StadiumType::kStandard);
@@ -205,7 +206,8 @@ class SimpleViewerEngine {
               << "[SimpleViewer] Pitch: " << config_.field_length_m << "x" << config_.field_width_m
               << "m | Resolution: " << config_.canvas_width_px << "x" << config_.canvas_height_px
               << "\n"
-              << "[SimpleViewer] Hotkeys: [Space] Pause | [T] Trails | [1-3] Pitch | [S] Snap | [Q] Quit\n";
+              << "[SimpleViewer] Hotkeys: [Space] Pause | [T] Trails | [1-3] Pitch | [S] Snap | "
+                 "[Q] Quit\n";
 
     while (running_) {
       if (!paused_) {
