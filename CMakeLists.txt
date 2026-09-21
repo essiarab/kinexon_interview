@@ -52,6 +52,11 @@ find_package(Threads REQUIRED)
 
 include(FetchContent)
 
+# Extracted URL downloads get the extraction time as their timestamp (CMake >= 3.24 warns otherwise).
+if(POLICY CMP0135)
+  cmake_policy(SET CMP0135 NEW)
+endif()
+
 find_package(cppzmq QUIET)
 if(NOT cppzmq_FOUND)
   set(CPPZMQ_BUILD_TESTS OFF CACHE BOOL "" FORCE)
@@ -89,6 +94,7 @@ target_link_libraries(kinexon_zmq INTERFACE cppzmq)
 add_executable(simple
     generator/simple/main.cpp
     generator/simple/simple_engine.h
+    generator/simple/simple_generator_config.h
     generator/simple/simple_player.h
 )
 target_include_directories(simple PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/generator/simple)
@@ -122,6 +128,10 @@ if(BUILD_VIEWER)
       viewer/simple/hud_renderer.h
       viewer/simple/pitch_renderer.h
       viewer/simple/scene_renderer.h
+      viewer/simple/standard_pitch.h
+      viewer/simple/fifa.h
+      viewer/simple/nba.h
+      viewer/simple/stadium_preset.h
       viewer/simple/simple_viewer_engine.h
   )
   target_include_directories(simple_viewer PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/viewer/simple ${OpenCV_INCLUDE_DIRS})
@@ -141,117 +151,117 @@ endif()
 # 6. Automated Unit Tests (GoogleTest)
 # ============================================================================
 if(BUILD_TESTS)
-FetchContent_Declare(
-    googletest
-    URL https://github.com/google/googletest/archive/refs/tags/v1.14.0.zip
-)
-set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
-FetchContent_MakeAvailable(googletest)
-
-# Simple Generator Unit Tests
-add_executable(simple_tests
-    generator/simple/tests/simple_player_test.cpp
-    generator/simple/tests/simple_engine_test.cpp
-    generator/simple/tests/simple_generator_config_test.cpp
-)
-target_include_directories(simple_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/generator/simple)
-target_link_libraries(simple_tests PRIVATE kinexon_proto kinexon_zmq GTest::gtest_main)
-add_test(NAME SimpleTests COMMAND simple_tests)
-
-# Subscriber Unit Tests
-add_executable(subscriber_tests
-    subscriber/tests/sensor_state_test.cpp
-    subscriber/tests/subscriber_engine_test.cpp
-)
-target_include_directories(subscriber_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/subscriber)
-target_link_libraries(subscriber_tests PRIVATE kinexon_proto kinexon_zmq GTest::gtest_main)
-add_test(NAME SubscriberTests COMMAND subscriber_tests)
-
-# Simple Viewer Unit Tests
-if(BUILD_VIEWER)
-  add_executable(simple_viewer_tests
-      viewer/simple/tests/simple_view_config_test.cpp
-      viewer/simple/tests/command_line_parser_test.cpp
-      viewer/simple/tests/simple_sensor_track_test.cpp
-      viewer/simple/tests/track_manager_test.cpp
-      viewer/simple/tests/input_controller_test.cpp
-      viewer/simple/tests/snapshot_runner_test.cpp
-      viewer/simple/tests/viewer_window_test.cpp
-      viewer/simple/tests/pitch_renderer_test.cpp
-      viewer/simple/tests/player_renderer_test.cpp
-      viewer/simple/tests/hud_renderer_test.cpp
-      viewer/simple/tests/scene_renderer_test.cpp
-      viewer/simple/tests/simple_viewer_engine_test.cpp
+  FetchContent_Declare(
+      googletest
+      URL https://github.com/google/googletest/archive/refs/tags/v1.14.0.zip
   )
-  target_include_directories(simple_viewer_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/viewer/simple ${OpenCV_INCLUDE_DIRS})
-  target_link_libraries(simple_viewer_tests PRIVATE kinexon_proto kinexon_zmq ${OpenCV_LIBS} GTest::gtest_main)
-  add_test(NAME SimpleViewerTests COMMAND simple_viewer_tests)
-endif()
+  set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
+  FetchContent_MakeAvailable(googletest)
 
-# ZeroMQ Transport Library Unit Tests
-add_executable(zmq_tests lib/zmq/tests/zmq_test.cpp)
-target_include_directories(zmq_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/lib)
-target_link_libraries(zmq_tests PRIVATE kinexon_proto kinexon_zmq GTest::gtest_main)
-add_test(NAME ZmqTests COMMAND zmq_tests)
+  # Simple Generator Unit Tests
+  add_executable(simple_tests
+      generator/simple/tests/simple_player_test.cpp
+      generator/simple/tests/simple_engine_test.cpp
+      generator/simple/tests/simple_generator_config_test.cpp
+  )
+  target_include_directories(simple_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/generator/simple)
+  target_link_libraries(simple_tests PRIVATE kinexon_proto kinexon_zmq GTest::gtest_main)
+  add_test(NAME SimpleTests COMMAND simple_tests)
 
-# Utility Library Unit Tests
-add_executable(util_tests lib/util/tests/util_test.cpp)
-target_include_directories(util_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/lib)
-target_link_libraries(util_tests PRIVATE kinexon_zmq GTest::gtest_main)
-add_test(NAME UtilTests COMMAND util_tests)
+  # Subscriber Unit Tests
+  add_executable(subscriber_tests
+      subscriber/tests/sensor_state_test.cpp
+      subscriber/tests/subscriber_engine_test.cpp
+  )
+  target_include_directories(subscriber_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/subscriber)
+  target_link_libraries(subscriber_tests PRIVATE kinexon_proto kinexon_zmq GTest::gtest_main)
+  add_test(NAME SubscriberTests COMMAND subscriber_tests)
 
-# CLI Integration Tests
-add_test(NAME SimpleCliHelp COMMAND simple --help)
-add_test(NAME SimpleCliInvalidArg COMMAND simple --invalid-arg)
-set_tests_properties(SimpleCliInvalidArg PROPERTIES WILL_FAIL TRUE)
-
-add_test(NAME SubscriberCliHelp COMMAND subscriber --help)
-add_test(NAME SubscriberCliInvalidArg COMMAND subscriber --invalid-arg)
-set_tests_properties(SubscriberCliInvalidArg PROPERTIES WILL_FAIL TRUE)
-add_test(NAME SubscriberCliMissingEndpoint COMMAND subscriber -e)
-set_tests_properties(SubscriberCliMissingEndpoint PROPERTIES WILL_FAIL TRUE)
-
-# Transport errors must exit cleanly with an error (a crash/abort fails WILL_FAIL tests too).
-add_test(NAME SimpleCliBadEndpoint COMMAND simple -e bogus://endpoint)
-add_test(NAME SubscriberCliBadEndpoint COMMAND subscriber -e bogus://endpoint)
-set_tests_properties(SimpleCliBadEndpoint SubscriberCliBadEndpoint PROPERTIES WILL_FAIL TRUE)
-
-if(BUILD_VIEWER)
-  add_test(NAME SimpleViewerCliHelp COMMAND simple_viewer --help)
-  add_test(NAME SimpleViewerCliInvalidArg COMMAND simple_viewer --length invalid)
-  set_tests_properties(SimpleViewerCliInvalidArg PROPERTIES WILL_FAIL TRUE)
-  add_test(NAME SimpleViewerCliUnknownArg COMMAND simple_viewer --bogus-flag)
-  set_tests_properties(SimpleViewerCliUnknownArg PROPERTIES WILL_FAIL TRUE)
-  add_test(NAME SimpleViewerCliBadEndpoint COMMAND simple_viewer -e bogus://endpoint)
-  set_tests_properties(SimpleViewerCliBadEndpoint PROPERTIES WILL_FAIL TRUE)
-  add_test(NAME SimpleViewerCliSnapshot
-           COMMAND simple_viewer --snapshot ${CMAKE_CURRENT_BINARY_DIR}/cli_test.png --frames 1)
-  add_test(NAME SimpleViewerCliSnapshotBadExtension
-           COMMAND simple_viewer --snapshot ${CMAKE_CURRENT_BINARY_DIR}/cli_test.unsupported
-                   --duration 0.1)
-  set_tests_properties(SimpleViewerCliSnapshotBadExtension PROPERTIES WILL_FAIL TRUE)
-endif()
-
-add_test(NAME SimpleCliInvalidLength COMMAND simple --length abc)
-set_tests_properties(SimpleCliInvalidLength PROPERTIES WILL_FAIL TRUE)
-add_test(NAME SimpleCliNegativePlayers COMMAND simple -n -1)
-set_tests_properties(SimpleCliNegativePlayers PROPERTIES WILL_FAIL TRUE)
-
-find_package(Python3 COMPONENTS Interpreter QUIET)
-if(Python3_Interpreter_FOUND)
-  add_test(NAME CliLifecycleTests COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/test_cli_lifecycle.py ${CMAKE_CURRENT_BINARY_DIR})
-endif()
-
-# Configure LeakSanitizer suppressions automatically for all test targets
-if(ENABLE_SANITIZERS)
-  set(ALL_TEST_NAMES SimpleTests SubscriberTests ZmqTests UtilTests)
+  # Simple Viewer Unit Tests
   if(BUILD_VIEWER)
-    list(APPEND ALL_TEST_NAMES SimpleViewerTests)
+    add_executable(simple_viewer_tests
+        viewer/simple/tests/simple_view_config_test.cpp
+        viewer/simple/tests/command_line_parser_test.cpp
+        viewer/simple/tests/simple_sensor_track_test.cpp
+        viewer/simple/tests/track_manager_test.cpp
+        viewer/simple/tests/input_controller_test.cpp
+        viewer/simple/tests/snapshot_runner_test.cpp
+        viewer/simple/tests/viewer_window_test.cpp
+        viewer/simple/tests/pitch_renderer_test.cpp
+        viewer/simple/tests/player_renderer_test.cpp
+        viewer/simple/tests/hud_renderer_test.cpp
+        viewer/simple/tests/scene_renderer_test.cpp
+        viewer/simple/tests/simple_viewer_engine_test.cpp
+    )
+    target_include_directories(simple_viewer_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/viewer/simple ${OpenCV_INCLUDE_DIRS})
+    target_link_libraries(simple_viewer_tests PRIVATE kinexon_proto kinexon_zmq ${OpenCV_LIBS} GTest::gtest_main)
+    add_test(NAME SimpleViewerTests COMMAND simple_viewer_tests)
   endif()
-  set_tests_properties(${ALL_TEST_NAMES}
-      PROPERTIES ENVIRONMENT "LSAN_OPTIONS=suppressions=${CMAKE_CURRENT_SOURCE_DIR}/tools/lsan.supp"
-  )
-endif()
+
+  # ZeroMQ Transport Library Unit Tests
+  add_executable(zmq_tests lib/zmq/tests/zmq_test.cpp)
+  target_include_directories(zmq_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/lib)
+  target_link_libraries(zmq_tests PRIVATE kinexon_proto kinexon_zmq GTest::gtest_main)
+  add_test(NAME ZmqTests COMMAND zmq_tests)
+
+  # Utility Library Unit Tests
+  add_executable(util_tests lib/util/tests/util_test.cpp)
+  target_include_directories(util_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/lib)
+  target_link_libraries(util_tests PRIVATE kinexon_zmq GTest::gtest_main)
+  add_test(NAME UtilTests COMMAND util_tests)
+
+  # CLI Integration Tests
+  add_test(NAME SimpleCliHelp COMMAND simple --help)
+  add_test(NAME SimpleCliInvalidArg COMMAND simple --invalid-arg)
+  set_tests_properties(SimpleCliInvalidArg PROPERTIES WILL_FAIL TRUE)
+
+  add_test(NAME SubscriberCliHelp COMMAND subscriber --help)
+  add_test(NAME SubscriberCliInvalidArg COMMAND subscriber --invalid-arg)
+  set_tests_properties(SubscriberCliInvalidArg PROPERTIES WILL_FAIL TRUE)
+  add_test(NAME SubscriberCliMissingEndpoint COMMAND subscriber -e)
+  set_tests_properties(SubscriberCliMissingEndpoint PROPERTIES WILL_FAIL TRUE)
+
+  # Transport errors must exit cleanly with an error (a crash/abort fails WILL_FAIL tests too).
+  add_test(NAME SimpleCliBadEndpoint COMMAND simple -e bogus://endpoint)
+  add_test(NAME SubscriberCliBadEndpoint COMMAND subscriber -e bogus://endpoint)
+  set_tests_properties(SimpleCliBadEndpoint SubscriberCliBadEndpoint PROPERTIES WILL_FAIL TRUE)
+
+  if(BUILD_VIEWER)
+    add_test(NAME SimpleViewerCliHelp COMMAND simple_viewer --help)
+    add_test(NAME SimpleViewerCliInvalidArg COMMAND simple_viewer --length invalid)
+    set_tests_properties(SimpleViewerCliInvalidArg PROPERTIES WILL_FAIL TRUE)
+    add_test(NAME SimpleViewerCliUnknownArg COMMAND simple_viewer --bogus-flag)
+    set_tests_properties(SimpleViewerCliUnknownArg PROPERTIES WILL_FAIL TRUE)
+    add_test(NAME SimpleViewerCliBadEndpoint COMMAND simple_viewer -e bogus://endpoint)
+    set_tests_properties(SimpleViewerCliBadEndpoint PROPERTIES WILL_FAIL TRUE)
+    add_test(NAME SimpleViewerCliSnapshot
+             COMMAND simple_viewer --snapshot ${CMAKE_CURRENT_BINARY_DIR}/cli_test.png --frames 1)
+    add_test(NAME SimpleViewerCliSnapshotBadExtension
+             COMMAND simple_viewer --snapshot ${CMAKE_CURRENT_BINARY_DIR}/cli_test.unsupported
+                     --duration 0.1)
+    set_tests_properties(SimpleViewerCliSnapshotBadExtension PROPERTIES WILL_FAIL TRUE)
+  endif()
+
+  add_test(NAME SimpleCliInvalidLength COMMAND simple --length abc)
+  set_tests_properties(SimpleCliInvalidLength PROPERTIES WILL_FAIL TRUE)
+  add_test(NAME SimpleCliNegativePlayers COMMAND simple -n -1)
+  set_tests_properties(SimpleCliNegativePlayers PROPERTIES WILL_FAIL TRUE)
+
+  find_package(Python3 COMPONENTS Interpreter QUIET)
+  if(Python3_Interpreter_FOUND)
+    add_test(NAME CliLifecycleTests COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/test_cli_lifecycle.py ${CMAKE_CURRENT_BINARY_DIR})
+  endif()
+
+  # Configure LeakSanitizer suppressions automatically for all test targets
+  if(ENABLE_SANITIZERS)
+    set(ALL_TEST_NAMES SimpleTests SubscriberTests ZmqTests UtilTests)
+    if(BUILD_VIEWER)
+      list(APPEND ALL_TEST_NAMES SimpleViewerTests)
+    endif()
+    set_tests_properties(${ALL_TEST_NAMES}
+        PROPERTIES ENVIRONMENT "LSAN_OPTIONS=suppressions=${CMAKE_CURRENT_SOURCE_DIR}/tools/lsan.supp"
+    )
+  endif()
 endif()  # BUILD_TESTS
 
 # ============================================================================
