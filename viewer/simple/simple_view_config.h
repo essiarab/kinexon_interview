@@ -43,6 +43,8 @@ struct SimpleViewConfig {
   int snapshot_frames{15};
   float snapshot_duration_s{0.0f};
   bool help_requested{false};
+  bool error{false};
+  std::string error_msg;
 
   SimpleViewConfig() { RecalculateDimensions(); }
 
@@ -104,27 +106,33 @@ inline SimpleViewConfig ParseSimpleViewerCommandLine(int argc, char* argv[]) {
       if (c == '_')
         c = '-';
     }
-    if (norm_arg == "-h" || norm_arg == "--help") {
-      config.help_requested = true;
+    try {
+      if (norm_arg == "-h" || norm_arg == "--help") {
+        config.help_requested = true;
+        return config;
+      } else if (norm_arg == "--endpoint" && i + 1 < argc) {
+        config.endpoint = argv[++i];
+      } else if ((norm_arg == "--length" || norm_arg == "-l" || norm_arg == "--field-length") &&
+                 i + 1 < argc) {
+        config.field_length_m = std::stof(argv[++i]);
+        config.RecalculateDimensions();
+      } else if ((norm_arg == "--width" || norm_arg == "-w" || norm_arg == "--field-width") &&
+                 i + 1 < argc) {
+        config.field_width_m = std::stof(argv[++i]);
+        config.RecalculateDimensions();
+      } else if (norm_arg == "--fifa" || norm_arg == "--fifa-regulation") {
+        config.SetDimensions(105.0f, 68.0f);
+      } else if (norm_arg == "--snapshot" && i + 1 < argc) {
+        config.snapshot_path = argv[++i];
+      } else if (norm_arg == "--frames" && i + 1 < argc) {
+        config.snapshot_frames = std::stoi(argv[++i]);
+      } else if ((norm_arg == "--duration" || norm_arg == "--snapshot-duration") && i + 1 < argc) {
+        config.snapshot_duration_s = std::stof(argv[++i]);
+      }
+    } catch (const std::exception& e) {
+      config.error = true;
+      config.error_msg = "Invalid numeric argument for option " + norm_arg;
       return config;
-    } else if (norm_arg == "--endpoint" && i + 1 < argc) {
-      config.endpoint = argv[++i];
-    } else if ((norm_arg == "--length" || norm_arg == "-l" || norm_arg == "--field-length") &&
-               i + 1 < argc) {
-      config.field_length_m = std::stof(argv[++i]);
-      config.RecalculateDimensions();
-    } else if ((norm_arg == "--width" || norm_arg == "-w" || norm_arg == "--field-width") &&
-               i + 1 < argc) {
-      config.field_width_m = std::stof(argv[++i]);
-      config.RecalculateDimensions();
-    } else if (norm_arg == "--fifa" || norm_arg == "--fifa-regulation") {
-      config.SetDimensions(105.0f, 68.0f);
-    } else if (norm_arg == "--snapshot" && i + 1 < argc) {
-      config.snapshot_path = argv[++i];
-    } else if (norm_arg == "--frames" && i + 1 < argc) {
-      config.snapshot_frames = std::stoi(argv[++i]);
-    } else if ((norm_arg == "--duration" || norm_arg == "--snapshot-duration") && i + 1 < argc) {
-      config.snapshot_duration_s = std::stof(argv[++i]);
     }
   }
   return config;
