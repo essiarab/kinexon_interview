@@ -43,24 +43,10 @@ FIFA regulation pitch (`--fifa`) and NBA court (`--nba`):
 
 ## Architecture Overview
 
-```mermaid
-flowchart TD
-    GEN["<b>Simple Generator</b> (<code>simple</code>)<br/>• Single-threaded zero-allocation simulation<br/>• Semi-implicit Euler integration (x += v·dt)<br/>• Configurable field (default 100x100m)<br/>• Speed clamping [0, 8.5 m/s]<br/>• Elastic boundary reflection"]
-
-    BUS(["<b>ZeroMQ PUB Bus</b> (<code>tcp://*:5556</code>)<br/>Protobuf Stream (<code>Position</code>)"])
-
-    SUB["<b>Subscriber</b> (<code>subscriber</code>)<br/>• Real-time stream auditing<br/>• Instantaneous speed derivation (m/s)"]
-    VIEW["<b>Simple Viewer</b> (<code>simple_viewer</code>)<br/>• 2D visualizer (standard / FIFA / NBA)<br/>• Pitch coordinate mapping<br/>• Per-sensor markers & heading chevrons<br/>• Fading motion breadcrumbs"]
-
-    GEN -->|Publish Telemetry| BUS
-    BUS -->|Subscribe| SUB
-    BUS -->|Subscribe| VIEW
-```
-
 | Component | Target Binary / Module | Role & Responsibility | Key Characteristics |
 | :--- | :--- | :--- | :--- |
 | **Simple Generator** | `./build/simple` | Outfield player simulation & telemetry publisher | Single-threaded, zero-allocation loop, semi-implicit Euler integration, elastic boundary reflection |
-| **Telemetry Bus** | [`lib/zmq`](lib/zmq/README.md) (`tcp://*:5556`) | Low-latency multicast telemetry distribution ([Technical Guide](lib/zmq/README.md)) | ZeroMQ PUB/SUB socket broadcasting serialized Protocol Buffers `Position` messages |
+| **Telemetry Bus** | [`lib/zmq`](lib/zmq/README.md) (`tcp://*:5556`) | Low-latency multicast telemetry distribution | ZeroMQ PUB/SUB socket broadcasting serialized Protocol Buffers `Position` messages |
 | **Subscriber** | `./build/subscriber` | Real-time console stream auditor | Instantaneous velocity derivation ($v = \Delta d / \Delta t$), low-overhead CLI monitoring |
 | **Simple Viewer** | `./build/simple_viewer` | Minimalist 2D pitch visualizer | OpenCV canvas, stadium presets, pitch coordinate scaling, per-sensor color-coded markers, motion trails |
 
@@ -219,8 +205,6 @@ When running in interactive GUI mode, the viewer provides real-time keyboard sho
 | <kbd>Q</kbd> / <kbd>Esc</kbd> | **Quit** | Exits the visualizer cleanly |
 
 Keys are read with `cv::waitKeyEx`, so extended keys such as arrows and function keys are ignored rather than being mistaken for letter shortcuts, and held modifier keys (e.g. NumLock) do not interfere.
-
-* **Velocity Orientation Chevrons**: Moving athletes ($v \ge 0.2\text{ m/s}$) are rendered with a high-contrast directional chevron pointing along their instantaneous heading $\theta = \text{atan2}(v_y, v_x)$ in screen space, providing instant visual feedback on athlete momentum and trajectory orientation. Can be toggled on/off at runtime via <kbd>C</kbd>.
 
 ---
 
