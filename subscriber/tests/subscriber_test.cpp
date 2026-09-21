@@ -239,6 +239,35 @@ TEST(SubscriberSpeedTest, MissingPositionSubmessageHandledSafely) {
   EXPECT_FLOAT_EQ(state.LastY(), 20.0f);
 }
 
+TEST(SubscriberSpeedTest, NonFinitePositionMetricsDiscardedSafely) {
+  SensorState state;
+  state.Update(1000, 10.0f, 20.0f);
+
+  const float nan_val = std::numeric_limits<float>::quiet_NaN();
+  const float inf_val = std::numeric_limits<float>::infinity();
+
+  double speed_nan = state.Update(1100, nan_val, 20.0f);
+  EXPECT_DOUBLE_EQ(speed_nan, 0.0);
+
+  double speed_inf = state.Update(1200, 10.0f, inf_val);
+  EXPECT_DOUBLE_EQ(speed_inf, 0.0);
+
+  Position msg_nan;
+  msg_nan.set_sensorid(1);
+  msg_nan.set_timestamp_ms(1300);
+  auto* pos_nan = msg_nan.mutable_position_m();
+  pos_nan->set_x_m(nan_val);
+  pos_nan->set_y_m(25.0f);
+  pos_nan->set_z_m(1.5f);
+
+  double speed_proto_nan = state.Update(msg_nan);
+  EXPECT_DOUBLE_EQ(speed_proto_nan, 0.0);
+
+  EXPECT_EQ(state.LastTimestampMs(), 1000ULL);
+  EXPECT_FLOAT_EQ(state.LastX(), 10.0f);
+  EXPECT_FLOAT_EQ(state.LastY(), 20.0f);
+}
+
 TEST(SubscriberSpeedTest, ConstAccessorsReturnState) {
   SensorState state;
   state.Update(1500, 42.0f, 84.0f);
