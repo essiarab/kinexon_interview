@@ -61,17 +61,15 @@ The simple generator ([`generator/simple/main.cpp`](../generator/simple/main.cpp
    ```cpp
    class SimplePlayer {
     public:
-     SimplePlayer() = default;
      SimplePlayer(uint64_t id, float x, float y, float z = 1.5f, float vx = 0.0f, float vy = 0.0f,
                   float field_length_m = kFieldMax, float field_width_m = kFieldMax);
 
-     void SetFieldBounds(float length_m, float width_m);
      void Step(float dt, std::mt19937& rng);
      void ToProto(Position& out, uint64_t ts_ms, std::mt19937& rng) const;
 
      uint64_t Id() const;
      float X() const; float Y() const; float Z() const;
-     float Vx() const; float Vy() const; float Speed() const;
+     float Vx() const; float Vy() const;
      float FieldLengthM() const; float FieldWidthM() const;
    };
    ```

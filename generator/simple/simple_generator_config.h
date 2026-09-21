@@ -42,12 +42,6 @@ class SimpleGeneratorConfig {
     return *this;
   }
 
-  SimpleGeneratorConfig& SetFieldDimensions(float length_m, float width_m) noexcept {
-    field_length_m_ = (length_m > 0.0f) ? length_m : kFieldMax;
-    field_width_m_ = (width_m > 0.0f) ? width_m : kFieldMax;
-    return *this;
-  }
-
   SimpleGeneratorConfig& SetFieldLengthM(float length_m) noexcept {
     field_length_m_ = (length_m > 0.0f) ? length_m : kFieldMax;
     return *this;
@@ -67,11 +61,6 @@ class SimpleGeneratorConfig {
     error_ = true;
     error_msg_ = std::move(message);
     return *this;
-  }
-
-  void ClearError() noexcept {
-    error_ = false;
-    error_msg_.clear();
   }
 
   // Const accessors (PascalCase)

@@ -21,7 +21,7 @@ TEST(SimplePlayerTest, ClampsVelocityToSprintSpeed) {
 
   player.Step(0.1f, rng);
 
-  EXPECT_LE(player.Speed(), kMaxVelocity + 1e-4f);
+  EXPECT_LE(std::sqrt(player.Vx() * player.Vx() + player.Vy() * player.Vy()), kMaxVelocity + 1e-4f);
 }
 
 // Verifies that collision with pitch boundaries inverts the directional velocity
@@ -115,17 +115,6 @@ TEST(SimplePlayerTest, CreateCustomPlayersDistributesWithinCustomBounds) {
     EXPECT_FLOAT_EQ(p.FieldLengthM(), nba_len);
     EXPECT_FLOAT_EQ(p.FieldWidthM(), nba_wid);
   }
-}
-
-// Verifies runtime mutation of athlete field boundaries.
-TEST(SimplePlayerTest, PlayerSetFieldBoundsUpdatesDimensions) {
-  SimplePlayer p(1, 10.0f, 10.0f, 1.5f, 0.0f, 0.0f, 100.0f, 100.0f);
-  EXPECT_FLOAT_EQ(p.FieldLengthM(), 100.0f);
-  EXPECT_FLOAT_EQ(p.FieldWidthM(), 100.0f);
-
-  p.SetFieldBounds(50.0f, 25.0f);
-  EXPECT_FLOAT_EQ(p.FieldLengthM(), 50.0f);
-  EXPECT_FLOAT_EQ(p.FieldWidthM(), 25.0f);
 }
 
 // Verifies single player generation centers athlete in available pitch space.

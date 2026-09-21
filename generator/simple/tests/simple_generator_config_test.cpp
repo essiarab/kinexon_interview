@@ -45,14 +45,6 @@ TEST(SimpleGeneratorConfigTest, SettersEnforceInvariants) {
   EXPECT_EQ(cfg.FrequencyHz(), 50);
 
   // Field dimensions clamping
-  cfg.SetFieldDimensions(0.0f, -5.0f);
-  EXPECT_FLOAT_EQ(cfg.FieldLengthM(), kFieldMax);
-  EXPECT_FLOAT_EQ(cfg.FieldWidthM(), kFieldMax);
-
-  cfg.SetFieldDimensions(105.0f, 68.0f);
-  EXPECT_FLOAT_EQ(cfg.FieldLengthM(), 105.0f);
-  EXPECT_FLOAT_EQ(cfg.FieldWidthM(), 68.0f);
-
   cfg.SetFieldLengthM(-1.0f);
   EXPECT_FLOAT_EQ(cfg.FieldLengthM(), kFieldMax);
   cfg.SetFieldLengthM(120.0f);
@@ -70,10 +62,6 @@ TEST(SimpleGeneratorConfigTest, SettersEnforceInvariants) {
   cfg.SetError("Custom failure");
   EXPECT_TRUE(cfg.Error());
   EXPECT_EQ(cfg.ErrorMsg(), "Custom failure");
-
-  cfg.ClearError();
-  EXPECT_FALSE(cfg.Error());
-  EXPECT_TRUE(cfg.ErrorMsg().empty());
 }
 
 TEST(SimpleGeneratorConfigTest, CommandLineParserDefaults) {

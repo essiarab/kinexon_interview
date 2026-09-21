@@ -111,7 +111,8 @@ TEST(SimpleEngineTest, SimpleEngineInitializesFromConfig) {
   cfg.SetEndpoint("ipc:///tmp/kinexon_sim_engine_cfg_test.ipc");
   cfg.SetNumPlayers(6);
   cfg.SetFrequencyHz(25);
-  cfg.SetFieldDimensions(105.0f, 68.0f);
+  cfg.SetFieldLengthM(105.0f);
+  cfg.SetFieldWidthM(68.0f);
 
   SimpleEngine engine(cfg);
   EXPECT_FLOAT_EQ(engine.FieldLengthM(), 105.0f);

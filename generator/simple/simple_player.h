@@ -35,8 +35,6 @@ constexpr int kFrequencyHz = 10;           ///< Nominal simulation broadcast rat
 /// \brief Tracked athlete entity encapsulating planar kinematics and state serialization.
 class SimplePlayer {
  public:
-  SimplePlayer() = default;
-
   SimplePlayer(uint64_t id, float x, float y, float z = 1.5f, float vx = 0.0f, float vy = 0.0f,
                float field_length_m = kFieldMax, float field_width_m = kFieldMax)
       : id_(id),
@@ -47,12 +45,6 @@ class SimplePlayer {
         vy_(vy),
         field_length_m_(field_length_m),
         field_width_m_(field_width_m) {}
-
-  /// \brief Sets or updates the field boundaries for kinematics and clamping.
-  void SetFieldBounds(float length_m, float width_m) {
-    field_length_m_ = length_m;
-    field_width_m_ = width_m;
-  }
 
   /// \brief Integrates acceleration, clamps sprint velocity, and performs elastic bounces.
   void Step(float dt, std::mt19937& rng) {
@@ -102,7 +94,6 @@ class SimplePlayer {
   [[nodiscard]] float Z() const { return z_; }
   [[nodiscard]] float Vx() const { return vx_; }
   [[nodiscard]] float Vy() const { return vy_; }
-  [[nodiscard]] float Speed() const { return std::sqrt(vx_ * vx_ + vy_ * vy_); }
   [[nodiscard]] float FieldLengthM() const { return field_length_m_; }
   [[nodiscard]] float FieldWidthM() const { return field_width_m_; }
 
