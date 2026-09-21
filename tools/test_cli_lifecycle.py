@@ -17,7 +17,7 @@ def main():
 
     # 1. Simple generator lifecycle with clean SIGINT stop
     p1 = subprocess.Popen([simple_bin, "-e", "ipc:///tmp/cov_cli_simple.ipc"])
-    time.sleep(0.15)
+    time.sleep(0.3)
     p1.send_signal(signal.SIGINT)
     ret1 = p1.wait(timeout=3)
     if ret1 != 0:
@@ -25,7 +25,7 @@ def main():
 
     # 2. Subscriber lifecycle with -e flag and clean SIGINT stop
     p2 = subprocess.Popen([sub_bin, "-e", "ipc:///tmp/cov_cli_sub.ipc"])
-    time.sleep(0.15)
+    time.sleep(0.3)
     p2.send_signal(signal.SIGINT)
     ret2 = p2.wait(timeout=3)
     if ret2 != 0:
@@ -33,7 +33,7 @@ def main():
 
     # 3. Subscriber lifecycle with positional endpoint argument
     p3 = subprocess.Popen([sub_bin, "ipc:///tmp/cov_cli_sub_pos.ipc"])
-    time.sleep(0.15)
+    time.sleep(0.3)
     p3.send_signal(signal.SIGINT)
     ret3 = p3.wait(timeout=3)
     if ret3 != 0:

@@ -145,20 +145,34 @@ set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(googletest)
 
 # Simple Generator Unit Tests
-add_executable(simple_tests generator/simple/tests/simple_test.cpp)
+add_executable(simple_tests
+    generator/simple/tests/simple_player_test.cpp
+    generator/simple/tests/simple_engine_test.cpp
+)
 target_include_directories(simple_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/generator/simple)
 target_link_libraries(simple_tests PRIVATE kinexon_proto kinexon_zmq GTest::gtest_main)
 add_test(NAME SimpleTests COMMAND simple_tests)
 
 # Subscriber Unit Tests
-add_executable(subscriber_tests subscriber/tests/subscriber_test.cpp)
+add_executable(subscriber_tests
+    subscriber/tests/sensor_state_test.cpp
+    subscriber/tests/subscriber_engine_test.cpp
+)
 target_include_directories(subscriber_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/subscriber)
 target_link_libraries(subscriber_tests PRIVATE kinexon_proto kinexon_zmq GTest::gtest_main)
 add_test(NAME SubscriberTests COMMAND subscriber_tests)
 
 # Simple Viewer Unit Tests
 if(BUILD_VIEWER)
-  add_executable(simple_viewer_tests viewer/simple/tests/simple_viewer_test.cpp)
+  add_executable(simple_viewer_tests
+      viewer/simple/tests/simple_view_config_test.cpp
+      viewer/simple/tests/simple_sensor_track_test.cpp
+      viewer/simple/tests/pitch_renderer_test.cpp
+      viewer/simple/tests/player_renderer_test.cpp
+      viewer/simple/tests/hud_renderer_test.cpp
+      viewer/simple/tests/simple_pitch_renderer_test.cpp
+      viewer/simple/tests/simple_viewer_engine_test.cpp
+  )
   target_include_directories(simple_viewer_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/viewer/simple ${OpenCV_INCLUDE_DIRS})
   target_link_libraries(simple_viewer_tests PRIVATE kinexon_proto kinexon_zmq ${OpenCV_LIBS} GTest::gtest_main)
   add_test(NAME SimpleViewerTests COMMAND simple_viewer_tests)
