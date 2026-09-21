@@ -125,8 +125,8 @@ inline uint64_t NowMs() {
 inline std::array<SimplePlayer, kNumSensors> CreateDefaultPlayers() {
   std::array<SimplePlayer, kNumSensors> players;
   for (uint64_t id = 1; id <= kNumSensors; ++id) {
-    players[id - 1] = SimplePlayer(id, 20.0f + id * 5.0f, 20.0f + id * 5.0f, 1.5f, 0.0f, 0.0f,
-                                   kFieldMax, kFieldMax);
+    const float offset = 20.0f + static_cast<float>(id) * 5.0f;
+    players[id - 1] = SimplePlayer(id, offset, offset, 1.5f, 0.0f, 0.0f, kFieldMax, kFieldMax);
   }
   return players;
 }

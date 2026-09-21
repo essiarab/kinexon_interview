@@ -5,6 +5,7 @@
 #ifndef KINEXON_SIMPLE_STADIUM_PRESET_H_
 #define KINEXON_SIMPLE_STADIUM_PRESET_H_
 
+#include <cstdint>
 #include <memory>
 #include <string>
 #include <vector>
@@ -17,7 +18,7 @@
 namespace kinexon {
 namespace simple_viewer {
 
-enum class StadiumType {
+enum class StadiumType : std::uint8_t {
   kStandard,
   kFifa,
   kNba,

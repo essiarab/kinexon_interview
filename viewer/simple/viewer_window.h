@@ -73,7 +73,7 @@ class ViewerWindow {
       try {
         cv::resizeWindow(window_name, cfg.width, cfg.height);
         cv::setWindowTitle(window_name, cfg.title);
-      } catch (const cv::Exception&) {
+      } catch (const cv::Exception&) {  // NOLINT(bugprone-empty-catch): intentional, see above
       }
     }
   }

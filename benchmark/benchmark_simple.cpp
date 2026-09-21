@@ -42,7 +42,7 @@ void BenchmarkKinematicStep() {
   const double ops_per_sec = (1.0e9 / static_cast<double>(total_ns)) * kIterations;
 
   std::cout << std::format(" Iterations:    {}\n", kIterations);
-  std::cout << std::format(" Total Time:    {:.4f} ms\n", total_ns / 1.0e6);
+  std::cout << std::format(" Total Time:    {:.4f} ms\n", static_cast<double>(total_ns) / 1.0e6);
   std::cout << std::format(" Latency:       {:.2f} ns / op\n", ns_per_op);
   std::cout << std::format(" Throughput:    {:.0f} million steps / sec\n", ops_per_sec / 1.0e6);
 }
@@ -82,9 +82,9 @@ void BenchmarkSerialization() {
                             (static_cast<double>(total_ns) / 1.0e9);
 
   std::cout << std::format(" Iterations:    {}\n", kIterations);
-  std::cout << std::format(" Total Time:    {:.2f} ms\n", total_ns / 1.0e6);
+  std::cout << std::format(" Total Time:    {:.2f} ms\n", static_cast<double>(total_ns) / 1.0e6);
   std::cout << std::format(" Avg Wire Size: {:.1f} bytes\n",
-                           total_bytes / static_cast<double>(kIterations));
+                           static_cast<double>(total_bytes) / kIterations);
   std::cout << std::format(" Latency:       {:.2f} ns / msg\n", ns_per_op);
   std::cout << std::format(" Throughput:    {:.0f} million msgs / sec ({:.2f} MB/s)\n",
                            msgs_per_sec / 1.0e6, mb_per_sec);
@@ -125,7 +125,7 @@ void BenchmarkSensorStateUpdate() {
   const double ops_per_sec = (1.0e9 / static_cast<double>(total_ns)) * kIterations;
 
   std::cout << std::format(" Iterations:    {}\n", kIterations);
-  std::cout << std::format(" Total Time:    {:.2f} ms\n", total_ns / 1.0e6);
+  std::cout << std::format(" Total Time:    {:.2f} ms\n", static_cast<double>(total_ns) / 1.0e6);
   std::cout << std::format(" Latency:       {:.2f} ns / op\n", ns_per_op);
   std::cout << std::format(" Throughput:    {:.0f} million updates / sec\n", ops_per_sec / 1.0e6);
   std::cout << std::format(" Sum Check:     {:.2f}\n", sum_speed);

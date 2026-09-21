@@ -5,11 +5,13 @@
 #ifndef KINEXON_SIMPLE_INPUT_CONTROLLER_H_
 #define KINEXON_SIMPLE_INPUT_CONTROLLER_H_
 
+#include <cstdint>
+
 namespace kinexon {
 namespace simple_viewer {
 
 /// \brief Dispatched user actions from interactive keyboard input.
-enum class ViewerAction {
+enum class ViewerAction : std::uint8_t {
   kNone,
   kQuit,
   kTogglePause,

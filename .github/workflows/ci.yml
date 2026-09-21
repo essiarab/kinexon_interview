@@ -29,6 +29,39 @@ jobs:
         run: |
           find generator subscriber viewer lib benchmark -name "*.h" -o -name "*.cpp" | xargs clang-format --dry-run --Werror
 
+  static-analysis:
+    name: Static Analysis (clang-tidy)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v7
+
+      - name: Install Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            cmake \
+            ninja-build \
+            libprotobuf-dev \
+            protobuf-compiler \
+            libzmq3-dev \
+            libopencv-dev \
+            clang-tidy
+
+      - name: Configure CMake
+        run: cmake -B build -G Ninja -DBUILD_TESTS=OFF -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+
+      - name: Generate Protobuf Headers
+        run: cmake --build build --target kinexon_proto
+
+      # Headers are analyzed through the entry points via HeaderFilterRegex in .clang-tidy.
+      # bugprone-* and performance-* findings are errors and fail the job.
+      - name: Run clang-tidy
+        run: |
+          run-clang-tidy -quiet -p build -j "$(nproc)" \
+            '/(generator/simple|subscriber|viewer/simple)/main\.cpp$|/benchmark/'
+
   build-and-test:
     name: Build & Test (Ubuntu C++20)
     runs-on: ubuntu-latest

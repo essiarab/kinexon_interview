@@ -90,7 +90,7 @@ class SimpleViewerEngine {
   }
 
   /// \brief Generates a fully rendered off-screen canvas with all visual layers.
-  cv::Mat RenderFrame() const noexcept {
+  cv::Mat RenderFrame() const {
     cv::Mat canvas = CreateCanvas();
     Render(canvas);
     return canvas;
@@ -137,7 +137,7 @@ class SimpleViewerEngine {
   /// \brief Saves an interactive snapshot to disk immediately.
   /// \return The written path, or an empty string if the image could not be saved.
   std::string SaveInteractiveSnapshot() {
-    const std::string path = ResolveSnapshotPath();
+    std::string path = ResolveSnapshotPath();
     const cv::Mat frame = RenderFrame();
     if (!WriteSnapshotImage(path, frame)) {
       return {};

@@ -42,6 +42,12 @@
       "dependsOn": "Build All (Release)"
     },
     {
+      "label": "Static Analysis (clang-tidy)",
+      "type": "shell",
+      "command": "run-clang-tidy -quiet -p build '/(generator/simple|subscriber|viewer/simple)/main\\.cpp$|/benchmark/'",
+      "dependsOn": "Build All (Release)"
+    },
+    {
       "label": "Format Codebase (clang-format)",
       "type": "shell",
       "command": "find generator subscriber viewer lib benchmark -name '*.h' -o -name '*.cpp' | xargs clang-format -i"
