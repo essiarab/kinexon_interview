@@ -301,11 +301,10 @@ class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb1-1"><a href="#c
 <span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>  <span class="dt">void</span> Step<span class="op">(</span><span class="dt">float</span> dt<span class="op">,</span> <span class="bu">std::</span>mt19937<span class="op">&amp;</span> rng<span class="op">);</span></span>
 <span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>  <span class="dt">void</span> ToProto<span class="op">(</span>Position<span class="op">&amp;</span> out<span class="op">,</span> <span class="dt">uint64_t</span> ts_ms<span class="op">,</span> <span class="bu">std::</span>mt19937<span class="op">&amp;</span> rng<span class="op">)</span> <span class="at">const</span><span class="op">;</span></span>
 <span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>  <span class="dt">uint64_t</span> Id<span class="op">()</span> <span class="at">const</span><span class="op">;</span></span>
-<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>  <span class="dt">float</span> X<span class="op">()</span> <span class="at">const</span><span class="op">;</span> <span class="dt">float</span> Y<span class="op">()</span> <span class="at">const</span><span class="op">;</span> <span class="dt">float</span> Z<span class="op">()</span> <span class="at">const</span><span class="op">;</span></span>
-<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>  <span class="dt">float</span> Vx<span class="op">()</span> <span class="at">const</span><span class="op">;</span> <span class="dt">float</span> Vy<span class="op">()</span> <span class="at">const</span><span class="op">;</span></span>
-<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>  <span class="dt">float</span> FieldLengthM<span class="op">()</span> <span class="at">const</span><span class="op">;</span> <span class="dt">float</span> FieldWidthM<span class="op">()</span> <span class="at">const</span><span class="op">;</span></span>
-<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a><span class="op">};</span></span></code></pre></div></li>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>  <span class="dt">float</span> X<span class="op">()</span> <span class="at">const</span><span class="op">;</span> <span class="dt">float</span> Y<span class="op">()</span> <span class="at">const</span><span class="op">;</span> <span class="dt">float</span> Z<span class="op">()</span> <span class="at">const</span><span class="op">;</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>  <span class="dt">float</span> Vx<span class="op">()</span> <span class="at">const</span><span class="op">;</span> <span class="dt">float</span> Vy<span class="op">()</span> <span class="at">const</span><span class="op">;</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>  <span class="dt">float</span> FieldLengthM<span class="op">()</span> <span class="at">const</span><span class="op">;</span> <span class="dt">float</span> FieldWidthM<span class="op">()</span> <span class="at">const</span><span class="op">;</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a><span class="op">};</span></span></code></pre></div></li>
 <li><strong>ZeroMQ RAII Publisher (<a
 href="../lib/zmq/zmq_publisher.h"><code>lib/zmq/zmq_publisher.h</code></a>):</strong>
 Encapsulates context, <code>sndhwm</code> (1000),
@@ -564,10 +563,7 @@ class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb5-1"><a href="#c
 <span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>  <span class="dt">double</span> Update<span class="op">(</span><span class="dt">uint64_t</span> ts<span class="op">,</span> <span class="dt">float</span> x<span class="op">,</span> <span class="dt">float</span> y<span class="op">);</span></span>
 <span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>  <span class="dt">double</span> Update<span class="op">(</span><span class="at">const</span> Position<span class="op">&amp;</span> msg<span class="op">);</span></span>
-<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>  <span class="dt">uint64_t</span> LastTimestampMs<span class="op">()</span> <span class="at">const</span><span class="op">;</span></span>
-<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>  <span class="dt">float</span> LastX<span class="op">()</span> <span class="at">const</span><span class="op">;</span> <span class="dt">float</span> LastY<span class="op">()</span> <span class="at">const</span><span class="op">;</span></span>
-<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a><span class="op">};</span></span></code></pre></div></li>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a><span class="op">};</span></span></code></pre></div></li>
 <li><strong>ZeroMQ RAII Subscriber (<a
 href="../lib/zmq/zmq_subscriber.h"><code>lib/zmq/zmq_subscriber.h</code></a>):</strong>
 Connects to the endpoint, sets <code>linger = 0</code>, subscribes to

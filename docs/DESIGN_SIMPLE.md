@@ -67,7 +67,6 @@ The simple generator ([`generator/simple/main.cpp`](../generator/simple/main.cpp
      void Step(float dt, std::mt19937& rng);
      void ToProto(Position& out, uint64_t ts_ms, std::mt19937& rng) const;
 
-     uint64_t Id() const;
      float X() const; float Y() const; float Z() const;
      float Vx() const; float Vy() const;
      float FieldLengthM() const; float FieldWidthM() const;
@@ -218,9 +217,6 @@ State tracking, ZeroMQ subscription, and velocity derivation are organized into 
 
     double Update(uint64_t ts, float x, float y);
     double Update(const Position& msg);
-
-    uint64_t LastTimestampMs() const;
-    float LastX() const; float LastY() const;
   };
   ```
 - **ZeroMQ RAII Subscriber ([`lib/zmq/zmq_subscriber.h`](../lib/zmq/zmq_subscriber.h)):**

@@ -117,9 +117,9 @@ TEST(SensorStateTest, NonMonotonicTimestampReturnsZeroAndPreservesState) {
   // Out of order timestamp:
   double speed_past = state.Update(1999, 20.0f, 20.0f);
   EXPECT_DOUBLE_EQ(speed_past, 0.0);
-  EXPECT_EQ(state.LastTimestampMs(), 1999ULL);
-  EXPECT_FLOAT_EQ(state.LastX(), 20.0f);
-  EXPECT_FLOAT_EQ(state.LastY(), 20.0f);
+  EXPECT_EQ(state.last_ts, 1999ULL);
+  EXPECT_FLOAT_EQ(state.last_x, 20.0f);
+  EXPECT_FLOAT_EQ(state.last_y, 20.0f);
 }
 
 TEST(SensorStateTest, MissingPositionSubmessageHandledSafely) {
@@ -132,17 +132,17 @@ TEST(SensorStateTest, MissingPositionSubmessageHandledSafely) {
 
   double speed = state.Update(msg_no_pos);
   EXPECT_DOUBLE_EQ(speed, 0.0);
-  EXPECT_EQ(state.LastTimestampMs(), 1000ULL);
-  EXPECT_FLOAT_EQ(state.LastX(), 10.0f);
-  EXPECT_FLOAT_EQ(state.LastY(), 20.0f);
+  EXPECT_EQ(state.last_ts, 1000ULL);
+  EXPECT_FLOAT_EQ(state.last_x, 10.0f);
+  EXPECT_FLOAT_EQ(state.last_y, 20.0f);
 }
 
 TEST(SensorStateTest, ConstAccessorsReturnState) {
   SensorState state;
   state.Update(1500, 42.0f, 84.0f);
-  EXPECT_EQ(state.LastTimestampMs(), 1500ULL);
-  EXPECT_FLOAT_EQ(state.LastX(), 42.0f);
-  EXPECT_FLOAT_EQ(state.LastY(), 84.0f);
+  EXPECT_EQ(state.last_ts, 1500ULL);
+  EXPECT_FLOAT_EQ(state.last_x, 42.0f);
+  EXPECT_FLOAT_EQ(state.last_y, 84.0f);
 }
 
 TEST(SensorStateTest, UpdateWithoutPositionSubmessageReturnsZero) {

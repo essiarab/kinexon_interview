@@ -88,7 +88,6 @@ class SimplePlayer {
   }
 
   // Const Accessors
-  [[nodiscard]] uint64_t Id() const { return id_; }
   [[nodiscard]] float X() const { return x_; }
   [[nodiscard]] float Y() const { return y_; }
   [[nodiscard]] float Z() const { return z_; }
