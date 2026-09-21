@@ -56,7 +56,7 @@ jobs:
         run: cmake --build build --target kinexon_proto
 
       # Headers are analyzed through the entry points via HeaderFilterRegex in .clang-tidy.
-      # bugprone-* and performance-* findings are errors and fail the job.
+      # Every enabled check is an error (WarningsAsErrors: '*') and fails the job.
       - name: Run clang-tidy
         run: |
           run-clang-tidy -quiet -p build -j "$(nproc)" \

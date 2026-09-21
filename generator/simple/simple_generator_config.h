@@ -101,14 +101,15 @@ class SimpleGeneratorConfig {
               << "  " << prog << " --players 22 --rate 20 --length 105 --width 68\n";
   }
 
-  static SimpleGeneratorConfig FromCommandLine(int argc, char* argv[]) noexcept {
+  static SimpleGeneratorConfig FromCommandLine(int argc, char** argv) noexcept {
     SimpleGeneratorConfig config;
     for (int i = 1; i < argc; ++i) {
       const std::string arg = argv[i];
       if (arg == "-h" || arg == "--help") {
         config.SetHelpRequested(true);
         return config;
-      } else if (arg == "-e" || arg == "--endpoint") {
+      }
+      if (arg == "-e" || arg == "--endpoint") {
         if (i + 1 >= argc) {
           config.SetError(arg + " requires an endpoint URL.");
           return config;
@@ -214,7 +215,7 @@ inline void PrintSimpleGeneratorUsage(const char* prog) {
   SimpleGeneratorConfig::PrintUsage(prog);
 }
 
-inline SimpleGeneratorConfig ParseSimpleGeneratorCommandLine(int argc, char* argv[]) noexcept {
+inline SimpleGeneratorConfig ParseSimpleGeneratorCommandLine(int argc, char** argv) noexcept {
   return SimpleGeneratorConfig::FromCommandLine(argc, argv);
 }
 

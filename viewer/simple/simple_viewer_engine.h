@@ -86,6 +86,8 @@ class SimpleViewerEngine {
   /// \brief Allocates an uninitialized canvas sized according to configured pitch geometry.
   cv::Mat CreateCanvas() const {
     std::lock_guard<std::mutex> lock(mutex_);
+    // cv::Mat(rows, cols, type) is explicit, so the suggested braced-init-list does not compile.
+    // NOLINTNEXTLINE(modernize-return-braced-init-list)
     return cv::Mat(config_.CanvasHeightPx(), config_.CanvasWidthPx(), CV_8UC3);
   }
 
@@ -247,8 +249,8 @@ class SimpleViewerEngine {
   }
 
   /// \brief Synchronizes canvas buffer size and window title to match current stadium geometry.
-  void EnsureWindowDimensions(const WindowState& ws, const std::string& window_name,
-                              cv::Mat& frame) const {
+  static void EnsureWindowDimensions(const WindowState& ws, const std::string& window_name,
+                                     cv::Mat& frame) {
     ViewerWindow::EnsureDimensions({ws.width, ws.height, ws.title}, window_name, frame);
   }
 
@@ -288,7 +290,7 @@ class SimpleViewerEngine {
       Render(window.FrameBuffer());
       window.Show(window.FrameBuffer());
 
-      ProcessKey(window.WaitKey(16));
+      ProcessKey(ViewerWindow::WaitKey(16));
     }
 
     std::cout << "\n[SimpleViewer] Exited cleanly.\n";

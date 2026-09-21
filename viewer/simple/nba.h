@@ -5,6 +5,7 @@
 #ifndef KINEXON_SIMPLE_NBA_COURT_H_
 #define KINEXON_SIMPLE_NBA_COURT_H_
 
+#include <array>
 #include <string>
 
 #include "pitch_renderer.h"
@@ -47,16 +48,16 @@ class NbaCourtRenderer final : public IPitchRenderer {
   inline static const cv::Scalar kLines{255, 255, 255};     ///< Crisp Pure White
 
   /// \brief 1. Fills the outer apron perimeter and inner playing hardwood court.
-  void DrawCourtFloor(cv::Mat& canvas, const SimpleViewConfig& config) const {
+  static void DrawCourtFloor(cv::Mat& canvas, const SimpleViewConfig& config) {
     canvas.setTo(kCrimsonRed);
     cv::Rect court_rect = config.PitchRectPx();
     cv::rectangle(canvas, court_rect, kRoyalBlue, -1, cv::LINE_AA);
   }
 
   /// \brief 2. Draws center jump circle, center dot, and outer boundary perimeter lines.
-  void DrawCenterAndBoundaries(PitchPainter& painter, cv::Mat& canvas,
-                               const SimpleViewConfig& config, float len, float wid, float mid_x,
-                               float mid_y) const {
+  static void DrawCenterAndBoundaries(PitchPainter& painter, cv::Mat& canvas,
+                                      const SimpleViewConfig& config, float len, float wid,
+                                      float mid_x, float mid_y) {
     cv::Point center_screen = config.ToScreen(mid_x, mid_y);
     int center_r = config.ToPixels(1.83f);
     cv::circle(canvas, center_screen, center_r, kCrimsonRed, -1, cv::LINE_AA);
@@ -68,7 +69,7 @@ class NbaCourtRenderer final : public IPitchRenderer {
   }
 
   /// \brief 3. Draws painted keys, key borders, solid/dashed free throw arcs, and lane hash marks.
-  void DrawKeysAndFreeThrows(PitchPainter& painter, float len, float mid_y) const {
+  static void DrawKeysAndFreeThrows(PitchPainter& painter, float len, float mid_y) {
     constexpr float kKeyWidth = 4.88f;
     constexpr float kKeyDepth = 5.79f;
     constexpr float kHalfKey = kKeyWidth / 2.0f;
@@ -91,7 +92,7 @@ class NbaCourtRenderer final : public IPitchRenderer {
     painter.DrawDashedArcM(len - kKeyDepth, mid_y, kFtRadius, -90.0, 90.0, 16.0, 8.0, kLines, 2);
 
     // Free throw lane rebounding hash marks
-    const float kLaneTicks[] = {2.13f, 2.74f, 3.66f, 4.57f};
+    constexpr std::array<float, 4> kLaneTicks = {2.13f, 2.74f, 3.66f, 4.57f};
     constexpr float kTickLen = 0.25f;
     for (float tick_x : kLaneTicks) {
       painter.DrawLineM(tick_x, mid_y - kHalfKey, tick_x, mid_y - kHalfKey - kTickLen, kLines, 2);
@@ -104,7 +105,8 @@ class NbaCourtRenderer final : public IPitchRenderer {
   }
 
   /// \brief 4. Draws 3-point corner straights, 3-point arcs, and restricted area arcs.
-  void DrawThreePointAndRestricted(PitchPainter& painter, float len, float wid, float mid_y) const {
+  static void DrawThreePointAndRestricted(PitchPainter& painter, float len, float wid,
+                                          float mid_y) {
     constexpr float kBasketX = 1.575f;
     constexpr float kThreeRadius = 7.24f;
     constexpr float kCornerY = 0.91f;
@@ -125,7 +127,7 @@ class NbaCourtRenderer final : public IPitchRenderer {
   }
 
   /// \brief 5. Draws backboards, backboard mounting struts, and circular rims.
-  void DrawBasketsAndBackboards(PitchPainter& painter, float len, float mid_y) const {
+  static void DrawBasketsAndBackboards(PitchPainter& painter, float len, float mid_y) {
     constexpr float kBackboardDist = 1.22f;
     constexpr float kHalfBackboard = 1.83f / 2.0f;
     constexpr float kBasketX = 1.575f;
@@ -147,7 +149,7 @@ class NbaCourtRenderer final : public IPitchRenderer {
   }
 
   /// \brief 6. Draws sideline boundary marks extending into the outer crimson apron.
-  void DrawApronHashMarks(PitchPainter& painter, float len, float wid, float mid_x) const {
+  static void DrawApronHashMarks(PitchPainter& painter, float len, float wid, float mid_x) {
     constexpr float kApronTickLen = 0.60f;
     constexpr float kCoachBoxDist = 8.53f;
 

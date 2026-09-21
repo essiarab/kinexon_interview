@@ -86,8 +86,8 @@ class SimpleSensorTrack {
     if (prev_ts > 0 && timestamp_ms_ > prev_ts) {
       double dt = static_cast<double>(timestamp_ms_ - prev_ts) / 1000.0;
       // Fast Euclidean distance calculation using std::sqrt instead of std::hypot overhead.
-      double dx = static_cast<double>(x_ - prev_x);
-      double dy = static_cast<double>(y_ - prev_y);
+      const auto dx = static_cast<double>(x_ - prev_x);
+      const auto dy = static_cast<double>(y_ - prev_y);
       double dist = std::sqrt(dx * dx + dy * dy);
       speed_mps_ = dist / dt;
       if (dist > 0.005) {
@@ -98,7 +98,7 @@ class SimpleSensorTrack {
       }
     }
 
-    trail_.push_back({x_, y_});
+    trail_.emplace_back(x_, y_);
     if (trail_.size() > kMaxTrailLength) {
       trail_.pop_front();
     }

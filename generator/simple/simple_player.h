@@ -76,10 +76,12 @@ class SimplePlayer {
     x_ = std::clamp(x_ + vx_ * dt, 0.0f, field_length_m_);
     y_ = std::clamp(y_ + vy_ * dt, 0.0f, field_width_m_);
 
-    if (x_ <= 0.0f || x_ >= field_length_m_)
+    if (x_ <= 0.0f || x_ >= field_length_m_) {
       vx_ = (x_ <= 0.0f ? std::abs(vx_) : -std::abs(vx_));
-    if (y_ <= 0.0f || y_ >= field_width_m_)
+    }
+    if (y_ <= 0.0f || y_ >= field_width_m_) {
       vy_ = (y_ <= 0.0f ? std::abs(vy_) : -std::abs(vy_));
+    }
   }
 
   /// \brief Serializes state into a Protobuf message, injecting realistic spatial noise.

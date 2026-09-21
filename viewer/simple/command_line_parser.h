@@ -43,7 +43,7 @@ class CommandLineParser {
   }
 
   /// \brief Traverses argument vectors and maps flags into SimpleViewConfig parameters.
-  static SimpleViewConfig Parse(int argc, char* argv[]) noexcept {
+  static SimpleViewConfig Parse(int argc, char** argv) noexcept {
     SimpleViewConfig config;
     for (int i = 1; i < argc; ++i) {
       std::string norm_arg(argv[i]);
@@ -56,7 +56,8 @@ class CommandLineParser {
         if (norm_arg == "-h" || norm_arg == "--help") {
           config.SetHelpRequested(true);
           return config;
-        } else if (norm_arg == "--fifa" || norm_arg == "--fifa-regulation") {
+        }
+        if (norm_arg == "--fifa" || norm_arg == "--fifa-regulation") {
           config.SetFifa();
         } else if (norm_arg == "--nba" || norm_arg == "--nba-court" || norm_arg == "--basketball") {
           config.SetNba();
@@ -123,7 +124,7 @@ class CommandLineParser {
 
   /// \brief Parses a finite, strictly positive float, throwing std::invalid_argument otherwise.
   static float ParsePositive(const std::string& text) {
-    const float value = ParseStrict<float>(text);
+    const auto value = ParseStrict<float>(text);
     if (!std::isfinite(value) || value <= 0.0f) {
       throw std::invalid_argument("expected a positive value");
     }
@@ -137,11 +138,11 @@ inline void PrintViewerUsage(const char* prog) {
 }
 
 /// \brief Standalone forwarding wrapper for parsing CLI arguments.
-inline SimpleViewConfig ParseSimpleViewerCommandLine(int argc, char* argv[]) noexcept {
+inline SimpleViewConfig ParseSimpleViewerCommandLine(int argc, char** argv) noexcept {
   return CommandLineParser::Parse(argc, argv);
 }
 
-inline SimpleViewConfig SimpleViewConfig::FromCommandLine(int argc, char* argv[]) noexcept {
+inline SimpleViewConfig SimpleViewConfig::FromCommandLine(int argc, char** argv) noexcept {
   return CommandLineParser::Parse(argc, argv);
 }
 

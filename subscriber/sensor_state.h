@@ -33,8 +33,8 @@ struct SensorState {
       const double dt = static_cast<double>(ts - last_ts) / 1000.0;
       if (dt > 0.0) {
         // Fast Euclidean distance calculation using std::sqrt instead of std::hypot overhead.
-        const double dx = static_cast<double>(x - last_x);
-        const double dy = static_cast<double>(y - last_y);
+        const auto dx = static_cast<double>(x - last_x);
+        const auto dy = static_cast<double>(y - last_y);
         speed = std::sqrt(dx * dx + dy * dy) / dt;
       }
     }

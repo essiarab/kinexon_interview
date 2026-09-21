@@ -32,7 +32,7 @@ class ScopedEngineRun {
   ScopedEngineRun& operator=(const ScopedEngineRun&) = delete;
 
  private:
-  static void SignalHandler(int) {
+  static void SignalHandler(int /*signal*/) {
     Engine* inst = active_instance_.load();
     if (inst) {
       inst->Stop();

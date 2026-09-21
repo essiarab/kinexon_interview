@@ -21,7 +21,7 @@ class FifaPitchRenderer final : public IPitchRenderer {
   [[nodiscard]] float DefaultLengthM() const override { return 105.0f; }
   [[nodiscard]] float DefaultWidthM() const override { return 68.0f; }
   [[nodiscard]] float DefaultScalePxPerM() const override { return 10.0f; }
-  [[nodiscard]] cv::Scalar BackgroundColor() const override { return cv::Scalar(18, 55, 18); }
+  [[nodiscard]] cv::Scalar BackgroundColor() const override { return {18, 55, 18}; }
 
   /// \brief Declarative 4-stage rendering pipeline for regulation soccer pitch geometry.
   void DrawPitch(cv::Mat& canvas, const SimpleViewConfig& config) const override {
@@ -40,7 +40,7 @@ class FifaPitchRenderer final : public IPitchRenderer {
 
  private:
   /// \brief 1. Draws alternating mown lawn stripes across the playing pitch rectangle.
-  void DrawLawnStripes(cv::Mat& canvas, const cv::Rect& pitch_rect) const {
+  static void DrawLawnStripes(cv::Mat& canvas, const cv::Rect& pitch_rect) {
     canvas.setTo(cv::Scalar(18, 55, 18));
     constexpr int kStripeCount = 10;
     const int stripe_w = pitch_rect.width / kStripeCount;
@@ -55,8 +55,8 @@ class FifaPitchRenderer final : public IPitchRenderer {
   }
 
   /// \brief 2. Draws touchlines, goal lines, halfway line, center circle, and center spot.
-  void DrawBoundaryAndCenter(PitchPainter& painter, float len, float wid, float mid_x,
-                             float mid_y) const {
+  static void DrawBoundaryAndCenter(PitchPainter& painter, float len, float wid, float mid_x,
+                                    float mid_y) {
     painter.DrawRectM(0.0f, 0.0f, len, wid, Palette::kWhiteLines, 2);
     painter.DrawLineM(mid_x, 0.0f, mid_x, wid, Palette::kWhiteLines, 2);
     painter.DrawCircleM(mid_x, mid_y, 9.15f, Palette::kWhiteLines, 2);
@@ -64,7 +64,7 @@ class FifaPitchRenderer final : public IPitchRenderer {
   }
 
   /// \brief 3. Draws 18-yard penalty boxes, 6-yard goal areas, penalty spots, and penalty arcs.
-  void DrawPenaltyAndGoalAreas(PitchPainter& painter, float len, float mid_y) const {
+  static void DrawPenaltyAndGoalAreas(PitchPainter& painter, float len, float mid_y) {
     constexpr float kPenDepth = 16.5f;
     constexpr float kPenHalfWidth = 40.32f / 2.0f;
     painter.DrawRectM(0.0f, mid_y - kPenHalfWidth, kPenDepth, mid_y + kPenHalfWidth,
@@ -88,7 +88,7 @@ class FifaPitchRenderer final : public IPitchRenderer {
   }
 
   /// \brief 4. Draws 1m corner arcs and external goal nets.
-  void DrawCornerArcsAndGoals(PitchPainter& painter, float len, float wid, float mid_y) const {
+  static void DrawCornerArcsAndGoals(PitchPainter& painter, float len, float wid, float mid_y) {
     painter.DrawArcM(0.0f, wid, 1.0f, 0.0, 90.0, Palette::kWhiteLines, 2);
     painter.DrawArcM(len, wid, 1.0f, 90.0, 180.0, Palette::kWhiteLines, 2);
     painter.DrawArcM(len, 0.0f, 1.0f, 180.0, 270.0, Palette::kWhiteLines, 2);

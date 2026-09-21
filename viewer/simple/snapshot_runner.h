@@ -60,10 +60,9 @@ class SnapshotRunner {
   }
 
   /// \brief Runs headless capture until stopping criteria are satisfied, saving image to disk.
-  inline static int Run(const SnapshotOptions& options, std::atomic<bool>& running,
-                        const std::function<size_t()>& step_fn,
-                        const std::function<cv::Mat()>& render_fn,
-                        const std::function<size_t()>& track_count_fn) {
+  static int Run(const SnapshotOptions& options, std::atomic<bool>& running,
+                 const std::function<size_t()>& step_fn, const std::function<cv::Mat()>& render_fn,
+                 const std::function<size_t()>& track_count_fn) {
     if (options.target_duration_s > 0.0f) {
       std::cout << "[SimpleViewer] Capturing snapshot after " << options.target_duration_s
                 << "s to " << options.output_path << "...\n";

@@ -232,11 +232,11 @@ class SimpleViewConfig {
   [[nodiscard]] cv::Rect PitchRectPx() const {
     int w = ToPixels(field_length_m_);
     int h = ToPixels(field_width_m_);
-    return cv::Rect(margin_px_, margin_px_, w, h);
+    return {margin_px_, margin_px_, w, h};
   }
 
   // Static CLI forwarders
-  static SimpleViewConfig FromCommandLine(int argc, char* argv[]) noexcept;
+  static SimpleViewConfig FromCommandLine(int argc, char** argv) noexcept;
   static void PrintUsage(const char* prog);
 
  private:

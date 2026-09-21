@@ -31,10 +31,10 @@ class SceneRenderer {
   SceneRenderer() = default;
 
   /// \brief Renders a complete frame by executing the 3-step visual pass pipeline.
-  void RenderScene(cv::Mat& canvas, const SimpleViewConfig& config,
-                   const std::unordered_map<uint64_t, SimpleSensorTrack>& tracks,
-                   const IPitchRenderer& pitch_renderer,
-                   const RenderOptions& options = RenderOptions()) const {
+  static void RenderScene(cv::Mat& canvas, const SimpleViewConfig& config,
+                          const std::unordered_map<uint64_t, SimpleSensorTrack>& tracks,
+                          const IPitchRenderer& pitch_renderer,
+                          const RenderOptions& options = RenderOptions()) {
     PitchRenderer::DrawPitch(canvas, config, pitch_renderer);
     if (tracks.empty()) {
       HudRenderer::DrawEmptyState(canvas, config);
@@ -53,7 +53,7 @@ class SceneRenderer {
                      const std::unordered_map<uint64_t, SimpleSensorTrack>& tracks,
                      const IPitchRenderer& pitch_renderer,
                      const RenderOptions& options = RenderOptions()) {
-    SceneRenderer().RenderScene(canvas, config, tracks, pitch_renderer, options);
+    RenderScene(canvas, config, tracks, pitch_renderer, options);
   }
 };
 

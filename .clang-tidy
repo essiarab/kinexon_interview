@@ -1,5 +1,6 @@
 ---
-# bugprone-* and performance-* findings are errors (enforced in CI); the rest are editor hints.
+# The codebase is clean under these checks, so every finding is an error (enforced in CI).
+# Suppress a false positive in place with NOLINTNEXTLINE(<check>) plus a reason.
 # Disabled checks conflict with the house style: lowercase float suffixes (1.0f), nested
 # namespace blocks, and adjacent same-typed parameters such as (length_m, width_m).
 Checks: >
@@ -16,7 +17,7 @@ Checks: >
   -readability-identifier-length,
   -readability-uppercase-literal-suffix
 
-WarningsAsErrors: 'bugprone-*,performance-*'
+WarningsAsErrors: '*'
 # clang-tidy matches this against absolute paths, so it must not be anchored with '^'.
 # Header directories are listed explicitly so system paths such as /usr/lib/... never match.
 HeaderFilterRegex: '.*/(generator/simple|subscriber|viewer/simple|lib/util|lib/zmq)/[^/]+\.h$'
