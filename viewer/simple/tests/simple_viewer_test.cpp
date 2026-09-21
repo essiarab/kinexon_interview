@@ -835,7 +835,12 @@ TEST(SimpleViewerEngineLifecycleTest, RunInteractiveStepsAndExitsCleanly) {
     std::this_thread::yield();
   }
   EXPECT_TRUE(viewer.IsRunning());
-  std::this_thread::sleep_for(std::chrono::milliseconds(200));
+  // Wait to ensure RunInteractive has initialized the canvas and entered its render loop
+  std::this_thread::sleep_for(std::chrono::milliseconds(120));
+  viewer.SwitchPitch(StadiumType::kFifa);
+  std::this_thread::sleep_for(std::chrono::milliseconds(80));
+  viewer.TogglePause();
+  std::this_thread::sleep_for(std::chrono::milliseconds(50));
   viewer.Stop();
   runner.join();
 
@@ -1102,6 +1107,250 @@ TEST(SimpleViewerEngineTest, ScopedEngineRunSignalStopsEngine) {
     EXPECT_FALSE(engine.IsRunning());
   }
   EXPECT_FALSE(engine.IsRunning());
+}
+
+// ============================================================================
+// 8. Interactive Viewer Hotkeys & Velocity Heading Chevron Tests
+// ============================================================================
+
+TEST(SimpleSensorTrackTest, HeadingAndVelocityDerivation) {
+  SimpleSensorTrack track(1);
+  EXPECT_FALSE(track.HasHeading());
+  EXPECT_FLOAT_EQ(track.HeadingRad(), 0.0f);
+  EXPECT_FLOAT_EQ(track.Vx(), 0.0f);
+  EXPECT_FLOAT_EQ(track.Vy(), 0.0f);
+
+  // Initial fix
+  Position msg1;
+  msg1.set_sensorid(1);
+  msg1.set_timestamp_ms(1000);
+  msg1.mutable_position_m()->set_x_m(10.0f);
+  msg1.mutable_position_m()->set_y_m(20.0f);
+  msg1.mutable_position_m()->set_z_m(1.5f);
+  track.Update(msg1);
+
+  EXPECT_FALSE(track.HasHeading());
+
+  // Second fix with positive X and Y displacement
+  Position msg2;
+  msg2.set_sensorid(1);
+  msg2.set_timestamp_ms(1100);  // dt = 0.1s
+  msg2.mutable_position_m()->set_x_m(10.3f);
+  msg2.mutable_position_m()->set_y_m(20.4f);
+  msg2.mutable_position_m()->set_z_m(1.5f);
+  track.Update(msg2);
+
+  EXPECT_TRUE(track.HasHeading());
+  EXPECT_NEAR(track.Vx(), 3.0f, 0.01f);
+  EXPECT_NEAR(track.Vy(), 4.0f, 0.01f);
+  EXPECT_NEAR(track.Speed(), 5.0, 0.01);
+  EXPECT_NEAR(track.HeadingRad(), std::atan2(4.0f, 3.0f), 0.01f);
+
+  // Third fix with very small displacement (dist <= 0.005) preserves previous heading
+  Position msg3;
+  msg3.set_sensorid(1);
+  msg3.set_timestamp_ms(1200);
+  msg3.mutable_position_m()->set_x_m(10.301f);
+  msg3.mutable_position_m()->set_y_m(20.401f);
+  msg3.mutable_position_m()->set_z_m(1.5f);
+  track.Update(msg3);
+
+  EXPECT_TRUE(track.HasHeading());
+  EXPECT_NEAR(track.HeadingRad(), std::atan2(4.0f, 3.0f), 0.01f);
+
+  // Explicit setters
+  track.SetHeading(1.23f);
+  EXPECT_FLOAT_EQ(track.HeadingRad(), 1.23f);
+  track.SetVelocity(2.5f, -1.5f);
+  EXPECT_FLOAT_EQ(track.Vx(), 2.5f);
+  EXPECT_FLOAT_EQ(track.Vy(), -1.5f);
+}
+
+TEST(SimplePitchRendererTest, HeadingChevronRenderBranches) {
+  SimpleViewConfig config;
+  cv::Mat canvas1 = cv::Mat::zeros(config.canvas_height_px, config.canvas_width_px, CV_8UC3);
+  cv::Mat canvas2 = cv::Mat::zeros(config.canvas_height_px, config.canvas_width_px, CV_8UC3);
+
+  // Track with heading and high speed (>= 0.2 m/s) -> chevron rendered
+  std::unordered_map<uint64_t, SimpleSensorTrack> tracks_moving;
+  SimpleSensorTrack t1(1);
+  Position m1, m2;
+  m1.set_sensorid(1);
+  m1.set_timestamp_ms(1000);
+  m1.mutable_position_m()->set_x_m(50.0f);
+  m1.mutable_position_m()->set_y_m(50.0f);
+  m1.mutable_position_m()->set_z_m(1.5f);
+  t1.Update(m1);
+  m2.set_sensorid(1);
+  m2.set_timestamp_ms(1100);
+  m2.mutable_position_m()->set_x_m(51.0f);
+  m2.mutable_position_m()->set_y_m(50.0f);
+  m2.mutable_position_m()->set_z_m(1.5f);
+  t1.Update(m2);
+  tracks_moving[1] = t1;
+
+  SimplePitchRenderer::DrawPlayers(canvas1, tracks_moving, config);
+
+  // Track stationary (< 0.2 m/s) or without heading
+  std::unordered_map<uint64_t, SimpleSensorTrack> tracks_stationary;
+  SimpleSensorTrack t2(1);
+  t2.Update(m1);  // single update: has_heading_ is false
+  tracks_stationary[1] = t2;
+
+  SimplePitchRenderer::DrawPlayers(canvas2, tracks_stationary, config);
+
+  // canvas1 with chevron must have more rendered non-zero pixels than canvas2 without chevron
+  cv::Mat gray1, gray2;
+  cv::cvtColor(canvas1, gray1, cv::COLOR_BGR2GRAY);
+  cv::cvtColor(canvas2, gray2, cv::COLOR_BGR2GRAY);
+  int non_zero1 = cv::countNonZero(gray1);
+  int non_zero2 = cv::countNonZero(gray2);
+  EXPECT_GT(non_zero1, non_zero2);
+}
+
+TEST(SimplePitchRendererTest, DrawHudOptionsAndRenderOverloads) {
+  SimpleViewConfig config;
+  cv::Mat canvas = cv::Mat::zeros(config.canvas_height_px, config.canvas_width_px, CV_8UC3);
+
+  // DrawHud with paused and trails combinations
+  EXPECT_NO_THROW(SimplePitchRenderer::DrawHud(canvas, 10, config, true, true));
+  EXPECT_NO_THROW(SimplePitchRenderer::DrawHud(canvas, 10, config, false, false));
+
+  // Render overloads with show_trails and is_paused
+  std::unordered_map<uint64_t, SimpleSensorTrack> tracks;
+  SimpleSensorTrack t(1);
+  Position m1, m2;
+  m1.set_sensorid(1);
+  m1.set_timestamp_ms(1000);
+  m1.mutable_position_m()->set_x_m(50.0f);
+  m1.mutable_position_m()->set_y_m(50.0f);
+  m1.mutable_position_m()->set_z_m(1.5f);
+  t.Update(m1);
+  m2.set_sensorid(1);
+  m2.set_timestamp_ms(1100);
+  m2.mutable_position_m()->set_x_m(51.0f);
+  m2.mutable_position_m()->set_y_m(51.0f);
+  m2.mutable_position_m()->set_z_m(1.5f);
+  t.Update(m2);
+  tracks[1] = t;
+
+  FifaPitchRenderer fifa_renderer;
+  EXPECT_NO_THROW(SimplePitchRenderer::Render(canvas, config, tracks, fifa_renderer, true, false));
+  EXPECT_NO_THROW(SimplePitchRenderer::Render(canvas, config, tracks, fifa_renderer, false, true));
+  EXPECT_NO_THROW(SimplePitchRenderer::Render(canvas, config, tracks, true, false));
+  EXPECT_NO_THROW(SimplePitchRenderer::Render(canvas, config, tracks, false, true));
+}
+
+TEST(SimpleViewerEngineTest, InteractiveHotkeysAndProcessKey) {
+  SimpleViewConfig config;
+  config.endpoint = "ipc:///tmp/kinexon_view_hotkey_test.ipc";
+  SimpleViewerEngine engine(config);
+
+  EXPECT_FALSE(engine.IsPaused());
+  EXPECT_TRUE(engine.ShowTrails());
+
+  // Negative and unhandled keys
+  EXPECT_FALSE(engine.ProcessKey(-1));
+  EXPECT_FALSE(engine.ProcessKey('z'));
+
+  // Space toggles pause
+  EXPECT_FALSE(engine.ProcessKey(' '));
+  EXPECT_TRUE(engine.IsPaused());
+  engine.SetPaused(false);
+  EXPECT_FALSE(engine.IsPaused());
+  engine.TogglePause();
+  EXPECT_TRUE(engine.IsPaused());
+  engine.TogglePause();
+  EXPECT_FALSE(engine.IsPaused());
+
+  // 't' and 'T' toggle trails
+  EXPECT_FALSE(engine.ProcessKey('t'));
+  EXPECT_FALSE(engine.ShowTrails());
+  EXPECT_FALSE(engine.ProcessKey('T'));
+  EXPECT_TRUE(engine.ShowTrails());
+  engine.SetShowTrails(false);
+  EXPECT_FALSE(engine.ShowTrails());
+  engine.ToggleTrails();
+  EXPECT_TRUE(engine.ShowTrails());
+
+  // '1', '2', '3' switch pitch
+  EXPECT_FALSE(engine.ProcessKey('2'));
+  EXPECT_EQ(engine.Config().stadium_flag, "--fifa");
+  EXPECT_EQ(engine.PitchRenderer().CliFlag(), "--fifa");
+
+  EXPECT_FALSE(engine.ProcessKey('3'));
+  EXPECT_EQ(engine.Config().stadium_flag, "--nba");
+  EXPECT_EQ(engine.PitchRenderer().CliFlag(), "--nba");
+
+  EXPECT_FALSE(engine.ProcessKey('1'));
+  EXPECT_EQ(engine.Config().stadium_flag, "--standard");
+  EXPECT_EQ(engine.PitchRenderer().CliFlag(), "--standard");
+
+  // 's' and 'S' trigger snapshot
+  std::string temp_snap = "/tmp/test_interactive_snap.png";
+  config.snapshot_path = temp_snap;
+  SimpleViewerEngine engine_snap(config);
+  EXPECT_FALSE(engine_snap.ProcessKey('s'));
+  EXPECT_EQ(engine_snap.LastSnapshotPath(), temp_snap);
+  EXPECT_FALSE(engine_snap.ProcessKey('S'));
+  EXPECT_EQ(engine_snap.LastSnapshotPath(), temp_snap);
+  std::remove(temp_snap.c_str());
+
+  // Auto-generated snapshot path when snapshot_path is empty
+  SimpleViewerEngine engine_auto_snap;
+  EXPECT_FALSE(engine_auto_snap.ProcessKey('s'));
+  std::string auto_path = engine_auto_snap.LastSnapshotPath();
+  EXPECT_FALSE(auto_path.empty());
+  std::remove(auto_path.c_str());
+
+  // Exit keys: 'q', 'Q', 27 (Esc)
+  EXPECT_TRUE(engine.ProcessKey('q'));
+  EXPECT_FALSE(engine.IsRunning());
+  engine.ProcessKey(' ');  // keep alive
+  EXPECT_TRUE(engine.ProcessKey('Q'));
+  EXPECT_TRUE(engine.ProcessKey(27));
+}
+
+TEST(SimpleViewerEngineTest, SwitchPitchEnumsAndFlags) {
+  SimpleViewerEngine engine;
+
+  // StadiumType enum variants
+  engine.SwitchPitch(StadiumType::kFifa);
+  EXPECT_EQ(engine.Config().stadium_flag, "--fifa");
+  EXPECT_EQ(engine.PitchRenderer().CliFlag(), "--fifa");
+
+  engine.SwitchPitch(StadiumType::kNba);
+  EXPECT_EQ(engine.Config().stadium_flag, "--nba");
+  EXPECT_EQ(engine.PitchRenderer().CliFlag(), "--nba");
+
+  engine.SwitchPitch(StadiumType::kStandard);
+  EXPECT_EQ(engine.Config().stadium_flag, "--standard");
+  EXPECT_EQ(engine.PitchRenderer().CliFlag(), "--standard");
+
+  engine.SwitchPitch(StadiumType::kCustom);
+  EXPECT_EQ(engine.Config().stadium_flag, "--standard");
+
+  // String flag variants
+  engine.SwitchPitch("--fifa");
+  EXPECT_EQ(engine.Config().stadium_flag, "--fifa");
+  engine.SwitchPitch("fifa");
+  EXPECT_EQ(engine.Config().stadium_flag, "--fifa");
+  engine.SwitchPitch("--fifa-regulation");
+  EXPECT_EQ(engine.Config().stadium_flag, "--fifa");
+
+  engine.SwitchPitch("--nba");
+  EXPECT_EQ(engine.Config().stadium_flag, "--nba");
+  engine.SwitchPitch("nba");
+  EXPECT_EQ(engine.Config().stadium_flag, "--nba");
+  engine.SwitchPitch("--nba-court");
+  EXPECT_EQ(engine.Config().stadium_flag, "--nba");
+  engine.SwitchPitch("--basketball");
+  EXPECT_EQ(engine.Config().stadium_flag, "--nba");
+
+  engine.SwitchPitch("--standard");
+  EXPECT_EQ(engine.Config().stadium_flag, "--standard");
+  engine.SwitchPitch("unknown_flag");
+  EXPECT_EQ(engine.Config().stadium_flag, "--standard");
 }
 
 }  // namespace
