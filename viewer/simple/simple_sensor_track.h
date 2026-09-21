@@ -90,6 +90,12 @@ class SimpleSensorTrack {
       double dy = static_cast<double>(y_ - prev_y);
       double dist = std::sqrt(dx * dx + dy * dy);
       speed_mps_ = dist / dt;
+      if (dist > 0.005) {
+        vx_ = static_cast<float>(dx / dt);
+        vy_ = static_cast<float>(dy / dt);
+        heading_rad_ = std::atan2(static_cast<float>(dy), static_cast<float>(dx));
+        has_heading_ = true;
+      }
     }
 
     trail_.push_back({x_, y_});
@@ -107,14 +113,31 @@ class SimpleSensorTrack {
   [[nodiscard]] float Z() const { return z_; }
   [[nodiscard]] uint64_t TimestampMs() const { return timestamp_ms_; }
   [[nodiscard]] double Speed() const { return speed_mps_; }
+  [[nodiscard]] float Vx() const noexcept { return vx_; }
+  [[nodiscard]] float Vy() const noexcept { return vy_; }
+  [[nodiscard]] float HeadingRad() const noexcept { return heading_rad_; }
+  [[nodiscard]] bool HasHeading() const noexcept { return has_heading_; }
   [[nodiscard]] const cv::Scalar& Color() const { return color_; }
   [[nodiscard]] const std::deque<cv::Point2f>& Trail() const { return trail_; }
+
+  void SetHeading(float rad) noexcept {
+    heading_rad_ = rad;
+    has_heading_ = true;
+  }
+  void SetVelocity(float vx, float vy) noexcept {
+    vx_ = vx;
+    vy_ = vy;
+  }
 
  private:
   uint64_t sensor_id_{0};
   float x_{0.0f};
   float y_{0.0f};
   float z_{0.0f};
+  float vx_{0.0f};
+  float vy_{0.0f};
+  float heading_rad_{0.0f};
+  bool has_heading_{false};
   uint64_t timestamp_ms_{0};
   double speed_mps_{0.0};
   cv::Scalar color_{Palette::kTextPrimary};
