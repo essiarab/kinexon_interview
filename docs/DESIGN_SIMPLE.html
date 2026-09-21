@@ -1145,7 +1145,7 @@ rejecting truncated or corrupted payloads.</li>
 Coverage</h2>
 <p>Line coverage is measured with GCC 13 and <code>gcovr</code> over the
 generator, subscriber, viewer, and <code>lib/</code>, including their
-tests: <strong>3,450 / 3,461 lines execute (99.7%)</strong>. Every
+tests: <strong>3,220 / 3,231 lines execute (99.7%)</strong>. Every
 production source line is executed except two closing braces, of
 <code>SimpleViewerEngine::RenderFrame()</code> and
 <code>CreateCustomPlayers()</code>, which gcov attributes to
@@ -1164,7 +1164,7 @@ Serialization roundtrip, corrupted payload rejection, zero-speed first
 tick, multi-tick velocity accuracy, non-monotonic timestamps, missing
 position submessages, multi-sensor independence, live ZeroMQ reception,
 and engine lifecycle.</li>
-<li><strong><code>SimpleViewerTests</code> (99 tests):</strong> CLI
+<li><strong><code>SimpleViewerTests</code> (85 tests):</strong> CLI
 parsing (unknown options, missing values, strict numbers,
 preset/dimension ordering), coordinate projection, stadium presets and
 detection, palette wrapping, chevrons, key decoding (including extended
