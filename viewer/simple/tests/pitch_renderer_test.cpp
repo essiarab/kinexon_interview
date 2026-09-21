@@ -135,6 +135,26 @@ TEST(SimpleViewerStadiumTest, FactoryHandlesAllEnumAndStringAliases) {
   }
 }
 
+TEST(PitchRendererTest, StandardPitchRendersGrassAndWhiteMarkings) {
+  SimpleViewConfig config;
+  cv::Mat canvas(config.CanvasHeightPx(), config.CanvasWidthPx(), CV_8UC3, cv::Scalar(0, 0, 0));
+
+  StandardPitchRenderer().DrawPitch(canvas, config);
+
+  // Grass turf color inside the pitch perimeter
+  const cv::Vec3b turf_pixel = canvas.at<cv::Vec3b>(100, 100);
+  EXPECT_EQ(turf_pixel[0], static_cast<uchar>(Palette::kGrass[0]));
+  EXPECT_EQ(turf_pixel[1], static_cast<uchar>(Palette::kGrass[1]));
+  EXPECT_EQ(turf_pixel[2], static_cast<uchar>(Palette::kGrass[2]));
+
+  // Center spot drawn with white lines
+  const cv::Point2i center = config.ToScreen(50.0f, 50.0f);
+  const cv::Vec3b center_pixel = canvas.at<cv::Vec3b>(center.y, center.x);
+  EXPECT_EQ(center_pixel[0], static_cast<uchar>(Palette::kWhiteLines[0]));
+  EXPECT_EQ(center_pixel[1], static_cast<uchar>(Palette::kWhiteLines[1]));
+  EXPECT_EQ(center_pixel[2], static_cast<uchar>(Palette::kWhiteLines[2]));
+}
+
 TEST(PitchRendererTest, DirectDrawPitchWithStrategy) {
   SimpleViewConfig config;
   cv::Mat canvas(config.CanvasHeightPx(), config.CanvasWidthPx(), CV_8UC3, cv::Scalar(0, 0, 0));

@@ -239,7 +239,7 @@ TEST(SimpleViewerEngineTest, ConfigAndTracksAccessors) {
   EXPECT_FLOAT_EQ(st.duration_s, 0.0f);
   EXPECT_EQ(st.path, "/tmp/explicit_snap.png");
 
-  SimplePitchRenderer::RenderOptions ro = viewer.GetRenderOptions();
+  RenderOptions ro = viewer.GetRenderOptions();
   EXPECT_TRUE(ro.show_trails);
   EXPECT_FALSE(ro.is_paused);
   EXPECT_TRUE(ro.show_chevrons);

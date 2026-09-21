@@ -21,7 +21,7 @@
 #include "input_controller.h"
 #include "pitch_renderer.h"
 #include "position.pb.h"
-#include "simple_pitch_renderer.h"
+#include "scene_renderer.h"
 #include "simple_sensor_track.h"
 #include "simple_view_config.h"
 #include "snapshot_runner.h"
@@ -71,7 +71,7 @@ class SimpleViewerEngine {
   size_t Step() { return track_manager_.Drain(sub_); }
 
   /// \brief Returns atomic snapshot of current rendering toggles.
-  [[nodiscard]] SimplePitchRenderer::RenderOptions GetRenderOptions() const noexcept {
+  [[nodiscard]] RenderOptions GetRenderOptions() const noexcept {
     return {show_trails_.load(), paused_.load(), show_chevrons_.load()};
   }
 
@@ -79,7 +79,7 @@ class SimpleViewerEngine {
   void Render(cv::Mat& canvas) const {
     std::lock_guard<std::mutex> lock(mutex_);
     track_manager_.WithTracks([&](const auto& tracks) {
-      SimplePitchRenderer::Render(canvas, config_, tracks, *pitch_renderer_, GetRenderOptions());
+      SceneRenderer::Render(canvas, config_, tracks, *pitch_renderer_, GetRenderOptions());
     });
   }
 

@@ -122,7 +122,6 @@ if(BUILD_VIEWER)
       viewer/simple/hud_renderer.h
       viewer/simple/pitch_renderer.h
       viewer/simple/scene_renderer.h
-      viewer/simple/simple_pitch_renderer.h
       viewer/simple/simple_viewer_engine.h
   )
   target_include_directories(simple_viewer PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/viewer/simple ${OpenCV_INCLUDE_DIRS})
@@ -182,7 +181,6 @@ if(BUILD_VIEWER)
       viewer/simple/tests/player_renderer_test.cpp
       viewer/simple/tests/hud_renderer_test.cpp
       viewer/simple/tests/scene_renderer_test.cpp
-      viewer/simple/tests/simple_pitch_renderer_test.cpp
       viewer/simple/tests/simple_viewer_engine_test.cpp
   )
   target_include_directories(simple_viewer_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/viewer/simple ${OpenCV_INCLUDE_DIRS})
