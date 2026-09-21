@@ -71,6 +71,16 @@ class PitchPainter {
                 thickness, cv::LINE_AA);
   }
 
+  /// \brief Draws a dashed circular arc centered at (cx, cy) with radius in meters.
+  void DrawDashedArcM(float cx, float cy, float radius_m, double start_deg, double end_deg,
+                      double step_deg = 16.0, double dash_deg = 8.0,
+                      const cv::Scalar& color = Palette::kWhiteLines, int thickness = 2) {
+    for (double deg = start_deg; deg < end_deg; deg += step_deg) {
+      double seg_end = std::min(deg + dash_deg, end_deg);
+      DrawArcM(cx, cy, radius_m, deg, seg_end, color, thickness);
+    }
+  }
+
  private:
   cv::Mat& canvas_;
   const SimpleViewConfig& config_;
@@ -107,6 +117,15 @@ class IPitchRenderer {
   /// \brief Renders the complete pitch surface and regulation markings onto the canvas.
   virtual void DrawPitch(cv::Mat& canvas, const SimpleViewConfig& config) const = 0;
 };
+
+inline void SimpleViewConfig::ApplyStadium(const IPitchRenderer& renderer) {
+  field_length_m = renderer.DefaultLengthM();
+  field_width_m = renderer.DefaultWidthM();
+  scale_px_per_m = renderer.DefaultScalePxPerM();
+  stadium_flag = renderer.CliFlag();
+  stadium_name = renderer.Name();
+  RecalculateDimensions();
+}
 
 // ============================================================================
 // 3. Stadium Pitch Drawing Helper

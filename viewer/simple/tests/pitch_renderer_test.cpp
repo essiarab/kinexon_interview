@@ -147,6 +147,23 @@ TEST(PitchRendererTest, DirectDrawPitchWithStrategy) {
   EXPECT_GT(cv::countNonZero(gray), 500);
 }
 
+TEST(PitchRendererTest, PitchPainterDrawDashedArcAndApplyStadium) {
+  SimpleViewConfig config;
+  FifaPitchRenderer fifa;
+  config.ApplyStadium(fifa);
+  EXPECT_FLOAT_EQ(config.field_length_m, 105.0f);
+  EXPECT_FLOAT_EQ(config.field_width_m, 68.0f);
+  EXPECT_EQ(config.stadium_flag, "--fifa");
+
+  cv::Mat canvas = cv::Mat::zeros(config.canvas_height_px, config.canvas_width_px, CV_8UC3);
+  PitchPainter painter(canvas, config);
+  painter.DrawDashedArcM(50.0f, 34.0f, 9.15f, 0.0, 180.0, 20.0, 10.0);
+
+  cv::Mat gray;
+  cv::cvtColor(canvas, gray, cv::COLOR_BGR2GRAY);
+  EXPECT_GT(cv::countNonZero(gray), 0);
+}
+
 }  // namespace
 }  // namespace simple_viewer
 }  // namespace kinexon

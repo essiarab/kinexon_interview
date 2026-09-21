@@ -30,6 +30,8 @@ constexpr int kCanvasHeightPx = 900;
 // Simple Pitch Coordinate Mapping & Configuration
 // ============================================================================
 
+class IPitchRenderer;
+
 struct SimpleViewConfig {
   float field_length_m{kFieldLengthM};
   float field_width_m{kFieldWidthM};
@@ -50,6 +52,8 @@ struct SimpleViewConfig {
   std::string error_msg;
 
   SimpleViewConfig() { RecalculateDimensions(); }
+
+  void ApplyStadium(const IPitchRenderer& renderer);
 
   void SetFifa() {
     field_length_m = 105.0f;
