@@ -173,18 +173,6 @@ class SimpleViewerEngine {
               << config_.CanvasWidthPx() << "x" << config_.CanvasHeightPx() << ")\n";
   }
 
-  /// \brief String-flag overload for dynamic pitch switching.
-  void SwitchPitch(const std::string& flag) {
-    if (flag == "--fifa" || flag == "fifa" || flag == "--fifa-regulation") {
-      SwitchPitch(StadiumType::kFifa);
-    } else if (flag == "--nba" || flag == "nba" || flag == "--nba-court" ||
-               flag == "--basketball") {
-      SwitchPitch(StadiumType::kNba);
-    } else {
-      SwitchPitch(StadiumType::kStandard);
-    }
-  }
-
   /// \brief Snapshot of active window geometry, title, and streaming endpoint.
   struct WindowState {
     int width{0};
@@ -248,17 +236,10 @@ class SimpleViewerEngine {
     }
   }
 
-  /// \brief Snapshot of target frame count, capture duration, and output file path.
-  struct SnapshotTarget {
-    int frames{15};
-    float duration_s{0.0f};
-    std::string path;
-  };
-
   /// \brief Thread-safe snapshot of configured headless capture parameters.
-  [[nodiscard]] SnapshotTarget GetSnapshotTarget() const {
+  [[nodiscard]] SnapshotOptions GetSnapshotOptions() const {
     std::lock_guard<std::mutex> lock(mutex_);
-    return {config_.SnapshotFrames(), config_.SnapshotDurationS(), config_.SnapshotPath()};
+    return {config_.SnapshotPath(), config_.SnapshotFrames(), config_.SnapshotDurationS()};
   }
 
   /// \brief Runs interactive ~60 FPS OpenCV GUI window until 'Q', 'Esc', or Stop().
@@ -295,11 +276,9 @@ class SimpleViewerEngine {
 
   /// \brief Runs headless off-screen rendering until target frames/duration, saving image.
   int RunSnapshot() {
-    const SnapshotTarget target = GetSnapshotTarget();
-    SnapshotOptions options{target.path, target.frames, target.duration_s};
     return SnapshotRunner::Run(
-        options, running_, [this]() { return Step(); }, [this]() { return RenderFrame(); },
-        [this]() { return TrackCount(); });
+        GetSnapshotOptions(), running_, [this]() { return Step(); },
+        [this]() { return RenderFrame(); }, [this]() { return TrackCount(); });
   }
 
   /// \brief Asynchronously signals the viewer loop to stop cleanly.

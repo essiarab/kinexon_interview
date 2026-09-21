@@ -214,10 +214,10 @@ TEST(SimpleViewerEngineTest, ConfigAndTracksAccessors) {
   SimpleViewerEngine viewer_explicit(config);
   EXPECT_EQ(viewer_explicit.ResolveSnapshotPath(), "/tmp/explicit_snap.png");
 
-  SimpleViewerEngine::SnapshotTarget st = viewer_explicit.GetSnapshotTarget();
-  EXPECT_EQ(st.frames, 15);
-  EXPECT_FLOAT_EQ(st.duration_s, 0.0f);
-  EXPECT_EQ(st.path, "/tmp/explicit_snap.png");
+  const SnapshotOptions options = viewer_explicit.GetSnapshotOptions();
+  EXPECT_EQ(options.target_frames, 15);
+  EXPECT_FLOAT_EQ(options.target_duration_s, 0.0f);
+  EXPECT_EQ(options.output_path, "/tmp/explicit_snap.png");
 
   RenderOptions ro = viewer.GetRenderOptions();
   EXPECT_TRUE(ro.show_trails);
@@ -444,10 +444,9 @@ TEST(SimpleViewerEngineTest, InteractiveHotkeysAndProcessKey) {
   EXPECT_TRUE(engine.ProcessKey(27));
 }
 
-TEST(SimpleViewerEngineTest, SwitchPitchEnumsAndFlags) {
+TEST(SimpleViewerEngineTest, SwitchPitchUpdatesConfigAndRenderer) {
   SimpleViewerEngine engine;
 
-  // StadiumType enum variants
   engine.SwitchPitch(StadiumType::kFifa);
   EXPECT_EQ(engine.Config().StadiumFlag(), "--fifa");
   EXPECT_EQ(engine.PitchRenderer().CliFlag(), "--fifa");
@@ -461,28 +460,6 @@ TEST(SimpleViewerEngineTest, SwitchPitchEnumsAndFlags) {
   EXPECT_EQ(engine.PitchRenderer().CliFlag(), "--standard");
 
   engine.SwitchPitch(StadiumType::kCustom);
-  EXPECT_EQ(engine.Config().StadiumFlag(), "--standard");
-
-  // String flag variants
-  engine.SwitchPitch("--fifa");
-  EXPECT_EQ(engine.Config().StadiumFlag(), "--fifa");
-  engine.SwitchPitch("fifa");
-  EXPECT_EQ(engine.Config().StadiumFlag(), "--fifa");
-  engine.SwitchPitch("--fifa-regulation");
-  EXPECT_EQ(engine.Config().StadiumFlag(), "--fifa");
-
-  engine.SwitchPitch("--nba");
-  EXPECT_EQ(engine.Config().StadiumFlag(), "--nba");
-  engine.SwitchPitch("nba");
-  EXPECT_EQ(engine.Config().StadiumFlag(), "--nba");
-  engine.SwitchPitch("--nba-court");
-  EXPECT_EQ(engine.Config().StadiumFlag(), "--nba");
-  engine.SwitchPitch("--basketball");
-  EXPECT_EQ(engine.Config().StadiumFlag(), "--nba");
-
-  engine.SwitchPitch("--standard");
-  EXPECT_EQ(engine.Config().StadiumFlag(), "--standard");
-  engine.SwitchPitch("unknown_flag");
   EXPECT_EQ(engine.Config().StadiumFlag(), "--standard");
 }
 

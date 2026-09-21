@@ -459,9 +459,6 @@ TEST(SimpleViewConfigClassTest, MutatorsAndInvariants) {
   config.SetError("Invalid configuration parameter");
   EXPECT_TRUE(config.Error());
   EXPECT_EQ(config.ErrorMsg(), "Invalid configuration parameter");
-  config.ClearError();
-  EXPECT_FALSE(config.Error());
-  EXPECT_TRUE(config.ErrorMsg().empty());
 
   // Help requested
   EXPECT_FALSE(config.HelpRequested());

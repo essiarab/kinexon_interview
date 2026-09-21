@@ -549,14 +549,14 @@ The `PitchPainter` helper utility provides high-level geometric primitives defin
 
 ### Step 3: Register in the Stadium Factory
 In `viewer/simple/stadium_preset.h`:
-1. Add an enum value: `enum class StadiumType : std::uint8_t { kStandard, kFifa, kNba, kTennis, kCustom };`
-2. Include your header: `#include "tennis.h"`
-3. Add cases in `CreatePitchRenderer(StadiumType)` and `CreatePitchRendererFromFlag(const std::string& flag)`:
+1. Include your header: `#include "tennis.h"`
+2. Add a case to `CreatePitchRendererFromFlag(const std::string& flag)`:
    ```cpp
    if (flag == "--tennis" || flag == "tennis") {
      return std::make_unique<TennisCourtRenderer>();
    }
    ```
+3. Optional, for a runtime hotkey: add `kTennis` to `enum class StadiumType`, a matching case in `SimpleViewerEngine::SwitchPitch`, and a key in `InputController::Translate`.
 
 ### Step 4: Add Viewer Configuration Preset
 In `viewer/simple/simple_view_config.h`:

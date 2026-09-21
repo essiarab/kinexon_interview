@@ -801,9 +801,11 @@ Handball):</p>
 recommended scale, and drawing logic using
 <code>PitchPainter</code>.</li>
 <li><strong>Register in Factory</strong>: In
-<code>viewer/simple/stadium_preset.h</code>, add an entry to
-<code>StadiumType</code> and match the CLI flag in
-<code>CreatePitchRendererFromFlag()</code>.</li>
+<code>viewer/simple/stadium_preset.h</code>, match the CLI flag in
+<code>CreatePitchRendererFromFlag()</code>. For a runtime hotkey, also
+add a <code>StadiumType</code> value, a case in
+<code>SimpleViewerEngine::SwitchPitch</code>, and a key in
+<code>InputController::Translate</code>.</li>
 <li><strong>Add View Configuration Helper</strong>: In
 <code>viewer/simple/simple_view_config.h</code>, add
 <code>Set&lt;Stadium&gt;()</code> setting length, width, scale, and

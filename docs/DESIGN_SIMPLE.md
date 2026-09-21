@@ -353,7 +353,7 @@ painter.DrawDashedArcM(cx, cy, radius_m, start_deg, end_deg, step_deg, dash_deg)
 To add a new stadium or court type (e.g. Ice Hockey, Tennis, Handball):
 
 1. **Implement `IPitchRenderer`**: Create `viewer/simple/<stadium>.h` defining dimensions, recommended scale, and drawing logic using `PitchPainter`.
-2. **Register in Factory**: In `viewer/simple/stadium_preset.h`, add an entry to `StadiumType` and match the CLI flag in `CreatePitchRendererFromFlag()`.
+2. **Register in Factory**: In `viewer/simple/stadium_preset.h`, match the CLI flag in `CreatePitchRendererFromFlag()`. For a runtime hotkey, also add a `StadiumType` value, a case in `SimpleViewerEngine::SwitchPitch`, and a key in `InputController::Translate`.
 3. **Add View Configuration Helper**: In `viewer/simple/simple_view_config.h`, add `Set<Stadium>()` setting length, width, scale, and stadium metadata, and a matching branch in `ClassifyStadium()`. Then add the flag to `CommandLineParser::Parse()` in `viewer/simple/command_line_parser.h` (unknown flags are rejected, so this is required).
 4. **Update Runner Scripts**: In `run.sh` and `run.ps1`, add the CLI flag case translating the preset to `--length <L> --width <W>` for the generator and passing the flag to the viewer.
 

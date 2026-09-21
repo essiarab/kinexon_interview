@@ -182,11 +182,6 @@ class SimpleViewConfig {
     return *this;
   }
 
-  void ClearError() noexcept {
-    error_ = false;
-    error_msg_.clear();
-  }
-
   // --------------------------------------------------------------------------
   // Const Accessors (PascalCase)
   // --------------------------------------------------------------------------

@@ -103,19 +103,7 @@ TEST(SimpleViewerStadiumTest, RendererAccessorsAndDefaults) {
   EXPECT_EQ(nba.BackgroundColor(), cv::Scalar(56, 48, 184));
 }
 
-TEST(SimpleViewerStadiumTest, FactoryHandlesAllEnumAndStringAliases) {
-  auto standard_enum = CreatePitchRenderer(StadiumType::kStandard);
-  EXPECT_NE(dynamic_cast<StandardPitchRenderer*>(standard_enum.get()), nullptr);
-
-  auto fifa_enum = CreatePitchRenderer(StadiumType::kFifa);
-  EXPECT_NE(dynamic_cast<FifaPitchRenderer*>(fifa_enum.get()), nullptr);
-
-  auto nba_enum = CreatePitchRenderer(StadiumType::kNba);
-  EXPECT_NE(dynamic_cast<NbaCourtRenderer*>(nba_enum.get()), nullptr);
-
-  auto custom_enum = CreatePitchRenderer(StadiumType::kCustom);
-  EXPECT_NE(dynamic_cast<StandardPitchRenderer*>(custom_enum.get()), nullptr);
-
+TEST(SimpleViewerStadiumTest, FactoryHandlesAllFlagAliases) {
   const std::vector<std::string> fifa_flags = {"--fifa", "fifa", "--fifa-regulation"};
   for (const auto& flag : fifa_flags) {
     auto r = CreatePitchRendererFromFlag(flag);

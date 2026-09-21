@@ -25,20 +25,6 @@ enum class StadiumType : std::uint8_t {
   kCustom,
 };
 
-/// \brief Factory function creating the appropriate IPitchRenderer for a StadiumType enum.
-inline std::unique_ptr<IPitchRenderer> CreatePitchRenderer(StadiumType type) {
-  switch (type) {
-    case StadiumType::kFifa:
-      return std::make_unique<FifaPitchRenderer>();
-    case StadiumType::kNba:
-      return std::make_unique<NbaCourtRenderer>();
-    case StadiumType::kStandard:
-    case StadiumType::kCustom:
-    default:
-      return std::make_unique<StandardPitchRenderer>();
-  }
-}
-
 /// \brief Factory function resolving a CLI argument or stadium name to an IPitchRenderer.
 inline std::unique_ptr<IPitchRenderer> CreatePitchRendererFromFlag(const std::string& flag) {
   if (flag == "--fifa" || flag == "fifa" || flag == "--fifa-regulation") {
