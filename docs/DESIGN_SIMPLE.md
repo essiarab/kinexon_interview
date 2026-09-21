@@ -491,7 +491,7 @@ ZeroMQ enforces **atomic discrete message boundaries** (`zmq::message_t`). Sende
 
 ## 7. Verification & Test Coverage
 
-Line coverage is measured with GCC 13 and `gcovr` over the generator, subscriber, viewer, and `lib/`, including their tests: **3,533 / 3,544 lines execute (99.7%)**. Every production source line is executed except two closing braces, of `SimpleViewerEngine::RenderFrame()` and `CreateCustomPlayers()`, which gcov attributes to compiler-generated exception-cleanup paths. The other nine unexecuted lines are defensive failure branches inside the tests themselves.
+Line coverage is measured with GCC 13 and `gcovr` over the generator, subscriber, viewer, and `lib/`, including their tests: **3,447 / 3,458 lines execute (99.7%)**. Every production source line is executed except two closing braces, of `SimpleViewerEngine::RenderFrame()` and `CreateCustomPlayers()`, which gcov attributes to compiler-generated exception-cleanup paths. The other nine unexecuted lines are defensive failure branches inside the tests themselves.
 
 CTest runs 21 entries, all passing:
 - **`SimpleTests` (29 tests):** Velocity clamping, elastic boundary reflection, custom field bounds, noise envelope bounds, Protocol Buffers wire serialization, grid player layout, strict CLI parsing (invalid, out-of-range, and boundary values), ZeroMQ publishing, and engine lifecycle via `ScopedEngineRun`.
