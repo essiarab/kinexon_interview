@@ -58,8 +58,7 @@ class SimplePitchRenderer {
 
   static void DrawPlayers(cv::Mat& canvas,
                           const std::unordered_map<uint64_t, SimpleSensorTrack>& tracks,
-                          const SimpleViewConfig& config,
-                          bool show_chevrons = true) {
+                          const SimpleViewConfig& config, bool show_chevrons = true) {
     for (const auto& [sid, track] : tracks) {
       cv::Point2i pos = config.ToScreen(track.X(), track.Y());
 
@@ -108,19 +107,20 @@ class SimplePitchRenderer {
   static void DrawHud(cv::Mat& canvas, size_t active_sensors, const SimpleViewConfig& config,
                       bool is_paused = false, bool show_trails = true, bool show_chevrons = true) {
     // Top Header Banner (y = 22) - Stadium name and active tracking status
-    std::string header = std::format("Kinexon Simple LPS Viewer | {} | Active: {} Sensors{}",
-                                     config.stadium_name, active_sensors,
-                                     is_paused ? " [PAUSED]" : "");
+    std::string header =
+        std::format("Kinexon Simple LPS Viewer | {} | Active: {} Sensors{}", config.stadium_name,
+                    active_sensors, is_paused ? " [PAUSED]" : "");
     cv::putText(canvas, header, cv::Point(config.margin_px, 22), cv::FONT_HERSHEY_SIMPLEX, 0.44,
                 is_paused ? cv::Scalar(0, 215, 255) : Palette::kTextPrimary, 1, cv::LINE_AA);
 
     // Bottom Footer (y = canvas_height_px - 16) - Interactive Keys Description
     int bottom_y = config.canvas_height_px - 16;
     std::string keys_legend = std::format(
-        "Keys: [Space] Pause | [C] Chevrons ({}) | [T] Trails ({}) | [1] Std [2] FIFA [3] NBA | [S] Snap | [Q] Quit",
+        "Keys: [Space] Pause | [C] Chevrons ({}) | [T] Trails ({}) | [1] Std [2] FIFA [3] NBA | "
+        "[S] Snap | [Q] Quit",
         show_chevrons ? "ON" : "OFF", show_trails ? "ON" : "OFF");
-    cv::putText(canvas, keys_legend, cv::Point(config.margin_px, bottom_y), cv::FONT_HERSHEY_SIMPLEX,
-                0.35, Palette::kTextSecondary, 1, cv::LINE_AA);
+    cv::putText(canvas, keys_legend, cv::Point(config.margin_px, bottom_y),
+                cv::FONT_HERSHEY_SIMPLEX, 0.35, Palette::kTextSecondary, 1, cv::LINE_AA);
   }
 
   static void DrawEmptyState(cv::Mat& canvas, const SimpleViewConfig& config) {

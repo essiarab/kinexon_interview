@@ -1242,8 +1242,10 @@ TEST(SimplePitchRendererTest, DrawHudOptionsAndRenderOverloads) {
   tracks[1] = t;
 
   FifaPitchRenderer fifa_renderer;
-  EXPECT_NO_THROW(SimplePitchRenderer::Render(canvas, config, tracks, fifa_renderer, true, false, true));
-  EXPECT_NO_THROW(SimplePitchRenderer::Render(canvas, config, tracks, fifa_renderer, false, true, false));
+  EXPECT_NO_THROW(
+      SimplePitchRenderer::Render(canvas, config, tracks, fifa_renderer, true, false, true));
+  EXPECT_NO_THROW(
+      SimplePitchRenderer::Render(canvas, config, tracks, fifa_renderer, false, true, false));
   EXPECT_NO_THROW(SimplePitchRenderer::Render(canvas, config, tracks, true, false, true));
   EXPECT_NO_THROW(SimplePitchRenderer::Render(canvas, config, tracks, false, true, false));
 }
@@ -1374,4 +1376,3 @@ TEST(SimpleViewerEngineTest, SwitchPitchEnumsAndFlags) {
 }  // namespace
 }  // namespace simple_viewer
 }  // namespace kinexon
-
