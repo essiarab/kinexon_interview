@@ -4,6 +4,8 @@
 
 #include "simple_view_config.h"
 
+#include "command_line_parser.h"
+
 #include <gtest/gtest.h>
 #include <string>
 #include <vector>
