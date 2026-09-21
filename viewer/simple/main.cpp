@@ -2,6 +2,9 @@
 //
 // Entry point for the Simple 2D Pitch Visualizer application.
 
+#include <exception>
+#include <iostream>
+
 #include "simple_viewer_engine.h"
 
 int main(int argc, char* argv[]) {
@@ -15,6 +18,12 @@ int main(int argc, char* argv[]) {
     kinexon::simple_viewer::PrintViewerUsage(argv[0]);
     return 1;
   }
-  kinexon::simple_viewer::SimpleViewerEngine viewer(config);
-  return viewer.Run();
+  try {
+    kinexon::simple_viewer::SimpleViewerEngine viewer(config);
+    return viewer.Run();
+  } catch (const std::exception& e) {
+    // e.g. zmq::error_t for a malformed endpoint, or cv::Exception without a display.
+    std::cerr << "[SimpleViewer Error] " << e.what() << "\n";
+    return 1;
+  }
 }

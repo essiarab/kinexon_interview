@@ -2,6 +2,7 @@
 //
 // Entry point for the ZeroMQ telemetry subscriber application.
 
+#include <exception>
 #include <iostream>
 #include <string>
 
@@ -38,7 +39,7 @@ int main(int argc, char* argv[]) {
         return 1;
       }
       endpoint = argv[++i];
-    } else if (arg.rfind("-", 0) != 0) {
+    } else if (!arg.starts_with('-')) {
       // Positional endpoint argument for backwards compatibility
       endpoint = arg;
     } else {
@@ -48,5 +49,11 @@ int main(int argc, char* argv[]) {
     }
   }
 
-  return kinexon::SubscriberEngine(endpoint).Run();
+  try {
+    return kinexon::SubscriberEngine(endpoint).Run();
+  } catch (const std::exception& e) {
+    // e.g. zmq::error_t for a malformed or unsupported endpoint.
+    std::cerr << "Error: cannot subscribe to " << endpoint << ": " << e.what() << "\n";
+    return 1;
+  }
 }

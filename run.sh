@@ -112,6 +112,14 @@ GEN_PID=$!
 # Brief pause to allow ZeroMQ to bind the socket endpoint
 sleep 0.5
 
+# Fail fast if the generator could not start (e.g. port already in use by another instance);
+# otherwise the client would silently attach to whichever publisher already owns the port.
+if ! kill -0 "$GEN_PID" 2>/dev/null; then
+    wait "$GEN_PID" || true
+    echo "Error: Generator failed to start (is another generator already running on the port?)."
+    exit 1
+fi
+
 # 5. Launch client in the foreground (Ctrl+C exits both processes cleanly)
 CLIENT_ARGS=()
 if [ "$USE_VIEWER" -eq 1 ]; then

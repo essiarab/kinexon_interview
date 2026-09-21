@@ -213,12 +213,19 @@ set_tests_properties(SubscriberCliInvalidArg PROPERTIES WILL_FAIL TRUE)
 add_test(NAME SubscriberCliMissingEndpoint COMMAND subscriber -e)
 set_tests_properties(SubscriberCliMissingEndpoint PROPERTIES WILL_FAIL TRUE)
 
+# Transport errors must exit cleanly with an error (a crash/abort fails WILL_FAIL tests too).
+add_test(NAME SimpleCliBadEndpoint COMMAND simple -e bogus://endpoint)
+add_test(NAME SubscriberCliBadEndpoint COMMAND subscriber -e bogus://endpoint)
+set_tests_properties(SimpleCliBadEndpoint SubscriberCliBadEndpoint PROPERTIES WILL_FAIL TRUE)
+
 if(BUILD_VIEWER)
   add_test(NAME SimpleViewerCliHelp COMMAND simple_viewer --help)
   add_test(NAME SimpleViewerCliInvalidArg COMMAND simple_viewer --length invalid)
   set_tests_properties(SimpleViewerCliInvalidArg PROPERTIES WILL_FAIL TRUE)
   add_test(NAME SimpleViewerCliUnknownArg COMMAND simple_viewer --bogus-flag)
   set_tests_properties(SimpleViewerCliUnknownArg PROPERTIES WILL_FAIL TRUE)
+  add_test(NAME SimpleViewerCliBadEndpoint COMMAND simple_viewer -e bogus://endpoint)
+  set_tests_properties(SimpleViewerCliBadEndpoint PROPERTIES WILL_FAIL TRUE)
   add_test(NAME SimpleViewerCliSnapshot
            COMMAND simple_viewer --snapshot ${CMAKE_CURRENT_BINARY_DIR}/cli_test.png --frames 1)
   add_test(NAME SimpleViewerCliSnapshotBadExtension

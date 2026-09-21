@@ -5,6 +5,7 @@
 
 import os
 import signal
+import socket
 import subprocess
 import sys
 import time
@@ -38,6 +39,22 @@ def main():
     ret3 = p3.wait(timeout=3)
     if ret3 != 0:
         sys.exit(f"Error: subscriber positional exited with {ret3}")
+
+    # 4. A second generator on an already-bound port must exit 1 with a clear error, not abort
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        port = probe.getsockname()[1]
+    endpoint = f"tcp://127.0.0.1:{port}"
+    owner = subprocess.Popen([simple_bin, "-e", endpoint], stdout=subprocess.DEVNULL)
+    try:
+        time.sleep(0.3)
+        dup = subprocess.run([simple_bin, "-e", endpoint], capture_output=True, text=True,
+                             timeout=5)
+    finally:
+        owner.send_signal(signal.SIGINT)
+        owner.wait(timeout=3)
+    if dup.returncode != 1 or "Error: cannot publish" not in dup.stderr:
+        sys.exit(f"Error: busy-port generator exited with {dup.returncode}: {dup.stderr!r}")
 
     print("All CLI lifecycle tests passed cleanly.")
 
