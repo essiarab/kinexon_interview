@@ -703,6 +703,119 @@ TEST(SimpleViewerCommandLineTest, PrintViewerUsage) {
   EXPECT_NE(output.find("-h, --help"), std::string::npos);
 }
 
+TEST(SimpleViewerCommandLineTest, TrailingFlagsWithoutValuesPreserveDefaults) {
+  char arg0[] = "simple_viewer";
+
+  // Test --endpoint with no argument
+  char arg_ep[] = "--endpoint";
+  char* argv_ep[] = {arg0, arg_ep};
+  SimpleViewConfig config_ep = ParseSimpleViewerCommandLine(2, argv_ep);
+  EXPECT_EQ(config_ep.endpoint, "tcp://localhost:5556");
+
+  // Test --length with no argument
+  char arg_len[] = "--length";
+  char* argv_len[] = {arg0, arg_len};
+  SimpleViewConfig config_len = ParseSimpleViewerCommandLine(2, argv_len);
+  EXPECT_FLOAT_EQ(config_len.field_length_m, 100.0f);
+
+  // Test --width with no argument
+  char arg_wid[] = "--width";
+  char* argv_wid[] = {arg0, arg_wid};
+  SimpleViewConfig config_wid = ParseSimpleViewerCommandLine(2, argv_wid);
+  EXPECT_FLOAT_EQ(config_wid.field_width_m, 100.0f);
+
+  // Test --snapshot with no argument
+  char arg_snap[] = "--snapshot";
+  char* argv_snap[] = {arg0, arg_snap};
+  SimpleViewConfig config_snap = ParseSimpleViewerCommandLine(2, argv_snap);
+  EXPECT_TRUE(config_snap.snapshot_path.empty());
+
+  // Test --frames with no argument
+  char arg_frm[] = "--frames";
+  char* argv_frm[] = {arg0, arg_frm};
+  SimpleViewConfig config_frm = ParseSimpleViewerCommandLine(2, argv_frm);
+  EXPECT_EQ(config_frm.snapshot_frames, 15);
+
+  // Test --duration with no argument
+  char arg_dur[] = "--duration";
+  char* argv_dur[] = {arg0, arg_dur};
+  SimpleViewConfig config_dur = ParseSimpleViewerCommandLine(2, argv_dur);
+  EXPECT_FLOAT_EQ(config_dur.snapshot_duration_s, 0.0f);
+}
+
+TEST(SimpleViewerCommandLineTest, UnderscoreNormalization) {
+  char arg0[] = "simple_viewer";
+  char arg1[] = "--field_length";
+  char arg2[] = "110";
+  char arg3[] = "--field_width";
+  char arg4[] = "75";
+  char arg5[] = "--snapshot_duration";
+  char arg6[] = "5.0";
+  char* argv[] = {arg0, arg1, arg2, arg3, arg4, arg5, arg6};
+
+  SimpleViewConfig config = ParseSimpleViewerCommandLine(7, argv);
+  EXPECT_FLOAT_EQ(config.field_length_m, 110.0f);
+  EXPECT_FLOAT_EQ(config.field_width_m, 75.0f);
+  EXPECT_FLOAT_EQ(config.snapshot_duration_s, 5.0f);
+
+  // Test --fifa_regulation
+  char arg_fifa[] = "--fifa_regulation";
+  char* argv_fifa[] = {arg0, arg_fifa};
+  SimpleViewConfig config_fifa = ParseSimpleViewerCommandLine(2, argv_fifa);
+  EXPECT_FLOAT_EQ(config_fifa.field_length_m, 105.0f);
+  EXPECT_FLOAT_EQ(config_fifa.field_width_m, 68.0f);
+}
+
+TEST(SimpleViewerCommandLineTest, UnknownFlagsIgnored) {
+  char arg0[] = "simple_viewer";
+  char arg1[] = "--unknown-flag";
+  char arg2[] = "--foo";
+  char arg3[] = "bar";
+  char arg4[] = "-z";
+  char* argv[] = {arg0, arg1, arg2, arg3, arg4};
+
+  SimpleViewConfig config = ParseSimpleViewerCommandLine(5, argv);
+  EXPECT_EQ(config.endpoint, "tcp://localhost:5556");
+  EXPECT_FLOAT_EQ(config.field_length_m, 100.0f);
+  EXPECT_FLOAT_EQ(config.field_width_m, 100.0f);
+  EXPECT_FALSE(config.help_requested);
+}
+
+TEST(SimpleViewerCommandLineTest, HelpFlagEarlyReturn) {
+  char arg0[] = "simple_viewer";
+  char arg1[] = "--endpoint";
+  char arg2[] = "tcp://1.2.3.4:5555";
+  char arg3[] = "--help";
+  char arg4[] = "--length";
+  char arg5[] = "200";
+  char* argv[] = {arg0, arg1, arg2, arg3, arg4, arg5};
+
+  SimpleViewConfig config = ParseSimpleViewerCommandLine(6, argv);
+  EXPECT_TRUE(config.help_requested);
+  EXPECT_EQ(config.endpoint, "tcp://1.2.3.4:5555");
+  // Sub-sequent argument --length 200 should NOT have been processed due to early return
+  EXPECT_FLOAT_EQ(config.field_length_m, 100.0f);
+}
+
+TEST(SimpleViewerCommandLineTest, DimensionOverrideBehavior) {
+  char arg0[] = "simple_viewer";
+
+  // --fifa followed by --length 120
+  char arg1[] = "--fifa";
+  char arg2[] = "--length";
+  char arg3[] = "120";
+  char* argv1[] = {arg0, arg1, arg2, arg3};
+  SimpleViewConfig config1 = ParseSimpleViewerCommandLine(4, argv1);
+  EXPECT_FLOAT_EQ(config1.field_length_m, 120.0f);
+  EXPECT_FLOAT_EQ(config1.field_width_m, 68.0f);
+
+  // --length 120 followed by --fifa
+  char* argv2[] = {arg0, arg2, arg3, arg1};
+  SimpleViewConfig config2 = ParseSimpleViewerCommandLine(4, argv2);
+  EXPECT_FLOAT_EQ(config2.field_length_m, 105.0f);
+  EXPECT_FLOAT_EQ(config2.field_width_m, 68.0f);
+}
+
 TEST(SimpleViewerEngineLifecycleTest, RunInteractiveStepsAndExitsCleanly) {
   const std::string endpoint = "ipc:///tmp/kinexon_sim_simple_viewer_interactive_test.ipc";
   SimpleViewConfig config;
