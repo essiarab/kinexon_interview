@@ -828,23 +828,27 @@ TEST(SimpleViewerEngineLifecycleTest, RunInteractiveStepsAndExitsCleanly) {
   SimpleViewerEngine viewer(config);
 
   EXPECT_FALSE(viewer.IsRunning());
+  EXPECT_FALSE(viewer.IsInteractiveReady());
 
   std::thread runner([&]() { viewer.Run(); });
 
-  while (!viewer.IsRunning()) {
+  while (!viewer.IsInteractiveReady()) {
     std::this_thread::yield();
   }
   EXPECT_TRUE(viewer.IsRunning());
-  // Wait to ensure RunInteractive has initialized the canvas and entered its render loop
-  std::this_thread::sleep_for(std::chrono::milliseconds(120));
+  EXPECT_TRUE(viewer.IsInteractiveReady());
+
+  // Wait to ensure RunInteractive has entered its render loop
+  std::this_thread::sleep_for(std::chrono::milliseconds(50));
   viewer.SwitchPitch(StadiumType::kFifa);
-  std::this_thread::sleep_for(std::chrono::milliseconds(80));
+  std::this_thread::sleep_for(std::chrono::milliseconds(50));
   viewer.TogglePause();
   std::this_thread::sleep_for(std::chrono::milliseconds(50));
   viewer.Stop();
   runner.join();
 
   EXPECT_FALSE(viewer.IsRunning());
+  EXPECT_FALSE(viewer.IsInteractiveReady());
 }
 
 TEST(SimpleViewerEngineTest, ProcessKeyHandlesExitKeys) {
