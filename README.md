@@ -19,10 +19,20 @@ For detailed architectural specifications, mathematical models, and data contrac
 
 ## Visual Architecture & Pipeline
 
-### Steady-State Visual Output (100x100m Pitch)
+### Visual Output (30-Second Runs)
+
+Standard 100x100m pitch (default):
 <p align="center">
-  <img src="docs/images/architecture_simple_30s.png" alt="Simple Generator 30s Steady-State" width="80%" />
+  <img src="docs/images/architecture_simple_30s.png" alt="Standard 100x100m pitch after a 30-second run" width="80%" />
 </p>
+
+FIFA regulation pitch (`--fifa`) and NBA court (`--nba`):
+<p align="center">
+  <img src="docs/images/stadium_fifa.png" alt="FIFA 105x68m pitch after a 30-second run" width="54%" />
+  <img src="docs/images/stadium_nba.png" alt="NBA 28.65x15.24m court after a 30-second run" width="42%" />
+</p>
+
+*Speed labels are raw per-tick estimates computed from two consecutive noisy position fixes (±30 cm), so individual readings can exceed the generator's 8.5 m/s cap; see [Velocity Telemetry Smoothing](#6-velocity-telemetry-smoothing-digital-low-pass-filter).*
 
 ### Pipeline Architecture Diagram
 <p align="center">
@@ -447,6 +457,26 @@ classDiagram
 | **Standard Pitch** | `--standard` | $100.0\text{ m} \times 100.0\text{ m}$ | $8\text{ px/m}$ | Crisp grass turf (`#164416`), perimeter lines, halfway line, center circle ($r = 9.15\text{ m}$), center spot. |
 | **FIFA Soccer Pitch** | `--fifa` | $105.0\text{ m} \times 68.0\text{ m}$ | $10\text{ px/m}$ | 10 alternating mown lawn stripes, 18-yard penalty areas ($16.5\times 40.32\text{ m}$), 6-yard goal areas ($5.5\times 18.32\text{ m}$), penalty spots ($11\text{ m}$), penalty arcs ($r = 9.15\text{ m}$), corner quadrants ($r = 1\text{ m}$), external goal nets. |
 | **NBA Basketball Court** | `--nba` | $28.65\text{ m} \times 15.24\text{ m}$<br/>($94\text{ ft} \times 50\text{ ft}$) | $28\text{ px/m}$ | Two-tone arena palette: Royal Blue (`#184C9E`) playing surface, Crimson Red (`#B83038`) perimeter apron/keys/jump circle, solid/dashed free-throw circles, key rebounding ticks, 3-point arcs with corner straights, restricted arcs, backboards & rims. |
+
+#### FIFA Regulation Pitch (`--fifa`, 105x68m, 1150x780 px)
+<p align="center">
+  <img src="docs/images/stadium_fifa.png" alt="FIFA regulation pitch with 10 tracked athletes" width="90%" />
+</p>
+
+#### NBA Basketball Court (`--nba`, 28.65x15.24m, 902x527 px)
+<p align="center">
+  <img src="docs/images/stadium_nba.png" alt="NBA basketball court with 10 tracked athletes" width="80%" />
+</p>
+
+On the small NBA court the same 25-point trails cover a much larger share of the playing area, since athletes move at the same speeds as on a soccer pitch.
+
+All three screenshots were produced by running the generator for 30 seconds with matching dimensions and a headless viewer snapshot, e.g. for FIFA:
+```bash
+./build/simple --length 105 --width 68 &
+./build/simple_viewer --fifa --snapshot docs/images/stadium_fifa.png --duration 30
+kill %1
+```
+(`./run.sh --fifa --viewer --snapshot stadium_fifa.png --duration 30` does the same in one step.)
 
 ---
 

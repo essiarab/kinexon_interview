@@ -229,14 +229,51 @@ class="math inline">\(100.0\text{ m} \times 100.0\text{ m}\)</span>) at
 class="math inline">\(900\times 900\text{ px}\)</span> canvas).</li>
 <li><strong>Unconstrained Random Walk:</strong> All 10 athletes roam the
 entire pitch independently.</li>
-<li><strong>Velocity Clamping:</strong> Speeds are strictly bounded
-below biological sprint limits (<span class="math inline">\(v_{\max} =
-8.5\text{ m/s} \approx 30.6\text{ km/h}\)</span>).</li>
+<li><strong>Velocity Clamping:</strong> True athlete speeds are strictly
+bounded below biological sprint limits (<span
+class="math inline">\(v_{\max} = 8.5\text{ m/s} \approx 30.6\text{
+km/h}\)</span>). The speed labels are raw per-tick estimates from two
+consecutive noisy fixes (<span class="math inline">\(\pm 30\text{
+cm}\)</span>), so individual readings can exceed the cap (see
+§3.3.4).</li>
 <li><strong>Historical Breadcrumb Trails:</strong> 25-step fading motion
 trails depict continuous trajectory curvature.</li>
+<li><strong>Heading Chevrons:</strong> White arrows show each athlete's
+instantaneous heading (hidden below <span
+class="math inline">\(0.2\text{ m/s}\)</span>).</li>
 <li><strong>Compact Wire Payload:</strong> Transmits pure
 <code>Position</code> coordinates, minimizing network payload
 footprint.</li>
+</ul>
+<h3 id="stadium-preset-examples">Stadium Preset Examples</h3>
+<p>The same 30-second run with the generator configured to matching
+dimensions (<code>--length 105 --width 68</code> and
+<code>--length 28.65 --width 15.24</code>) and the viewer started with
+<code>--fifa</code> or <code>--nba</code>:</p>
+<p align="center">
+  <img src="images/stadium_fifa.png" alt="FIFA 105x68m regulation pitch after a 30-second run" width="100%" style="max-width:850px;" />
+</p>
+
+<ul>
+<li><strong>FIFA Regulation Pitch:</strong> <span
+class="math inline">\(105\text{ m} \times 68\text{ m}\)</span> at <span
+class="math inline">\(10\text{ px/m}\)</span> (<span
+class="math inline">\(1150 \times 780\text{ px}\)</span> canvas) with
+mown stripes, penalty and goal areas, penalty arcs, corner arcs, and
+goal nets.</li>
+</ul>
+<p align="center">
+  <img src="images/stadium_nba.png" alt="NBA 28.65x15.24m basketball court after a 30-second run" width="100%" style="max-width:850px;" />
+</p>
+
+<ul>
+<li><strong>NBA Basketball Court:</strong> <span
+class="math inline">\(28.65\text{ m} \times 15.24\text{ m}\)</span> at
+<span class="math inline">\(28\text{ px/m}\)</span> (<span
+class="math inline">\(902 \times 527\text{ px}\)</span> canvas) with the
+two-tone floor, painted keys, free-throw circles, three-point arcs, and
+baskets. Because athletes keep soccer-like speeds, their 25-point trails
+span a large part of the small court.</li>
 </ul>
 <hr />
 <h2 id="3-simple-generator-architecture-simple">3. Simple Generator

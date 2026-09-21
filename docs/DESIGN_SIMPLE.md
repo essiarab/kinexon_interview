@@ -29,9 +29,25 @@ The simple simulation was executed continuously for 30 full seconds, capturing s
 ### Key Characteristics after 30 Seconds:
 - **Pitch Dimensions:** Standard square pitch ($100.0\text{ m} \times 100.0\text{ m}$) at $8.0\text{ px/m}$ resolution ($900\times 900\text{ px}$ canvas).
 - **Unconstrained Random Walk:** All 10 athletes roam the entire pitch independently.
-- **Velocity Clamping:** Speeds are strictly bounded below biological sprint limits ($v_{\max} = 8.5\text{ m/s} \approx 30.6\text{ km/h}$).
+- **Velocity Clamping:** True athlete speeds are strictly bounded below biological sprint limits ($v_{\max} = 8.5\text{ m/s} \approx 30.6\text{ km/h}$). The speed labels are raw per-tick estimates from two consecutive noisy fixes ($\pm 30\text{ cm}$), so individual readings can exceed the cap (see §3.3.4).
 - **Historical Breadcrumb Trails:** 25-step fading motion trails depict continuous trajectory curvature.
+- **Heading Chevrons:** White arrows show each athlete's instantaneous heading (hidden below $0.2\text{ m/s}$).
 - **Compact Wire Payload:** Transmits pure `Position` coordinates, minimizing network payload footprint.
+
+### Stadium Preset Examples
+The same 30-second run with the generator configured to matching dimensions (`--length 105 --width 68` and `--length 28.65 --width 15.24`) and the viewer started with `--fifa` or `--nba`:
+
+<p align="center">
+  <img src="images/stadium_fifa.png" alt="FIFA 105x68m regulation pitch after a 30-second run" width="100%" style="max-width:850px;" />
+</p>
+
+- **FIFA Regulation Pitch:** $105\text{ m} \times 68\text{ m}$ at $10\text{ px/m}$ ($1150 \times 780\text{ px}$ canvas) with mown stripes, penalty and goal areas, penalty arcs, corner arcs, and goal nets.
+
+<p align="center">
+  <img src="images/stadium_nba.png" alt="NBA 28.65x15.24m basketball court after a 30-second run" width="100%" style="max-width:850px;" />
+</p>
+
+- **NBA Basketball Court:** $28.65\text{ m} \times 15.24\text{ m}$ at $28\text{ px/m}$ ($902 \times 527\text{ px}$ canvas) with the two-tone floor, painted keys, free-throw circles, three-point arcs, and baskets. Because athletes keep soccer-like speeds, their 25-point trails span a large part of the small court.
 
 ---
 
