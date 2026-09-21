@@ -31,8 +31,7 @@ TEST(SceneRendererTest, EmptyStateRendersPromptOverlay) {
   std::unordered_map<uint64_t, SimpleSensorTrack> empty_tracks;
   StandardPitchRenderer pitch;
 
-  SceneRenderer renderer;
-  renderer.RenderScene(canvas, config, empty_tracks, pitch);
+  SceneRenderer::Render(canvas, config, empty_tracks, pitch);
 
   EXPECT_FALSE(canvas.empty());
   EXPECT_EQ(canvas.rows, config.CanvasHeightPx());
@@ -67,8 +66,7 @@ TEST(SceneRendererTest, ActiveTracksWithoutTrailsAndWithoutChevrons) {
   FifaPitchRenderer fifa_pitch;
   RenderOptions options{/*show_trails=*/false, /*is_paused=*/true, /*show_chevrons=*/false};
 
-  SceneRenderer renderer;
-  renderer.RenderScene(canvas, config, tracks, fifa_pitch, options);
+  SceneRenderer::Render(canvas, config, tracks, fifa_pitch, options);
   EXPECT_FALSE(canvas.empty());
 }
 

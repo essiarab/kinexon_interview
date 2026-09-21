@@ -28,13 +28,11 @@ struct RenderOptions {
 /// Pitch Surface -> Athlete Markers & Motion Trails -> HUD Overlays.
 class SceneRenderer {
  public:
-  SceneRenderer() = default;
-
   /// \brief Renders a complete frame by executing the 3-step visual pass pipeline.
-  static void RenderScene(cv::Mat& canvas, const SimpleViewConfig& config,
-                          const std::unordered_map<uint64_t, SimpleSensorTrack>& tracks,
-                          const IPitchRenderer& pitch_renderer,
-                          const RenderOptions& options = RenderOptions()) {
+  static void Render(cv::Mat& canvas, const SimpleViewConfig& config,
+                     const std::unordered_map<uint64_t, SimpleSensorTrack>& tracks,
+                     const IPitchRenderer& pitch_renderer,
+                     const RenderOptions& options = RenderOptions()) {
     pitch_renderer.DrawPitch(canvas, config);
     if (tracks.empty()) {
       HudRenderer::DrawEmptyState(canvas, config);
@@ -46,14 +44,6 @@ class SceneRenderer {
     }
     HudRenderer::DrawHud(canvas, tracks.size(), config, options.is_paused, options.show_trails,
                          options.show_chevrons);
-  }
-
-  /// \brief Static helper delegating to default SceneRenderer pipeline.
-  static void Render(cv::Mat& canvas, const SimpleViewConfig& config,
-                     const std::unordered_map<uint64_t, SimpleSensorTrack>& tracks,
-                     const IPitchRenderer& pitch_renderer,
-                     const RenderOptions& options = RenderOptions()) {
-    RenderScene(canvas, config, tracks, pitch_renderer, options);
   }
 };
 
