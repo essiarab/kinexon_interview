@@ -5,101 +5,119 @@
 #include "command_line_parser.h"
 
 #include <gtest/gtest.h>
+#include <string>
 #include <vector>
 
 namespace kinexon {
 namespace simple_viewer {
 namespace {
 
-TEST(CommandLineParserTest, DefaultOptions) {
-  std::vector<const char*> args = {"simple_viewer"};
-  auto config =
-      CommandLineParser::Parse(static_cast<int>(args.size()), const_cast<char**>(args.data()));
+SimpleViewConfig ParseArgs(std::vector<const char*> args) {
+  return CommandLineParser::Parse(static_cast<int>(args.size()), const_cast<char**>(args.data()));
+}
 
+TEST(CommandLineParserTest, DefaultOptions) {
+  const auto config = ParseArgs({"simple_viewer"});
   EXPECT_FALSE(config.HelpRequested());
   EXPECT_FALSE(config.Error());
   EXPECT_EQ(config.Endpoint(), "tcp://localhost:5556");
   EXPECT_FLOAT_EQ(config.FieldLengthM(), 100.0f);
   EXPECT_FLOAT_EQ(config.FieldWidthM(), 100.0f);
+  EXPECT_TRUE(config.SnapshotPath().empty());
   EXPECT_EQ(config.SnapshotFrames(), 15);
   EXPECT_FLOAT_EQ(config.SnapshotDurationS(), 0.0f);
 }
 
-TEST(CommandLineParserTest, CustomEndpointAndSnapshot) {
-  std::vector<const char*> args = {
-      "simple_viewer", "--endpoint", "ipc:///tmp/custom.ipc", "--snapshot", "/tmp/out.png",
-      "--frames",      "30"};
-  auto config =
-      CommandLineParser::Parse(static_cast<int>(args.size()), const_cast<char**>(args.data()));
-
+TEST(CommandLineParserTest, EndpointAndSnapshotOptions) {
+  const auto config =
+      ParseArgs({"simple_viewer", "--endpoint", "ipc:///tmp/custom.ipc", "--snapshot",
+                 "/tmp/out.png", "--frames", "30", "--duration", "2.5"});
   EXPECT_FALSE(config.HelpRequested());
   EXPECT_FALSE(config.Error());
   EXPECT_EQ(config.Endpoint(), "ipc:///tmp/custom.ipc");
   EXPECT_EQ(config.SnapshotPath(), "/tmp/out.png");
   EXPECT_EQ(config.SnapshotFrames(), 30);
-}
-
-TEST(CommandLineParserTest, CustomFieldDimensions) {
-  std::vector<const char*> args = {"simple_viewer", "-l", "60.0", "-w", "40.0"};
-  auto config =
-      CommandLineParser::Parse(static_cast<int>(args.size()), const_cast<char**>(args.data()));
-
-  EXPECT_FLOAT_EQ(config.FieldLengthM(), 60.0f);
-  EXPECT_FLOAT_EQ(config.FieldWidthM(), 40.0f);
-}
-
-TEST(CommandLineParserTest, StadiumFlags) {
-  {
-    std::vector<const char*> args = {"simple_viewer", "--fifa"};
-    auto config =
-        CommandLineParser::Parse(static_cast<int>(args.size()), const_cast<char**>(args.data()));
-    EXPECT_FLOAT_EQ(config.FieldLengthM(), 105.0f);
-    EXPECT_FLOAT_EQ(config.FieldWidthM(), 68.0f);
-  }
-  {
-    std::vector<const char*> args = {"simple_viewer", "--nba"};
-    auto config =
-        CommandLineParser::Parse(static_cast<int>(args.size()), const_cast<char**>(args.data()));
-    EXPECT_FLOAT_EQ(config.FieldLengthM(), 28.65f);
-    EXPECT_FLOAT_EQ(config.FieldWidthM(), 15.24f);
-  }
-  {
-    std::vector<const char*> args = {"simple_viewer", "--standard"};
-    auto config =
-        CommandLineParser::Parse(static_cast<int>(args.size()), const_cast<char**>(args.data()));
-    EXPECT_FLOAT_EQ(config.FieldLengthM(), 100.0f);
-    EXPECT_FLOAT_EQ(config.FieldWidthM(), 100.0f);
-  }
-}
-
-TEST(CommandLineParserTest, SnapshotDurationFlag) {
-  std::vector<const char*> args = {"simple_viewer", "--duration", "2.5"};
-  auto config =
-      CommandLineParser::Parse(static_cast<int>(args.size()), const_cast<char**>(args.data()));
   EXPECT_FLOAT_EQ(config.SnapshotDurationS(), 2.5f);
+
+  const auto short_endpoint = ParseArgs({"simple_viewer", "-e", "ipc:///tmp/x.ipc"});
+  EXPECT_FALSE(short_endpoint.Error());
+  EXPECT_EQ(short_endpoint.Endpoint(), "ipc:///tmp/x.ipc");
 }
 
-TEST(CommandLineParserTest, HelpFlag) {
-  std::vector<const char*> args = {"simple_viewer", "--help"};
-  auto config =
-      CommandLineParser::Parse(static_cast<int>(args.size()), const_cast<char**>(args.data()));
+TEST(CommandLineParserTest, FieldDimensionsAndCanvasSize) {
+  const auto config = ParseArgs({"simple_viewer", "-l", "120", "-w", "80"});
+  EXPECT_FLOAT_EQ(config.FieldLengthM(), 120.0f);
+  EXPECT_FLOAT_EQ(config.FieldWidthM(), 80.0f);
+  EXPECT_EQ(config.CanvasWidthPx(), static_cast<int>(120 * 8.0f) + 100);
+  EXPECT_EQ(config.CanvasHeightPx(), static_cast<int>(80 * 8.0f) + 100);
+}
+
+TEST(CommandLineParserTest, AliasesAndUnderscoreSpellings) {
+  const auto config = ParseArgs({"simple_viewer", "--field_length", "110", "--field-width", "75",
+                                 "--snapshot_duration", "5.0"});
+  EXPECT_FALSE(config.Error());
+  EXPECT_FLOAT_EQ(config.FieldLengthM(), 110.0f);
+  EXPECT_FLOAT_EQ(config.FieldWidthM(), 75.0f);
+  EXPECT_FLOAT_EQ(config.SnapshotDurationS(), 5.0f);
+
+  EXPECT_FLOAT_EQ(ParseArgs({"simple_viewer", "--fifa_regulation"}).FieldLengthM(), 105.0f);
+  EXPECT_FLOAT_EQ(ParseArgs({"simple_viewer", "--basketball"}).FieldLengthM(), 28.65f);
+}
+
+TEST(CommandLineParserTest, StadiumPresets) {
+  const auto fifa = ParseArgs({"simple_viewer", "--fifa"});
+  EXPECT_FLOAT_EQ(fifa.FieldLengthM(), 105.0f);
+  EXPECT_FLOAT_EQ(fifa.FieldWidthM(), 68.0f);
+  EXPECT_FLOAT_EQ(fifa.ScalePxPerM(), 10.0f);
+  EXPECT_EQ(fifa.StadiumFlag(), "--fifa");
+
+  const auto nba = ParseArgs({"simple_viewer", "--nba"});
+  EXPECT_FLOAT_EQ(nba.FieldLengthM(), 28.65f);
+  EXPECT_FLOAT_EQ(nba.FieldWidthM(), 15.24f);
+  EXPECT_FLOAT_EQ(nba.ScalePxPerM(), 28.0f);
+  EXPECT_EQ(nba.StadiumFlag(), "--nba");
+  EXPECT_NE(nba.StadiumName().find("NBA"), std::string::npos);
+
+  const auto standard = ParseArgs({"simple_viewer", "--standard"});
+  EXPECT_FLOAT_EQ(standard.FieldLengthM(), 100.0f);
+  EXPECT_FLOAT_EQ(standard.FieldWidthM(), 100.0f);
+  EXPECT_FLOAT_EQ(standard.ScalePxPerM(), 8.0f);
+  EXPECT_EQ(standard.StadiumFlag(), "--standard");
+}
+
+TEST(CommandLineParserTest, OptionsApplyLeftToRight) {
+  // A dimension after a preset turns it into a custom pitch (no FIFA markings on 120x68m).
+  const auto dims_last = ParseArgs({"simple_viewer", "--fifa", "--length", "120"});
+  EXPECT_FLOAT_EQ(dims_last.FieldLengthM(), 120.0f);
+  EXPECT_FLOAT_EQ(dims_last.FieldWidthM(), 68.0f);
+  EXPECT_EQ(dims_last.StadiumFlag(), "--custom");
+
+  const auto preset_last = ParseArgs({"simple_viewer", "--length", "120", "--fifa"});
+  EXPECT_FLOAT_EQ(preset_last.FieldLengthM(), 105.0f);
+  EXPECT_FLOAT_EQ(preset_last.FieldWidthM(), 68.0f);
+}
+
+TEST(CommandLineParserTest, CustomDimensionsUpdateStadiumClassification) {
+  const auto custom = ParseArgs({"simple_viewer", "-l", "60.0", "-w", "40.0"});
+  EXPECT_FALSE(custom.Error());
+  EXPECT_EQ(custom.StadiumFlag(), "--custom");
+  EXPECT_NE(custom.StadiumName().find("60x40"), std::string::npos);
+
+  const auto fifa = ParseArgs({"simple_viewer", "--length", "105", "--width", "68"});
+  EXPECT_EQ(fifa.StadiumFlag(), "--fifa");
+  EXPECT_FLOAT_EQ(fifa.ScalePxPerM(), 10.0f);
+}
+
+TEST(CommandLineParserTest, HelpStopsParsing) {
+  const auto config =
+      ParseArgs({"simple_viewer", "--endpoint", "tcp://1.2.3.4:5555", "--help", "--length", "200"});
   EXPECT_TRUE(config.HelpRequested());
-}
-
-TEST(CommandLineParserTest, InvalidNumericArgumentsSetErrorFlag) {
-  std::vector<const char*> args = {"simple_viewer", "--length", "invalid_number"};
-  auto config =
-      CommandLineParser::Parse(static_cast<int>(args.size()), const_cast<char**>(args.data()));
-  EXPECT_TRUE(config.Error());
-  EXPECT_FALSE(config.ErrorMsg().empty());
-}
-
-SimpleViewConfig ParseArgs(std::vector<const char*> args) {
-  return CommandLineParser::Parse(static_cast<int>(args.size()), const_cast<char**>(args.data()));
+  EXPECT_EQ(config.Endpoint(), "tcp://1.2.3.4:5555");
+  EXPECT_FLOAT_EQ(config.FieldLengthM(), 100.0f);  // --length after --help is not processed
 }
 
 TEST(CommandLineParserTest, UnknownOptionSetsErrorFlag) {
-  auto config = ParseArgs({"simple_viewer", "--bogus-flag"});
+  const auto config = ParseArgs({"simple_viewer", "--bogus-flag"});
   EXPECT_TRUE(config.Error());
   EXPECT_NE(config.ErrorMsg().find("--bogus-flag"), std::string::npos);
 
@@ -109,47 +127,33 @@ TEST(CommandLineParserTest, UnknownOptionSetsErrorFlag) {
 TEST(CommandLineParserTest, MissingOptionValueSetsErrorFlag) {
   for (const char* opt :
        {"--endpoint", "-e", "--length", "-w", "--snapshot", "--frames", "--duration"}) {
-    auto config = ParseArgs({"simple_viewer", opt});
-    EXPECT_TRUE(config.Error()) << opt;
+    EXPECT_TRUE(ParseArgs({"simple_viewer", opt}).Error()) << opt;
   }
 }
 
-TEST(CommandLineParserTest, RejectsTrailingGarbageAndNonPositiveDimensions) {
+TEST(CommandLineParserTest, RejectsInvalidNumbers) {
+  const auto config = ParseArgs({"simple_viewer", "--length", "invalid_number"});
+  EXPECT_TRUE(config.Error());
+  EXPECT_FALSE(config.ErrorMsg().empty());
+
+  EXPECT_TRUE(ParseArgs({"simple_viewer", "--frames", "not_a_number"}).Error());
+  EXPECT_TRUE(ParseArgs({"simple_viewer", "--duration", "abc"}).Error());
   EXPECT_TRUE(ParseArgs({"simple_viewer", "--length", "12abc"}).Error());
   EXPECT_TRUE(ParseArgs({"simple_viewer", "--frames", "3x"}).Error());
   EXPECT_TRUE(ParseArgs({"simple_viewer", "--width", "0"}).Error());
   EXPECT_TRUE(ParseArgs({"simple_viewer", "--length", "-5"}).Error());
 }
 
-TEST(CommandLineParserTest, CustomDimensionsUpdateStadiumClassification) {
-  auto custom = ParseArgs({"simple_viewer", "-l", "60.0", "-w", "40.0"});
-  EXPECT_FALSE(custom.Error());
-  EXPECT_EQ(custom.StadiumFlag(), "--custom");
-  EXPECT_NE(custom.StadiumName().find("60x40"), std::string::npos);
-
-  auto fifa = ParseArgs({"simple_viewer", "--length", "105", "--width", "68"});
-  EXPECT_EQ(fifa.StadiumFlag(), "--fifa");
-  EXPECT_FLOAT_EQ(fifa.ScalePxPerM(), 10.0f);
-
-  // A dimension after a preset turns it into a custom pitch (no FIFA markings on 50x68m).
-  auto overridden = ParseArgs({"simple_viewer", "--fifa", "--length", "50"});
-  EXPECT_FLOAT_EQ(overridden.FieldLengthM(), 50.0f);
-  EXPECT_FLOAT_EQ(overridden.FieldWidthM(), 68.0f);
-  EXPECT_EQ(overridden.StadiumFlag(), "--custom");
-}
-
-TEST(CommandLineParserTest, ShortEndpointFlag) {
-  auto config = ParseArgs({"simple_viewer", "-e", "ipc:///tmp/x.ipc"});
-  EXPECT_FALSE(config.Error());
-  EXPECT_EQ(config.Endpoint(), "ipc:///tmp/x.ipc");
-}
-
-TEST(CommandLineParserTest, PrintUsageIncludesProgramName) {
+TEST(CommandLineParserTest, PrintUsageListsOptions) {
   testing::internal::CaptureStdout();
   CommandLineParser::PrintUsage("test_prog");
   const std::string output = testing::internal::GetCapturedStdout();
-  EXPECT_NE(output.find("Kinexon Simple 2D Pitch Visualizer"), std::string::npos);
-  EXPECT_NE(output.find("Usage: test_prog [OPTIONS]"), std::string::npos);
+  for (const char* expected :
+       {"Kinexon Simple 2D Pitch Visualizer", "Usage: test_prog [OPTIONS]", "--endpoint <url>",
+        "-l, --length <meters>", "-w, --width <meters>", "--fifa", "--snapshot <path>",
+        "--frames <count>", "--duration <seconds>", "-h, --help"}) {
+    EXPECT_NE(output.find(expected), std::string::npos) << expected;
+  }
 }
 
 }  // namespace
