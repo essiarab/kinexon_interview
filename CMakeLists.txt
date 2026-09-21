@@ -112,6 +112,8 @@ if(BUILD_VIEWER)
       viewer/simple/main.cpp
       viewer/simple/simple_view_config.h
       viewer/simple/simple_sensor_track.h
+      viewer/simple/player_renderer.h
+      viewer/simple/hud_renderer.h
       viewer/simple/simple_pitch_renderer.h
       viewer/simple/simple_viewer_engine.h
   )
@@ -123,6 +125,8 @@ if(BUILD_VIEWER)
       viewer/simple/main.cpp
       viewer/simple/simple_view_config.h
       viewer/simple/simple_sensor_track.h
+      viewer/simple/player_renderer.h
+      viewer/simple/hud_renderer.h
       viewer/simple/simple_pitch_renderer.h
       viewer/simple/simple_viewer_engine.h
   )

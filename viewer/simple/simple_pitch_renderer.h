@@ -1,18 +1,17 @@
 // Copyright 2026 Kinexon Simulation Platform. All rights reserved.
 //
-// Layered pitch, breadcrumb trail, player disc, and HUD rendering functions.
+// Composite frame renderer orchestrating pitch geometry, player badges, motion trails, and HUD.
 
 #ifndef KINEXON_SIMPLE_PITCH_RENDERER_H_
 #define KINEXON_SIMPLE_PITCH_RENDERER_H_
 
-#include <format>
 #include <memory>
 #include <opencv2/core.hpp>
-#include <opencv2/imgproc.hpp>
-#include <string>
 #include <unordered_map>
 
+#include "hud_renderer.h"
 #include "pitch_renderer.h"
+#include "player_renderer.h"
 #include "simple_sensor_track.h"
 #include "simple_view_config.h"
 #include "stadium_preset.h"
@@ -21,157 +20,161 @@ namespace kinexon {
 namespace simple_viewer {
 
 // ============================================================================
-// Simple Pitch Renderer Class
+// Render Options
 // ============================================================================
 
-/// \brief Pitch-agnostic composite renderer coordinating pitch geometry,
-/// breadcrumbs, players, and HUD overlays.
+/// \brief Rendering display configuration options for pitch overlays.
+struct RenderOptions {
+  bool show_trails{true};
+  bool is_paused{false};
+  bool show_chevrons{true};
+};
+
+// ============================================================================
+// Simple Pitch / Scene Composite Renderer
+// ============================================================================
+
+/// \brief Composite scene orchestrator coordinating stadium pitch geometry,
+/// athlete discs, velocity chevrons, motion trails, and heads-up display overlays.
 class SimplePitchRenderer {
  public:
+  using RenderOptions = ::kinexon::simple_viewer::RenderOptions;
+
+  // --------------------------------------------------------------------------
+  // Core Composite Scene Pipeline
+  // --------------------------------------------------------------------------
+
+  /// \brief Fully renders a frame using the specified IPitchRenderer strategy and options.
+  static void Render(cv::Mat& canvas, const SimpleViewConfig& config,
+                     const std::unordered_map<uint64_t, SimpleSensorTrack>& tracks,
+                     const IPitchRenderer& pitch_renderer,
+                     const RenderOptions& options = RenderOptions()) {
+    PitchRenderer::DrawPitch(canvas, config, pitch_renderer);
+    if (tracks.empty()) {
+      HudRenderer::DrawEmptyState(canvas, config);
+    } else {
+      if (options.show_trails) {
+        PlayerRenderer::DrawTrails(canvas, tracks, config);
+      }
+      PlayerRenderer::DrawPlayers(canvas, tracks, config, options.show_chevrons);
+    }
+    HudRenderer::DrawHud(canvas, tracks.size(), config, options.is_paused, options.show_trails,
+                         options.show_chevrons);
+  }
+
+  /// \brief Render overload accepting boolean flags for backward compatibility.
+  static void Render(cv::Mat& canvas, const SimpleViewConfig& config,
+                     const std::unordered_map<uint64_t, SimpleSensorTrack>& tracks,
+                     const IPitchRenderer& pitch_renderer, bool show_trails, bool is_paused,
+                     bool show_chevrons) {
+    Render(canvas, config, tracks, pitch_renderer,
+           RenderOptions{show_trails, is_paused, show_chevrons});
+  }
+
+  /// \brief Default Render overload using the configured stadium flag with RenderOptions.
+  static void Render(cv::Mat& canvas, const SimpleViewConfig& config,
+                     const std::unordered_map<uint64_t, SimpleSensorTrack>& tracks,
+                     const RenderOptions& options = RenderOptions()) {
+    auto renderer = CreatePitchRendererFromFlag(config.stadium_flag);
+    Render(canvas, config, tracks, *renderer, options);
+  }
+
+  /// \brief Default Render overload using the configured stadium flag with boolean flags.
+  static void Render(cv::Mat& canvas, const SimpleViewConfig& config,
+                     const std::unordered_map<uint64_t, SimpleSensorTrack>& tracks,
+                     bool show_trails, bool is_paused, bool show_chevrons) {
+    Render(canvas, config, tracks, RenderOptions{show_trails, is_paused, show_chevrons});
+  }
+
+  // --------------------------------------------------------------------------
+  // Backward-Compatible Pitch Forwarding Wrappers
+  // --------------------------------------------------------------------------
+
   /// \brief Delegates pitch drawing to the pluggable IPitchRenderer strategy.
   static void DrawPitch(cv::Mat& canvas, const SimpleViewConfig& config,
                         const IPitchRenderer& pitch_renderer) {
-    pitch_renderer.DrawPitch(canvas, config);
+    PitchRenderer::DrawPitch(canvas, config, pitch_renderer);
   }
 
   /// \brief Default pitch drawing overload resolving renderer via config.stadium_flag.
   static void DrawPitch(cv::Mat& canvas, const SimpleViewConfig& config) {
     auto default_renderer = CreatePitchRendererFromFlag(config.stadium_flag);
-    default_renderer->DrawPitch(canvas, config);
+    PitchRenderer::DrawPitch(canvas, config, *default_renderer);
   }
 
+  // --------------------------------------------------------------------------
+  // Backward-Compatible Player & Trail Forwarding Wrappers
+  // --------------------------------------------------------------------------
+
+  /// \brief Renders fading motion breadcrumbs for all tracked sensors.
   static void DrawTrails(cv::Mat& canvas,
                          const std::unordered_map<uint64_t, SimpleSensorTrack>& tracks,
                          const SimpleViewConfig& config) {
-    for (const auto& [sid, track] : tracks) {
-      (void)sid;
-      const auto& trail = track.Trail();
-      for (size_t i = 1; i < trail.size(); ++i) {
-        float alpha = static_cast<float>(i) / static_cast<float>(trail.size());
-        cv::Scalar trail_color = track.Color() * alpha;
-        cv::Point2i p1 = config.ToScreen(trail[i - 1].x, trail[i - 1].y);
-        cv::Point2i p2 = config.ToScreen(trail[i].x, trail[i].y);
-        cv::line(canvas, p1, p2, trail_color, 2, cv::LINE_AA);
-      }
-    }
+    PlayerRenderer::DrawTrails(canvas, tracks, config);
   }
 
+  /// \brief Renders a directional velocity orientation chevron (heading arrow).
+  static void DrawDirectionChevron(cv::Mat& canvas, const cv::Point2i& center, float heading_rad) {
+    PlayerRenderer::DrawDirectionChevron(canvas, center, heading_rad);
+  }
+
+  /// \brief Renders circular athlete disc with drop shadow and core center.
+  static void DrawAthleteMarker(cv::Mat& canvas, const cv::Point2i& center,
+                                const cv::Scalar& color) {
+    PlayerRenderer::DrawAthleteMarker(canvas, center, color);
+  }
+
+  /// \brief Renders high-contrast athlete ID and speed annotations with dark halo outline.
+  static void DrawAthleteLabel(cv::Mat& canvas, const cv::Point2i& center, uint64_t sid,
+                               double speed_mps) {
+    PlayerRenderer::DrawAthleteLabel(canvas, center, sid, speed_mps);
+  }
+
+  /// \brief Renders an individual athlete marker, direction chevron, and high-contrast label.
+  static void DrawPlayerBadge(cv::Mat& canvas, uint64_t sid, const SimpleSensorTrack& track,
+                              const SimpleViewConfig& config, bool show_chevrons = true) {
+    PlayerRenderer::DrawPlayerBadge(canvas, sid, track, config, show_chevrons);
+  }
+
+  /// \brief Renders all athlete discs, orientation chevrons, and labels.
   static void DrawPlayers(cv::Mat& canvas,
                           const std::unordered_map<uint64_t, SimpleSensorTrack>& tracks,
                           const SimpleViewConfig& config, bool show_chevrons = true) {
-    for (const auto& [sid, track] : tracks) {
-      cv::Point2i pos = config.ToScreen(track.X(), track.Y());
-
-      // Velocity orientation chevron (directional arrow pointing in direction of motion)
-      if (show_chevrons && track.HasHeading() && track.Speed() >= 0.2) {
-        // Screen Y is inverted relative to Cartesian pitch Y: phi_screen = -heading_rad
-        const float screen_angle = -track.HeadingRad();
-        const float ux = std::cos(screen_angle);
-        const float uy = std::sin(screen_angle);
-
-        // Chevron points: tip at R=19, base wings at R=11 spread +/- 6px
-        std::vector<cv::Point> pts = {
-            cv::Point(pos.x + static_cast<int>(std::round(19.0f * ux)),
-                      pos.y + static_cast<int>(std::round(19.0f * uy))),
-            cv::Point(pos.x + static_cast<int>(std::round(11.0f * ux - 6.0f * uy)),
-                      pos.y + static_cast<int>(std::round(11.0f * uy + 6.0f * ux))),
-            cv::Point(pos.x + static_cast<int>(std::round(11.0f * ux + 6.0f * uy)),
-                      pos.y + static_cast<int>(std::round(11.0f * uy - 6.0f * ux)))};
-
-        // Shadow and filled chevron
-        std::vector<cv::Point> shadow_pts = {pts[0] + cv::Point(1, 1), pts[1] + cv::Point(1, 1),
-                                             pts[2] + cv::Point(1, 1)};
-        cv::fillConvexPoly(canvas, shadow_pts, cv::Scalar(0, 0, 0), cv::LINE_AA);
-        cv::fillConvexPoly(canvas, pts, cv::Scalar(255, 255, 255), cv::LINE_AA);
-        cv::polylines(canvas, pts, true, cv::Scalar(30, 30, 30), 1, cv::LINE_AA);
-      }
-
-      // Drop shadow
-      cv::circle(canvas, pos, 12, cv::Scalar(0, 0, 0), -1, cv::LINE_AA);
-      // Colored player disc
-      cv::circle(canvas, pos, 10, track.Color(), -1, cv::LINE_AA);
-      // Core white center
-      cv::circle(canvas, pos, 3, cv::Scalar(255, 255, 255), -1, cv::LINE_AA);
-
-      // Annotations
-      std::string id_text = std::format("S{}", sid);
-      std::string speed_text = std::format("{:.1f}m/s", track.Speed());
-
-      cv::putText(canvas, id_text, cv::Point(pos.x + 14, pos.y + 4), cv::FONT_HERSHEY_SIMPLEX, 0.45,
-                  Palette::kTextPrimary, 1, cv::LINE_AA);
-      cv::putText(canvas, speed_text, cv::Point(pos.x + 14, pos.y + 16), cv::FONT_HERSHEY_SIMPLEX,
-                  0.35, Palette::kTextSecondary, 1, cv::LINE_AA);
-    }
+    PlayerRenderer::DrawPlayers(canvas, tracks, config, show_chevrons);
   }
 
+  // --------------------------------------------------------------------------
+  // Backward-Compatible HUD Forwarding Wrappers
+  // --------------------------------------------------------------------------
+
+  /// \brief Draws a translucent backdrop rectangle with a clean border.
+  static void DrawTranslucentBar(cv::Mat& canvas, const cv::Rect& rect,
+                                 const cv::Scalar& color = HudTheme::kBarBackdrop,
+                                 double alpha = HudTheme::kBarAlpha) {
+    HudRenderer::DrawTranslucentBar(canvas, rect, color, alpha);
+  }
+
+  /// \brief Renders the top HUD header banner with status pill and stadium metadata.
+  static void DrawHudHeader(cv::Mat& canvas, size_t active_sensors, const SimpleViewConfig& config,
+                            bool is_paused = false) {
+    HudRenderer::DrawHudHeader(canvas, active_sensors, config, is_paused);
+  }
+
+  /// \brief Renders the bottom HUD footer bar with the interactive key controls legend.
+  static void DrawHudFooter(cv::Mat& canvas, const SimpleViewConfig& config,
+                            bool show_trails = true, bool show_chevrons = true) {
+    HudRenderer::DrawHudFooter(canvas, config, show_trails, show_chevrons);
+  }
+
+  /// \brief Composite HUD rendering function.
   static void DrawHud(cv::Mat& canvas, size_t active_sensors, const SimpleViewConfig& config,
                       bool is_paused = false, bool show_trails = true, bool show_chevrons = true) {
-    // Top Header Banner (y = 22) - Stadium name and active tracking status
-    std::string header =
-        std::format("Kinexon Simple LPS Viewer | {} | Active: {} Sensors{}", config.stadium_name,
-                    active_sensors, is_paused ? " [PAUSED]" : "");
-    cv::putText(canvas, header, cv::Point(config.margin_px, 22), cv::FONT_HERSHEY_SIMPLEX, 0.44,
-                is_paused ? cv::Scalar(0, 215, 255) : Palette::kTextPrimary, 1, cv::LINE_AA);
-
-    // Bottom Footer (y = canvas_height_px - 16) - Interactive Keys Description
-    int bottom_y = config.canvas_height_px - 16;
-    std::string keys_legend = std::format(
-        "Keys: [Space] Pause | [C] Chevrons ({}) | [T] Trails ({}) | [1] Std [2] FIFA [3] NBA | "
-        "[S] Snap | [Q] Quit",
-        show_chevrons ? "ON" : "OFF", show_trails ? "ON" : "OFF");
-    cv::putText(canvas, keys_legend, cv::Point(config.margin_px, bottom_y),
-                cv::FONT_HERSHEY_SIMPLEX, 0.35, Palette::kTextSecondary, 1, cv::LINE_AA);
+    HudRenderer::DrawHud(canvas, active_sensors, config, is_paused, show_trails, show_chevrons);
   }
 
+  /// \brief Renders empty-state placeholder card when no telemetry packets have been received.
   static void DrawEmptyState(cv::Mat& canvas, const SimpleViewConfig& config) {
-    cv::Point center = config.ToScreen(config.field_length_m / 2.0f, config.field_width_m / 2.0f);
-
-    std::string line1 = "Waiting for telemetry feed...";
-    std::string line2 = std::format("Listening on {}", config.endpoint);
-
-    int baseline = 0;
-    cv::Size size1 = cv::getTextSize(line1, cv::FONT_HERSHEY_SIMPLEX, 0.48, 1, &baseline);
-    cv::Size size2 = cv::getTextSize(line2, cv::FONT_HERSHEY_SIMPLEX, 0.38, 1, &baseline);
-
-    int box_w = std::max(size1.width, size2.width) + 36;
-    int box_h = 60;
-    cv::Rect box(center.x - box_w / 2, center.y - box_h / 2, box_w, box_h);
-
-    cv::Mat overlay;
-    canvas.copyTo(overlay);
-    cv::rectangle(overlay, box, cv::Scalar(15, 30, 15), -1);
-    cv::rectangle(overlay, box, Palette::kWhiteLines, 1, cv::LINE_AA);
-    cv::addWeighted(overlay, 0.75, canvas, 0.25, 0, canvas);
-
-    cv::putText(canvas, line1, cv::Point(center.x - size1.width / 2, center.y - 6),
-                cv::FONT_HERSHEY_SIMPLEX, 0.48, Palette::kTextPrimary, 1, cv::LINE_AA);
-    cv::putText(canvas, line2, cv::Point(center.x - size2.width / 2, center.y + 16),
-                cv::FONT_HERSHEY_SIMPLEX, 0.38, Palette::kTextSecondary, 1, cv::LINE_AA);
-  }
-
-  /// \brief Fully renders a frame using the specified IPitchRenderer.
-  static void Render(cv::Mat& canvas, const SimpleViewConfig& config,
-                     const std::unordered_map<uint64_t, SimpleSensorTrack>& tracks,
-                     const IPitchRenderer& pitch_renderer, bool show_trails = true,
-                     bool is_paused = false, bool show_chevrons = true) {
-    DrawPitch(canvas, config, pitch_renderer);
-    if (tracks.empty()) {
-      DrawEmptyState(canvas, config);
-    } else {
-      if (show_trails) {
-        DrawTrails(canvas, tracks, config);
-      }
-      DrawPlayers(canvas, tracks, config, show_chevrons);
-    }
-    DrawHud(canvas, tracks.size(), config, is_paused, show_trails, show_chevrons);
-  }
-
-  /// \brief Default Render overload using the configured stadium flag.
-  static void Render(cv::Mat& canvas, const SimpleViewConfig& config,
-                     const std::unordered_map<uint64_t, SimpleSensorTrack>& tracks,
-                     bool show_trails = true, bool is_paused = false, bool show_chevrons = true) {
-    auto renderer = CreatePitchRendererFromFlag(config.stadium_flag);
-    Render(canvas, config, tracks, *renderer, show_trails, is_paused, show_chevrons);
+    HudRenderer::DrawEmptyState(canvas, config);
   }
 };
 
