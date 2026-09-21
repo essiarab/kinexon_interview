@@ -273,10 +273,10 @@ The codebase is clean under the enabled `bugprone`, `performance`, `modernize`, 
 
 ## Unit Testing & Coverage
 
-Line coverage is measured with GCC 13 and `gcovr` over the generator, subscriber, viewer, and `lib/`, including their tests: **3,220 / 3,231 lines execute (99.7%)**. Every production source line is executed except two closing braces, of `SimpleViewerEngine::RenderFrame()` and `CreateCustomPlayers()`, which gcov attributes to compiler-generated exception-cleanup paths. The other nine unexecuted lines are defensive failure branches inside the tests themselves.
+Line coverage is measured with GCC 13 and `gcovr` over the generator, subscriber, viewer, and `lib/`, including their tests: **3,219 / 3,230 lines execute (99.7%)**. Every production source line is executed except two closing braces, of `SimpleViewerEngine::RenderFrame()` and `CreateCustomPlayers()`, which gcov attributes to compiler-generated exception-cleanup paths. The other nine unexecuted lines are defensive failure branches inside the tests themselves.
 
 ```bash
-# Execute full CTest suite (21/21 tests pass):
+# Execute full CTest suite:
 ctest --test-dir build --output-on-failure --timeout 300
 
 # Coverage build:
@@ -287,16 +287,14 @@ cmake --build build_cov -j && ctest --test-dir build_cov --timeout 300
 gcovr --gcov-executable gcov-13 -r . --filter 'generator/' --filter 'viewer/' --filter 'subscriber/' --filter 'lib/' --txt
 ```
 
-Individual test executables (148 GoogleTest cases in total):
-- `./build/simple_tests` — 30 tests (generator kinematics, bounds, proto serialization, CLI parsing, lifecycle)
-- `./build/subscriber_tests` — 18 tests (packet ingestion, velocity derivation, monotonicity guard)
-- `./build/simple_viewer_tests` — 85 tests (CLI parsing, coordinate projections, stadium presets, chevrons, key decoding, snapshots, HUD, interactive lifecycle)
-- `./build/zmq_tests` — 10 tests (PUB/SUB transports, framing, non-blocking polling, zero linger)
-- `./build/util_tests` — 5 tests (scoped engine signal handlers, exception safety)
+Individual GoogleTest executables:
+- `./build/simple_tests` — generator kinematics, bounds, proto serialization, CLI parsing, lifecycle
+- `./build/subscriber_tests` — packet ingestion, velocity derivation, monotonicity guard
+- `./build/simple_viewer_tests` — CLI parsing, coordinate projections, stadium presets, chevrons, key decoding, snapshots, HUD, interactive lifecycle
+- `./build/zmq_tests` — PUB/SUB transports, framing, non-blocking polling, zero linger
+- `./build/util_tests` — scoped engine signal handlers, exception safety
 
-CTest also runs 15 command-line tests against the real binaries (`--help`, invalid and unknown arguments, missing values, bad endpoints, snapshot output) and `tools/test_cli_lifecycle.py`, which checks clean `SIGINT` shutdown and that a second generator on an already-bound port exits with a clear error.
-
-> **Note:** interactive viewer tests must call `viewer.Run()` on the main thread. With the Qt HighGUI backend used by Ubuntu's OpenCV packages, window calls made from another thread block until the GUI thread handles them, so running the viewer on a worker thread while the main thread waits deadlocks. The `RunInteractiveWithController` helper in `simple_viewer_engine_test.cpp` shows the pattern.
+CTest also runs command-line tests against the real binaries (`--help`, invalid and unknown arguments, missing values, bad endpoints, snapshot output) and `tools/test_cli_lifecycle.py`, which checks clean `SIGINT` shutdown and that a second generator on an already-bound port exits with a clear error.
 
 ---
 
@@ -316,52 +314,20 @@ The image build also compiles and runs `SimpleTests`. The container stops cleanl
 ## Project Structure
 
 ```text
-├── CMakeLists.txt              # Root build configuration (all targets and tests)
-├── run.sh                      # Build and run orchestrator (generator + subscriber/viewer)
-├── run.ps1                     # Windows wrapper forwarding to run.sh in WSL
-├── .clang-format / .clang-tidy # Formatting and static-analysis rules (enforced in CI)
-├── .github/workflows/ci.yml    # CI: formatting, clang-tidy, build & test, sanitizers, Docker
-├── proto/
-│   └── position.proto          # Protocol Buffers schema (Position)
-├── generator/simple/           # Single-threaded LPS generator
-│   ├── Dockerfile              # Alpine image, non-root runtime user
-│   ├── main.cpp
-│   ├── simple_engine.h         # Tick loop, publishing, lifecycle
-│   ├── simple_generator_config.h  # CLI options and validation
-│   ├── simple_player.h         # Athlete kinematics and noise
-│   └── tests/                  # simple_engine / simple_generator_config / simple_player tests
-├── subscriber/                 # Telemetry auditing subscriber
-│   ├── main.cpp
-│   ├── sensor_state.h          # Per-sensor speed derivation
-│   ├── subscriber_engine.h
-│   └── tests/                  # sensor_state / subscriber_engine tests
-├── viewer/simple/              # 2D pitch visualizer
-│   ├── main.cpp
-│   ├── simple_viewer_engine.h  # Orchestration: ingestion, rendering, interactive/snapshot modes
-│   ├── simple_view_config.h    # Geometry, presets, coordinate projection
-│   ├── command_line_parser.h   # CLI parsing and validation
-│   ├── track_manager.h / simple_sensor_track.h  # Per-sensor state, trails, palette
-│   ├── input_controller.h      # Key code -> action decoding
-│   ├── viewer_window.h         # HighGUI window management
-│   ├── snapshot_runner.h       # Headless capture and image writing
-│   ├── scene_renderer.h        # Composite frame rendering
-│   ├── player_renderer.h / hud_renderer.h          # Athletes, chevrons, trails, HUD
-│   ├── pitch_renderer.h        # IPitchRenderer interface and PitchPainter
-│   ├── standard_pitch.h / fifa.h / nba.h           # Stadium renderers
-│   ├── stadium_preset.h        # Stadium factory
-│   └── tests/                  # One test file per component
-├── lib/
-│   ├── zmq/                    # ZeroMQ PUB/SUB transport library (README.md, tests/)
-│   └── util/                   # ScopedEngineRun lifecycle and signal handling (README.md, tests/)
-├── benchmark/
-│   └── benchmark_simple.cpp    # Micro-benchmarks
-├── tools/
-│   ├── lsan.supp               # LeakSanitizer suppressions for third-party GUI libraries
-│   └── test_cli_lifecycle.py   # CLI lifecycle tests (run by CTest)
-└── docs/
-    ├── DESIGN_SIMPLE.md        # Design specification
-    └── images/
+├── generator/simple/   # Generator (simple): engine, athlete model, CLI, Dockerfile, tests
+├── subscriber/         # Console subscriber: engine, speed derivation, tests
+├── viewer/simple/      # OpenCV viewer: engine, config, renderers, stadiums, tests
+├── lib/zmq/            # ZeroMQ PUB/SUB transport library
+├── lib/util/           # ScopedEngineRun lifecycle and signal handling
+├── proto/              # Protocol Buffers schema (Position)
+├── benchmark/          # Micro-benchmarks
+├── tools/              # CLI lifecycle test, LeakSanitizer suppressions
+├── docs/               # Design document and images
+├── run.sh / run.ps1    # Build-and-run scripts (Linux / WSL, Windows)
+└── CMakeLists.txt      # All targets and tests
 ```
+
+Design §3.1, §4.1, and §5.1 of the [design document](docs/DESIGN_SIMPLE.md) describe each source file.
 
 ---
 

@@ -242,7 +242,7 @@ In interactive mode, `SimpleViewerEngine::ProcessKey` reads a key on every loop 
 #### Switching Stadiums at Runtime
 `SwitchPitch()` updates the config's dimensions and scale and swaps `pitch_renderer_` to match (`StadiumType::kCustom` restores the launch dimensions). On the next iteration `ViewerWindow::Synchronize` reallocates the frame buffer and resizes the window if the canvas size changed; the resize is skipped when no display is available.
 
-All HighGUI calls (`Open`, `Show`, `WaitKey`) happen on the thread that calls `Run()`. With the Qt backend, window calls made from another thread block until the GUI thread handles them, so the engine must be driven from the main thread; other threads may only use the thread-safe controls (`Stop()`, `TogglePause()`, `SwitchPitch()`, ...).
+All HighGUI calls (`Open`, `Show`, `WaitKey`) happen on the thread that calls `Run()`. With the Qt backend, window calls made from another thread block until the GUI thread handles them, so the engine must be driven from the main thread; other threads may only use the thread-safe controls (`Stop()`, `TogglePause()`, `SwitchPitch()`, ...). Tests follow the same rule; see `RunInteractiveWithController` in `simple_viewer_engine_test.cpp`.
 
 ### 5.9 Uncluttered Multi-Layer HUD Architecture
 To prevent text collisions across differing canvas aspect ratios and narrow courts (such as the NBA court at 902px width), the Heads-Up Display (`HudRenderer::DrawHud`) is separated into dedicated translucent header and footer bars:
@@ -276,15 +276,15 @@ Both classes are RAII wrappers that own a one-thread `zmq::context_t` and one so
 
 ## 7. Verification & Test Coverage
 
-Line coverage is measured with GCC 13 and `gcovr` over the generator, subscriber, viewer, and `lib/`, including their tests: **3,220 / 3,231 lines execute (99.7%)**. Every production source line is executed except two closing braces, of `SimpleViewerEngine::RenderFrame()` and `CreateCustomPlayers()`, which gcov attributes to compiler-generated exception-cleanup paths. The other nine unexecuted lines are defensive failure branches inside the tests themselves.
+Line coverage is measured with GCC 13 and `gcovr` over the generator, subscriber, viewer, and `lib/`, including their tests: **3,219 / 3,230 lines execute (99.7%)**. Every production source line is executed except two closing braces, of `SimpleViewerEngine::RenderFrame()` and `CreateCustomPlayers()`, which gcov attributes to compiler-generated exception-cleanup paths. The other nine unexecuted lines are defensive failure branches inside the tests themselves.
 
-CTest runs 21 entries, all passing:
-- **`SimpleTests` (30 tests):** Velocity clamping, elastic boundary reflection, custom field bounds, noise envelope bounds, Protocol Buffers wire serialization, grid player layout, strict CLI parsing (invalid, out-of-range, and boundary values), ZeroMQ publishing, and engine lifecycle via `ScopedEngineRun`.
-- **`SubscriberTests` (18 tests):** Serialization roundtrip, corrupted payload rejection, zero-speed first tick, multi-tick velocity accuracy, non-monotonic timestamps, missing position submessages, multi-sensor independence, live ZeroMQ reception, and engine lifecycle.
-- **`SimpleViewerTests` (85 tests):** CLI parsing (unknown options, missing values, strict numbers, preset/dimension ordering), coordinate projection, stadium presets and detection, palette wrapping, chevrons, key decoding (including extended keys and modifier bits), HUD layout, snapshot writing and failure reporting, pitch switching, ZeroMQ ingestion, and interactive lifecycle driven from the main thread.
-- **`ZmqTests` (10 tests):** Publisher/subscriber socket options, non-blocking receive, corrupted payload rejection, Protobuf roundtrip, ordered streaming, zero-linger rebinding, and error propagation.
-- **`UtilTests` (5 tests):** [`ScopedEngineRun`](../lib/util/README.md) running-flag management, signal handler restoration, `SIGINT` interception, and exception safety.
-- **15 CLI tests:** `--help` output, invalid and unknown arguments, missing values, bad endpoints (clean exit instead of abort), invalid generator numbers, and snapshot success/failure, run against the real `simple`, `subscriber`, and `simple_viewer` binaries.
+CTest runs:
+- **`SimpleTests`:** Velocity clamping, elastic boundary reflection, custom field bounds, noise envelope bounds, Protocol Buffers wire serialization, grid player layout, strict CLI parsing (invalid, out-of-range, and boundary values), ZeroMQ publishing, and engine lifecycle via `ScopedEngineRun`.
+- **`SubscriberTests`:** Serialization roundtrip, corrupted payload rejection, zero-speed first tick, multi-tick velocity accuracy, non-monotonic timestamps, missing position submessages, multi-sensor independence, live ZeroMQ reception, and engine lifecycle.
+- **`SimpleViewerTests`:** CLI parsing (unknown options, missing values, strict numbers, preset/dimension ordering), coordinate projection, stadium presets and detection, palette wrapping, chevrons, key decoding (including extended keys and modifier bits), HUD layout, snapshot writing and failure reporting, pitch switching, ZeroMQ ingestion, and interactive lifecycle driven from the main thread.
+- **`ZmqTests`:** Publisher/subscriber socket options, non-blocking receive, corrupted payload rejection, Protobuf roundtrip, ordered streaming, zero-linger rebinding, and error propagation.
+- **`UtilTests`:** [`ScopedEngineRun`](../lib/util/README.md) running-flag management, signal handler restoration, `SIGINT` interception, and exception safety.
+- **CLI tests:** `--help` output, invalid and unknown arguments, missing values, bad endpoints (clean exit instead of abort), invalid generator numbers, and snapshot success/failure, run against the real `simple`, `subscriber`, and `simple_viewer` binaries.
 - **`CliLifecycleTests`:** [`tools/test_cli_lifecycle.py`](../tools/test_cli_lifecycle.py) starts the binaries, checks clean `SIGINT` shutdown, and verifies that a second generator on an already-bound port exits with a clear error.
 
 CI additionally runs clang-format, clang-tidy (all findings are errors), an AddressSanitizer/UndefinedBehaviorSanitizer build of the full suite, and the Docker image build.
