@@ -27,7 +27,7 @@ Position CreatePosition(uint64_t sensor_id, float x, float y) {
 
 TEST(SceneRendererTest, EmptyStateRendersPromptOverlay) {
   SimpleViewConfig config;
-  cv::Mat canvas(config.canvas_height_px, config.canvas_width_px, CV_8UC3);
+  cv::Mat canvas(config.CanvasHeightPx(), config.CanvasWidthPx(), CV_8UC3);
   std::unordered_map<uint64_t, SimpleSensorTrack> empty_tracks;
   StandardPitchRenderer pitch;
 
@@ -35,12 +35,12 @@ TEST(SceneRendererTest, EmptyStateRendersPromptOverlay) {
   renderer.RenderScene(canvas, config, empty_tracks, pitch);
 
   EXPECT_FALSE(canvas.empty());
-  EXPECT_EQ(canvas.rows, config.canvas_height_px);
+  EXPECT_EQ(canvas.rows, config.CanvasHeightPx());
 }
 
 TEST(SceneRendererTest, ActiveTracksWithTrailsAndChevrons) {
   SimpleViewConfig config;
-  cv::Mat canvas(config.canvas_height_px, config.canvas_width_px, CV_8UC3);
+  cv::Mat canvas(config.CanvasHeightPx(), config.CanvasWidthPx(), CV_8UC3);
   std::unordered_map<uint64_t, SimpleSensorTrack> tracks;
 
   SimpleSensorTrack t1(1);
@@ -57,7 +57,7 @@ TEST(SceneRendererTest, ActiveTracksWithTrailsAndChevrons) {
 
 TEST(SceneRendererTest, ActiveTracksWithoutTrailsAndWithoutChevrons) {
   SimpleViewConfig config;
-  cv::Mat canvas(config.canvas_height_px, config.canvas_width_px, CV_8UC3);
+  cv::Mat canvas(config.CanvasHeightPx(), config.CanvasWidthPx(), CV_8UC3);
   std::unordered_map<uint64_t, SimpleSensorTrack> tracks;
 
   SimpleSensorTrack t1(2);

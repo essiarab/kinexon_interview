@@ -27,15 +27,15 @@ class StandardPitchRenderer final : public IPitchRenderer {
     PitchPainter painter(canvas, config);
 
     // 2. Outer boundary perimeter
-    painter.DrawRectM(0.0f, 0.0f, config.field_length_m, config.field_width_m, Palette::kWhiteLines,
+    painter.DrawRectM(0.0f, 0.0f, config.FieldLengthM(), config.FieldWidthM(), Palette::kWhiteLines,
                       2);
 
     // 3. Halfway line
-    const float mid_x = config.field_length_m / 2.0f;
-    painter.DrawLineM(mid_x, 0.0f, mid_x, config.field_width_m, Palette::kWhiteLines, 2);
+    const float mid_x = config.FieldLengthM() / 2.0f;
+    painter.DrawLineM(mid_x, 0.0f, mid_x, config.FieldWidthM(), Palette::kWhiteLines, 2);
 
     // 4. Center circle & spot
-    const float mid_y = config.field_width_m / 2.0f;
+    const float mid_y = config.FieldWidthM() / 2.0f;
     painter.DrawCircleM(mid_x, mid_y, 9.15f, Palette::kWhiteLines, 2);
     painter.DrawSpotM(mid_x, mid_y, Palette::kWhiteLines, 4);
   }

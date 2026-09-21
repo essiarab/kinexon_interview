@@ -18,7 +18,7 @@ namespace {
 
 TEST(SimplePitchRendererTest, DrawPitchRendersGrassAndWhiteMarkings) {
   SimpleViewConfig config;
-  cv::Mat canvas(config.canvas_height_px, config.canvas_width_px, CV_8UC3, cv::Scalar(0, 0, 0));
+  cv::Mat canvas(config.CanvasHeightPx(), config.CanvasWidthPx(), CV_8UC3, cv::Scalar(0, 0, 0));
 
   SimplePitchRenderer::DrawPitch(canvas, config);
 
@@ -42,7 +42,7 @@ TEST(SimplePitchRendererTest, DrawPitchRendersGrassAndWhiteMarkings) {
 
 TEST(SimplePitchRendererTest, DrawTrailsRendersFadingAlphaSegments) {
   SimpleViewConfig config;
-  cv::Mat canvas(config.canvas_height_px, config.canvas_width_px, CV_8UC3, cv::Scalar(0, 0, 0));
+  cv::Mat canvas(config.CanvasHeightPx(), config.CanvasWidthPx(), CV_8UC3, cv::Scalar(0, 0, 0));
 
   std::unordered_map<uint64_t, SimpleSensorTrack> tracks;
   for (int i = 0; i < 10; ++i) {
@@ -64,7 +64,7 @@ TEST(SimplePitchRendererTest, DrawTrailsRendersFadingAlphaSegments) {
 
 TEST(SimplePitchRendererTest, DrawPlayersRendersDropShadowDiscCoreAndText) {
   SimpleViewConfig config;
-  cv::Mat canvas(config.canvas_height_px, config.canvas_width_px, CV_8UC3, cv::Scalar(0, 0, 0));
+  cv::Mat canvas(config.CanvasHeightPx(), config.CanvasWidthPx(), CV_8UC3, cv::Scalar(0, 0, 0));
 
   std::unordered_map<uint64_t, SimpleSensorTrack> tracks;
   Position msg;
@@ -91,7 +91,7 @@ TEST(SimplePitchRendererTest, DrawPlayersRendersDropShadowDiscCoreAndText) {
 
 TEST(SimplePitchRendererTest, DrawHudRendersHeaderAndFooterAnnotations) {
   SimpleViewConfig config;
-  cv::Mat canvas(config.canvas_height_px, config.canvas_width_px, CV_8UC3, cv::Scalar(0, 0, 0));
+  cv::Mat canvas(config.CanvasHeightPx(), config.CanvasWidthPx(), CV_8UC3, cv::Scalar(0, 0, 0));
 
   SimplePitchRenderer::DrawHud(canvas, 10, config);
 
@@ -102,7 +102,7 @@ TEST(SimplePitchRendererTest, DrawHudRendersHeaderAndFooterAnnotations) {
 
 TEST(SimplePitchRendererTest, DrawTranslucentBarClampingAndDirectElements) {
   SimpleViewConfig config;
-  cv::Mat canvas(config.canvas_height_px, config.canvas_width_px, CV_8UC3, cv::Scalar(0, 0, 0));
+  cv::Mat canvas(config.CanvasHeightPx(), config.CanvasWidthPx(), CV_8UC3, cv::Scalar(0, 0, 0));
 
   // In-bounds translucent bar
   SimplePitchRenderer::DrawTranslucentBar(canvas, cv::Rect(50, 50, 100, 30));
@@ -113,7 +113,7 @@ TEST(SimplePitchRendererTest, DrawTranslucentBarClampingAndDirectElements) {
   // Out of bounds / zero-sized (hits clamped.width <= 0 early return branch)
   SimplePitchRenderer::DrawTranslucentBar(canvas, cv::Rect(-200, -200, 50, 50));
   SimplePitchRenderer::DrawTranslucentBar(canvas,
-                                          cv::Rect(config.canvas_width_px + 100, 10, 50, 50));
+                                          cv::Rect(config.CanvasWidthPx() + 100, 10, 50, 50));
 
   // Direct calls to DrawHudHeader and DrawHudFooter
   SimplePitchRenderer::DrawHudHeader(canvas, 5, config, false);
@@ -131,7 +131,7 @@ TEST(SimplePitchRendererTest, DrawTranslucentBarClampingAndDirectElements) {
 
 TEST(SimplePitchRendererTest, DrawEmptyStateRendersOverlayOnCanvas) {
   SimpleViewConfig config;
-  cv::Mat canvas(config.canvas_height_px, config.canvas_width_px, CV_8UC3, cv::Scalar(0, 0, 0));
+  cv::Mat canvas(config.CanvasHeightPx(), config.CanvasWidthPx(), CV_8UC3, cv::Scalar(0, 0, 0));
 
   std::unordered_map<uint64_t, SimpleSensorTrack> empty_tracks;
   SimplePitchRenderer::Render(canvas, config, empty_tracks);
@@ -143,7 +143,7 @@ TEST(SimplePitchRendererTest, DrawEmptyStateRendersOverlayOnCanvas) {
 
 TEST(SimplePitchRendererTest, CompositeRenderExecutesAllLayers) {
   SimpleViewConfig config;
-  cv::Mat canvas(config.canvas_height_px, config.canvas_width_px, CV_8UC3, cv::Scalar(0, 0, 0));
+  cv::Mat canvas(config.CanvasHeightPx(), config.CanvasWidthPx(), CV_8UC3, cv::Scalar(0, 0, 0));
 
   std::unordered_map<uint64_t, SimpleSensorTrack> tracks;
   for (uint64_t sid = 1; sid <= 3; ++sid) {
@@ -165,8 +165,8 @@ TEST(SimplePitchRendererTest, CompositeRenderExecutesAllLayers) {
 
 TEST(SimplePitchRendererTest, HeadingChevronRenderBranches) {
   SimpleViewConfig config;
-  cv::Mat canvas1 = cv::Mat::zeros(config.canvas_height_px, config.canvas_width_px, CV_8UC3);
-  cv::Mat canvas2 = cv::Mat::zeros(config.canvas_height_px, config.canvas_width_px, CV_8UC3);
+  cv::Mat canvas1 = cv::Mat::zeros(config.CanvasHeightPx(), config.CanvasWidthPx(), CV_8UC3);
+  cv::Mat canvas2 = cv::Mat::zeros(config.CanvasHeightPx(), config.CanvasWidthPx(), CV_8UC3);
 
   // Track with heading and high speed (>= 0.2 m/s) -> chevron rendered
   std::unordered_map<uint64_t, SimpleSensorTrack> tracks_moving;
@@ -197,7 +197,7 @@ TEST(SimplePitchRendererTest, HeadingChevronRenderBranches) {
   SimplePitchRenderer::DrawPlayers(canvas2, tracks_stationary, config);
 
   // Moving track but with show_chevrons = false
-  cv::Mat canvas3 = cv::Mat::zeros(config.canvas_height_px, config.canvas_width_px, CV_8UC3);
+  cv::Mat canvas3 = cv::Mat::zeros(config.CanvasHeightPx(), config.CanvasWidthPx(), CV_8UC3);
   SimplePitchRenderer::DrawPlayers(canvas3, tracks_moving, config, false);
 
   // canvas1 with chevron must have more rendered non-zero pixels than canvas2 and canvas3
@@ -214,7 +214,7 @@ TEST(SimplePitchRendererTest, HeadingChevronRenderBranches) {
 
 TEST(SimplePitchRendererTest, DrawHudOptionsAndRenderOverloads) {
   SimpleViewConfig config;
-  cv::Mat canvas = cv::Mat::zeros(config.canvas_height_px, config.canvas_width_px, CV_8UC3);
+  cv::Mat canvas = cv::Mat::zeros(config.CanvasHeightPx(), config.CanvasWidthPx(), CV_8UC3);
 
   // DrawHud with paused, trails, and chevrons combinations
   EXPECT_NO_THROW(SimplePitchRenderer::DrawHud(canvas, 10, config, true, true, true));

@@ -16,100 +16,12 @@
 #include <vector>
 
 #include "position.pb.h"
+#include "simple_generator_config.h"
 #include "simple_player.h"
 #include "util/scoped_engine_run.h"
 #include "zmq/zmq_publisher.h"
 
 namespace kinexon {
-
-// ============================================================================
-// Generator Configuration & CLI Parsing
-// ============================================================================
-
-struct SimpleGeneratorConfig {
-  std::string endpoint{"tcp://*:5556"};
-  size_t num_players{kNumSensors};  // 10 players
-  int frequency_hz{kFrequencyHz};   // 10 Hz
-  float field_length_m{kFieldMax};  // 100 m
-  float field_width_m{kFieldMax};   // 100 m
-  bool help_requested{false};
-  bool error{false};
-  std::string error_msg;
-};
-
-inline void PrintSimpleGeneratorUsage(const char* prog) {
-  std::cout << "Kinexon Simple LPS Telemetry Generator\n"
-            << "Usage: " << prog << " [OPTIONS]\n\n"
-            << "Options:\n"
-            << "  -e, --endpoint <url>   ZeroMQ publisher endpoint (default: tcp://*:5556)\n"
-            << "  -n, --players <count>  Number of athletes to simulate (default: 10)\n"
-            << "  -r, --rate <hz>        Simulation tick rate in Hz (default: 10)\n"
-            << "  -l, --length <meters>  Field length in meters (default: 100.0)\n"
-            << "  -w, --width <meters>   Field width in meters (default: 100.0)\n"
-            << "  -h, --help             Display this help message and exit\n\n"
-            << "Examples:\n"
-            << "  " << prog << "\n"
-            << "  " << prog << " -e tcp://*:5556 -n 10 -r 10\n"
-            << "  " << prog << " --players 22 --rate 20 --length 105 --width 68\n";
-}
-
-inline SimpleGeneratorConfig ParseSimpleGeneratorCommandLine(int argc, char* argv[]) noexcept {
-  SimpleGeneratorConfig config;
-  for (int i = 1; i < argc; ++i) {
-    const std::string arg = argv[i];
-    if (arg == "-h" || arg == "--help") {
-      config.help_requested = true;
-      return config;
-    } else if (arg == "-e" || arg == "--endpoint") {
-      if (i + 1 >= argc) {
-        config.error = true;
-        config.error_msg = arg + " requires an endpoint URL.";
-        return config;
-      }
-      config.endpoint = argv[++i];
-    } else if (arg == "-n" || arg == "--players") {
-      if (i + 1 >= argc) {
-        config.error = true;
-        config.error_msg = arg + " requires a player count.";
-        return config;
-      }
-      config.num_players = static_cast<size_t>(std::max(1, std::atoi(argv[++i])));
-    } else if (arg == "-r" || arg == "--rate") {
-      if (i + 1 >= argc) {
-        config.error = true;
-        config.error_msg = arg + " requires a frequency in Hz.";
-        return config;
-      }
-      config.frequency_hz = std::max(1, std::atoi(argv[++i]));
-    } else if (arg == "-l" || arg == "--length" || arg == "--field-length" ||
-               arg == "--field_length") {
-      if (i + 1 >= argc) {
-        config.error = true;
-        config.error_msg = arg + " requires length in meters.";
-        return config;
-      }
-      config.field_length_m = std::stof(argv[++i]);
-    } else if (arg == "-w" || arg == "--width" || arg == "--field-width" ||
-               arg == "--field_width") {
-      if (i + 1 >= argc) {
-        config.error = true;
-        config.error_msg = arg + " requires width in meters.";
-        return config;
-      }
-      config.field_width_m = std::stof(argv[++i]);
-    } else if (arg == "--fifa" || arg == "--fifa-regulation" || arg == "--fifa_regulation" ||
-               arg == "--nba" || arg == "--nba-court" || arg == "--nba_court" ||
-               arg == "--basketball" || arg == "--standard") {
-      // Ignored per architecture specification: generator receives dimension metrics only
-      continue;
-    } else {
-      config.error = true;
-      config.error_msg = "Unknown option or unexpected positional argument: " + arg;
-      return config;
-    }
-  }
-  return config;
-}
 
 // ============================================================================
 // Simulation Engine
@@ -119,8 +31,8 @@ inline SimpleGeneratorConfig ParseSimpleGeneratorCommandLine(int argc, char* arg
 class SimpleEngine {
  public:
   explicit SimpleEngine(const SimpleGeneratorConfig& config)
-      : SimpleEngine(config.endpoint, config.num_players, config.frequency_hz,
-                     config.field_length_m, config.field_width_m) {}
+      : SimpleEngine(config.Endpoint(), config.NumPlayers(), config.FrequencyHz(),
+                     config.FieldLengthM(), config.FieldWidthM()) {}
 
   explicit SimpleEngine(std::string endpoint = "tcp://*:5556", size_t num_players = kNumSensors,
                         int frequency_hz = kFrequencyHz, float field_length_m = kFieldMax,

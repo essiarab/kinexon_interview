@@ -17,7 +17,7 @@ namespace {
 
 TEST(PlayerRendererTest, DirectDrawTrailsAndMarkers) {
   SimpleViewConfig config;
-  cv::Mat canvas(config.canvas_height_px, config.canvas_width_px, CV_8UC3, cv::Scalar(0, 0, 0));
+  cv::Mat canvas(config.CanvasHeightPx(), config.CanvasWidthPx(), CV_8UC3, cv::Scalar(0, 0, 0));
 
   std::unordered_map<uint64_t, SimpleSensorTrack> tracks;
   Position msg1;
@@ -52,7 +52,7 @@ TEST(PlayerRendererTest, DirectDrawTrailsAndMarkers) {
 
 TEST(PlayerRendererTest, DrawTrailsRendersFadingAlphaSegments) {
   SimpleViewConfig config;
-  cv::Mat canvas(config.canvas_height_px, config.canvas_width_px, CV_8UC3, cv::Scalar(0, 0, 0));
+  cv::Mat canvas(config.CanvasHeightPx(), config.CanvasWidthPx(), CV_8UC3, cv::Scalar(0, 0, 0));
 
   std::unordered_map<uint64_t, SimpleSensorTrack> tracks;
   for (int i = 0; i < 10; ++i) {
@@ -74,7 +74,7 @@ TEST(PlayerRendererTest, DrawTrailsRendersFadingAlphaSegments) {
 
 TEST(PlayerRendererTest, DrawPlayersRendersDropShadowDiscCoreAndText) {
   SimpleViewConfig config;
-  cv::Mat canvas(config.canvas_height_px, config.canvas_width_px, CV_8UC3, cv::Scalar(0, 0, 0));
+  cv::Mat canvas(config.CanvasHeightPx(), config.CanvasWidthPx(), CV_8UC3, cv::Scalar(0, 0, 0));
 
   std::unordered_map<uint64_t, SimpleSensorTrack> tracks;
   Position msg;
@@ -101,8 +101,8 @@ TEST(PlayerRendererTest, DrawPlayersRendersDropShadowDiscCoreAndText) {
 
 TEST(PlayerRendererTest, HeadingChevronRenderBranches) {
   SimpleViewConfig config;
-  cv::Mat canvas1 = cv::Mat::zeros(config.canvas_height_px, config.canvas_width_px, CV_8UC3);
-  cv::Mat canvas2 = cv::Mat::zeros(config.canvas_height_px, config.canvas_width_px, CV_8UC3);
+  cv::Mat canvas1 = cv::Mat::zeros(config.CanvasHeightPx(), config.CanvasWidthPx(), CV_8UC3);
+  cv::Mat canvas2 = cv::Mat::zeros(config.CanvasHeightPx(), config.CanvasWidthPx(), CV_8UC3);
 
   // Track with heading and high speed (>= 0.2 m/s) -> chevron rendered
   std::unordered_map<uint64_t, SimpleSensorTrack> tracks_moving;
@@ -133,7 +133,7 @@ TEST(PlayerRendererTest, HeadingChevronRenderBranches) {
   PlayerRenderer::DrawPlayers(canvas2, tracks_stationary, config);
 
   // Moving track but with show_chevrons = false
-  cv::Mat canvas3 = cv::Mat::zeros(config.canvas_height_px, config.canvas_width_px, CV_8UC3);
+  cv::Mat canvas3 = cv::Mat::zeros(config.CanvasHeightPx(), config.CanvasWidthPx(), CV_8UC3);
   PlayerRenderer::DrawPlayers(canvas3, tracks_moving, config, false);
 
   // canvas1 with chevron must have more rendered non-zero pixels than canvas2 and canvas3

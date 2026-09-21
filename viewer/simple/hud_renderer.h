@@ -57,8 +57,8 @@ class HudRenderer {
   /// \brief Renders the top HUD header banner with status pill and stadium metadata.
   static void DrawHudHeader(cv::Mat& canvas, size_t active_sensors, const SimpleViewConfig& config,
                             bool is_paused = false) {
-    int bar_x = std::max(10, config.margin_px - 10);
-    int bar_w = config.canvas_width_px - 2 * bar_x;
+    int bar_x = std::max(10, config.MarginPx() - 10);
+    int bar_w = config.CanvasWidthPx() - 2 * bar_x;
     cv::Rect header_box(bar_x, 6, bar_w, 28);
     DrawTranslucentBar(canvas, header_box, HudTheme::kBarBackdrop, HudTheme::kBarAlpha);
 
@@ -73,8 +73,8 @@ class HudRenderer {
                 led_color, 1, cv::LINE_AA);
 
     // Stadium & sensor telemetry info
-    std::string header =
-        std::format("| Kinexon LPS | {} | Active: {} Sensors", config.stadium_name, active_sensors);
+    std::string header = std::format("| Kinexon LPS | {} | Active: {} Sensors",
+                                     config.StadiumName(), active_sensors);
     cv::putText(canvas, header, cv::Point(bar_x + 82, 24), cv::FONT_HERSHEY_SIMPLEX, 0.40,
                 Palette::kTextPrimary, 1, cv::LINE_AA);
   }
@@ -82,9 +82,9 @@ class HudRenderer {
   /// \brief Renders the bottom HUD footer bar with the interactive key controls legend.
   static void DrawHudFooter(cv::Mat& canvas, const SimpleViewConfig& config,
                             bool show_trails = true, bool show_chevrons = true) {
-    int bottom_bar_y = config.canvas_height_px - 32;
-    int bar_x = std::max(10, config.margin_px - 10);
-    int bar_w = config.canvas_width_px - 2 * bar_x;
+    int bottom_bar_y = config.CanvasHeightPx() - 32;
+    int bar_x = std::max(10, config.MarginPx() - 10);
+    int bar_w = config.CanvasWidthPx() - 2 * bar_x;
     cv::Rect footer_box(bar_x, bottom_bar_y, bar_w, 24);
     DrawTranslucentBar(canvas, footer_box, HudTheme::kBarBackdrop, HudTheme::kBarAlpha);
 
@@ -105,10 +105,10 @@ class HudRenderer {
 
   /// \brief Renders empty-state placeholder card when no telemetry packets have been received.
   static void DrawEmptyState(cv::Mat& canvas, const SimpleViewConfig& config) {
-    cv::Point center = config.ToScreen(config.field_length_m / 2.0f, config.field_width_m / 2.0f);
+    cv::Point center = config.ToScreen(config.FieldLengthM() / 2.0f, config.FieldWidthM() / 2.0f);
 
     std::string line1 = "Waiting for telemetry feed...";
-    std::string line2 = std::format("Listening on {}", config.endpoint);
+    std::string line2 = std::format("Listening on {}", config.Endpoint());
 
     int baseline = 0;
     cv::Size size1 = cv::getTextSize(line1, cv::FONT_HERSHEY_SIMPLEX, 0.48, 1, &baseline);

@@ -16,13 +16,13 @@ TEST(CommandLineParserTest, DefaultOptions) {
   auto config =
       CommandLineParser::Parse(static_cast<int>(args.size()), const_cast<char**>(args.data()));
 
-  EXPECT_FALSE(config.help_requested);
-  EXPECT_FALSE(config.error);
-  EXPECT_EQ(config.endpoint, "tcp://localhost:5556");
-  EXPECT_FLOAT_EQ(config.field_length_m, 100.0f);
-  EXPECT_FLOAT_EQ(config.field_width_m, 100.0f);
-  EXPECT_EQ(config.snapshot_frames, 15);
-  EXPECT_FLOAT_EQ(config.snapshot_duration_s, 0.0f);
+  EXPECT_FALSE(config.HelpRequested());
+  EXPECT_FALSE(config.Error());
+  EXPECT_EQ(config.Endpoint(), "tcp://localhost:5556");
+  EXPECT_FLOAT_EQ(config.FieldLengthM(), 100.0f);
+  EXPECT_FLOAT_EQ(config.FieldWidthM(), 100.0f);
+  EXPECT_EQ(config.SnapshotFrames(), 15);
+  EXPECT_FLOAT_EQ(config.SnapshotDurationS(), 0.0f);
 }
 
 TEST(CommandLineParserTest, CustomEndpointAndSnapshot) {
@@ -32,11 +32,11 @@ TEST(CommandLineParserTest, CustomEndpointAndSnapshot) {
   auto config =
       CommandLineParser::Parse(static_cast<int>(args.size()), const_cast<char**>(args.data()));
 
-  EXPECT_FALSE(config.help_requested);
-  EXPECT_FALSE(config.error);
-  EXPECT_EQ(config.endpoint, "ipc:///tmp/custom.ipc");
-  EXPECT_EQ(config.snapshot_path, "/tmp/out.png");
-  EXPECT_EQ(config.snapshot_frames, 30);
+  EXPECT_FALSE(config.HelpRequested());
+  EXPECT_FALSE(config.Error());
+  EXPECT_EQ(config.Endpoint(), "ipc:///tmp/custom.ipc");
+  EXPECT_EQ(config.SnapshotPath(), "/tmp/out.png");
+  EXPECT_EQ(config.SnapshotFrames(), 30);
 }
 
 TEST(CommandLineParserTest, CustomFieldDimensions) {
@@ -44,8 +44,8 @@ TEST(CommandLineParserTest, CustomFieldDimensions) {
   auto config =
       CommandLineParser::Parse(static_cast<int>(args.size()), const_cast<char**>(args.data()));
 
-  EXPECT_FLOAT_EQ(config.field_length_m, 60.0f);
-  EXPECT_FLOAT_EQ(config.field_width_m, 40.0f);
+  EXPECT_FLOAT_EQ(config.FieldLengthM(), 60.0f);
+  EXPECT_FLOAT_EQ(config.FieldWidthM(), 40.0f);
 }
 
 TEST(CommandLineParserTest, StadiumFlags) {
@@ -53,22 +53,22 @@ TEST(CommandLineParserTest, StadiumFlags) {
     std::vector<const char*> args = {"simple_viewer", "--fifa"};
     auto config =
         CommandLineParser::Parse(static_cast<int>(args.size()), const_cast<char**>(args.data()));
-    EXPECT_FLOAT_EQ(config.field_length_m, 105.0f);
-    EXPECT_FLOAT_EQ(config.field_width_m, 68.0f);
+    EXPECT_FLOAT_EQ(config.FieldLengthM(), 105.0f);
+    EXPECT_FLOAT_EQ(config.FieldWidthM(), 68.0f);
   }
   {
     std::vector<const char*> args = {"simple_viewer", "--nba"};
     auto config =
         CommandLineParser::Parse(static_cast<int>(args.size()), const_cast<char**>(args.data()));
-    EXPECT_FLOAT_EQ(config.field_length_m, 28.65f);
-    EXPECT_FLOAT_EQ(config.field_width_m, 15.24f);
+    EXPECT_FLOAT_EQ(config.FieldLengthM(), 28.65f);
+    EXPECT_FLOAT_EQ(config.FieldWidthM(), 15.24f);
   }
   {
     std::vector<const char*> args = {"simple_viewer", "--standard"};
     auto config =
         CommandLineParser::Parse(static_cast<int>(args.size()), const_cast<char**>(args.data()));
-    EXPECT_FLOAT_EQ(config.field_length_m, 100.0f);
-    EXPECT_FLOAT_EQ(config.field_width_m, 100.0f);
+    EXPECT_FLOAT_EQ(config.FieldLengthM(), 100.0f);
+    EXPECT_FLOAT_EQ(config.FieldWidthM(), 100.0f);
   }
 }
 
@@ -76,22 +76,22 @@ TEST(CommandLineParserTest, SnapshotDurationFlag) {
   std::vector<const char*> args = {"simple_viewer", "--duration", "2.5"};
   auto config =
       CommandLineParser::Parse(static_cast<int>(args.size()), const_cast<char**>(args.data()));
-  EXPECT_FLOAT_EQ(config.snapshot_duration_s, 2.5f);
+  EXPECT_FLOAT_EQ(config.SnapshotDurationS(), 2.5f);
 }
 
 TEST(CommandLineParserTest, HelpFlag) {
   std::vector<const char*> args = {"simple_viewer", "--help"};
   auto config =
       CommandLineParser::Parse(static_cast<int>(args.size()), const_cast<char**>(args.data()));
-  EXPECT_TRUE(config.help_requested);
+  EXPECT_TRUE(config.HelpRequested());
 }
 
 TEST(CommandLineParserTest, InvalidNumericArgumentsSetErrorFlag) {
   std::vector<const char*> args = {"simple_viewer", "--length", "invalid_number"};
   auto config =
       CommandLineParser::Parse(static_cast<int>(args.size()), const_cast<char**>(args.data()));
-  EXPECT_TRUE(config.error);
-  EXPECT_FALSE(config.error_msg.empty());
+  EXPECT_TRUE(config.Error());
+  EXPECT_FALSE(config.ErrorMsg().empty());
 }
 
 TEST(CommandLineParserTest, PrintUsageAndStandaloneWrappers) {
@@ -108,7 +108,7 @@ TEST(CommandLineParserTest, PrintUsageAndStandaloneWrappers) {
   std::vector<const char*> args = {"test_prog", "--fifa"};
   auto config =
       ParseSimpleViewerCommandLine(static_cast<int>(args.size()), const_cast<char**>(args.data()));
-  EXPECT_FLOAT_EQ(config.field_length_m, 105.0f);
+  EXPECT_FLOAT_EQ(config.FieldLengthM(), 105.0f);
 }
 
 }  // namespace

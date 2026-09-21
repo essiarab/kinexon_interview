@@ -51,18 +51,16 @@ class CommandLineParser {
       }
       try {
         if (norm_arg == "-h" || norm_arg == "--help") {
-          config.help_requested = true;
+          config.SetHelpRequested(true);
           return config;
         } else if (norm_arg == "--endpoint" && i + 1 < argc) {
-          config.endpoint = argv[++i];
+          config.SetEndpoint(argv[++i]);
         } else if ((norm_arg == "--length" || norm_arg == "-l" || norm_arg == "--field-length") &&
                    i + 1 < argc) {
-          config.field_length_m = std::stof(argv[++i]);
-          config.RecalculateDimensions();
+          config.SetFieldLengthM(std::stof(argv[++i]));
         } else if ((norm_arg == "--width" || norm_arg == "-w" || norm_arg == "--field-width") &&
                    i + 1 < argc) {
-          config.field_width_m = std::stof(argv[++i]);
-          config.RecalculateDimensions();
+          config.SetFieldWidthM(std::stof(argv[++i]));
         } else if (norm_arg == "--fifa" || norm_arg == "--fifa-regulation") {
           config.SetFifa();
         } else if (norm_arg == "--nba" || norm_arg == "--nba-court" || norm_arg == "--basketball") {
@@ -70,16 +68,15 @@ class CommandLineParser {
         } else if (norm_arg == "--standard") {
           config.SetStandard();
         } else if (norm_arg == "--snapshot" && i + 1 < argc) {
-          config.snapshot_path = argv[++i];
+          config.SetSnapshotPath(argv[++i]);
         } else if (norm_arg == "--frames" && i + 1 < argc) {
-          config.snapshot_frames = std::stoi(argv[++i]);
+          config.SetSnapshotFrames(std::stoi(argv[++i]));
         } else if ((norm_arg == "--duration" || norm_arg == "--snapshot-duration") &&
                    i + 1 < argc) {
-          config.snapshot_duration_s = std::stof(argv[++i]);
+          config.SetSnapshotDurationS(std::stof(argv[++i]));
         }
       } catch (const std::exception& e) {
-        config.error = true;
-        config.error_msg = "Invalid numeric argument for option " + norm_arg;
+        config.SetError("Invalid numeric argument for option " + norm_arg);
         return config;
       }
     }
@@ -95,6 +92,14 @@ inline void PrintViewerUsage(const char* prog) {
 /// \brief Standalone forwarding wrapper for parsing CLI arguments.
 inline SimpleViewConfig ParseSimpleViewerCommandLine(int argc, char* argv[]) noexcept {
   return CommandLineParser::Parse(argc, argv);
+}
+
+inline SimpleViewConfig SimpleViewConfig::FromCommandLine(int argc, char* argv[]) noexcept {
+  return CommandLineParser::Parse(argc, argv);
+}
+
+inline void SimpleViewConfig::PrintUsage(const char* prog) {
+  CommandLineParser::PrintUsage(prog);
 }
 
 }  // namespace simple_viewer

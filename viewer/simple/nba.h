@@ -28,8 +28,8 @@ class NbaCourtRenderer final : public IPitchRenderer {
     DrawCourtFloor(canvas, config);
 
     PitchPainter painter(canvas, config);
-    const float len = config.field_length_m;
-    const float wid = config.field_width_m;
+    const float len = config.FieldLengthM();
+    const float wid = config.FieldWidthM();
     const float mid_x = len / 2.0f;
     const float mid_y = wid / 2.0f;
 

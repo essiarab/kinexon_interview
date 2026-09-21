@@ -14,7 +14,7 @@ namespace {
 
 TEST(HudRendererTest, DirectDrawHudAndEmptyState) {
   SimpleViewConfig config;
-  cv::Mat canvas(config.canvas_height_px, config.canvas_width_px, CV_8UC3, cv::Scalar(0, 0, 0));
+  cv::Mat canvas(config.CanvasHeightPx(), config.CanvasWidthPx(), CV_8UC3, cv::Scalar(0, 0, 0));
 
   HudRenderer::DrawHudHeader(canvas, 5, config, false);
   HudRenderer::DrawHudHeader(canvas, 0, config, true);
@@ -34,7 +34,7 @@ TEST(HudRendererTest, DirectDrawHudAndEmptyState) {
 
 TEST(HudRendererTest, DrawTranslucentBarClampingAndDirectElements) {
   SimpleViewConfig config;
-  cv::Mat canvas(config.canvas_height_px, config.canvas_width_px, CV_8UC3, cv::Scalar(0, 0, 0));
+  cv::Mat canvas(config.CanvasHeightPx(), config.CanvasWidthPx(), CV_8UC3, cv::Scalar(0, 0, 0));
 
   // In-bounds translucent bar
   HudRenderer::DrawTranslucentBar(canvas, cv::Rect(50, 50, 100, 30));
@@ -44,7 +44,7 @@ TEST(HudRendererTest, DrawTranslucentBarClampingAndDirectElements) {
 
   // Out of bounds / zero-sized (hits clamped.width <= 0 early return branch)
   HudRenderer::DrawTranslucentBar(canvas, cv::Rect(-200, -200, 50, 50));
-  HudRenderer::DrawTranslucentBar(canvas, cv::Rect(config.canvas_width_px + 100, 10, 50, 50));
+  HudRenderer::DrawTranslucentBar(canvas, cv::Rect(config.CanvasWidthPx() + 100, 10, 50, 50));
 
   // Direct calls to DrawHudHeader and DrawHudFooter
   HudRenderer::DrawHudHeader(canvas, 5, config, false);
@@ -55,7 +55,7 @@ TEST(HudRendererTest, DrawTranslucentBarClampingAndDirectElements) {
 
 TEST(HudRendererTest, DrawHudRendersHeaderAndFooterAnnotations) {
   SimpleViewConfig config;
-  cv::Mat canvas(config.canvas_height_px, config.canvas_width_px, CV_8UC3, cv::Scalar(0, 0, 0));
+  cv::Mat canvas(config.CanvasHeightPx(), config.CanvasWidthPx(), CV_8UC3, cv::Scalar(0, 0, 0));
 
   HudRenderer::DrawHud(canvas, 10, config);
 
@@ -66,7 +66,7 @@ TEST(HudRendererTest, DrawHudRendersHeaderAndFooterAnnotations) {
 
 TEST(HudRendererTest, DrawHudOptionsAndRenderOverloads) {
   SimpleViewConfig config;
-  cv::Mat canvas = cv::Mat::zeros(config.canvas_height_px, config.canvas_width_px, CV_8UC3);
+  cv::Mat canvas = cv::Mat::zeros(config.CanvasHeightPx(), config.CanvasWidthPx(), CV_8UC3);
 
   // DrawHud with paused, trails, and chevrons combinations
   EXPECT_NO_THROW(HudRenderer::DrawHud(canvas, 10, config, true, true, true));

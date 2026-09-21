@@ -6,12 +6,12 @@
 
 int main(int argc, char* argv[]) {
   auto config = kinexon::simple_viewer::ParseSimpleViewerCommandLine(argc, argv);
-  if (config.help_requested) {
+  if (config.HelpRequested()) {
     kinexon::simple_viewer::PrintViewerUsage(argv[0]);
     return 0;
   }
-  if (config.error) {
-    std::cerr << "[SimpleViewer Error] " << config.error_msg << "\n\n";
+  if (config.Error()) {
+    std::cerr << "[SimpleViewer Error] " << config.ErrorMsg() << "\n\n";
     kinexon::simple_viewer::PrintViewerUsage(argv[0]);
     return 1;
   }

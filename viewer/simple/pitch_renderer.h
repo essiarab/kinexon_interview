@@ -119,11 +119,11 @@ class IPitchRenderer {
 };
 
 inline void SimpleViewConfig::ApplyStadium(const IPitchRenderer& renderer) {
-  field_length_m = renderer.DefaultLengthM();
-  field_width_m = renderer.DefaultWidthM();
-  scale_px_per_m = renderer.DefaultScalePxPerM();
-  stadium_flag = renderer.CliFlag();
-  stadium_name = renderer.Name();
+  field_length_m_ = renderer.DefaultLengthM();
+  field_width_m_ = renderer.DefaultWidthM();
+  scale_px_per_m_ = renderer.DefaultScalePxPerM();
+  stadium_flag_ = renderer.CliFlag();
+  stadium_name_ = renderer.Name();
   RecalculateDimensions();
 }
 

@@ -1,0 +1,176 @@
+// Copyright 2026 Kinexon Simulation Platform. All rights reserved.
+//
+// Unit tests for SimpleGeneratorConfig.
+
+#include "simple_generator_config.h"
+
+#include <gtest/gtest.h>
+#include <sstream>
+#include <string>
+#include <vector>
+
+namespace kinexon {
+namespace {
+
+TEST(SimpleGeneratorConfigTest, DefaultConstructorValues) {
+  SimpleGeneratorConfig cfg;
+  EXPECT_FALSE(cfg.Error());
+  EXPECT_FALSE(cfg.HelpRequested());
+  EXPECT_EQ(cfg.Endpoint(), "tcp://*:5556");
+  EXPECT_EQ(cfg.NumPlayers(), 10ULL);
+  EXPECT_EQ(cfg.FrequencyHz(), 10);
+  EXPECT_FLOAT_EQ(cfg.FieldLengthM(), 100.0f);
+  EXPECT_FLOAT_EQ(cfg.FieldWidthM(), 100.0f);
+  EXPECT_TRUE(cfg.ErrorMsg().empty());
+}
+
+TEST(SimpleGeneratorConfigTest, SettersEnforceInvariants) {
+  SimpleGeneratorConfig cfg;
+  cfg.SetEndpoint("ipc:///tmp/test.ipc");
+  EXPECT_EQ(cfg.Endpoint(), "ipc:///tmp/test.ipc");
+
+  // NumPlayers clamping
+  cfg.SetNumPlayers(0);
+  EXPECT_EQ(cfg.NumPlayers(), 1ULL);
+  cfg.SetNumPlayers(25);
+  EXPECT_EQ(cfg.NumPlayers(), 25ULL);
+
+  // FrequencyHz clamping
+  cfg.SetFrequencyHz(0);
+  EXPECT_EQ(cfg.FrequencyHz(), 1);
+  cfg.SetFrequencyHz(-10);
+  EXPECT_EQ(cfg.FrequencyHz(), 1);
+  cfg.SetFrequencyHz(50);
+  EXPECT_EQ(cfg.FrequencyHz(), 50);
+
+  // Field dimensions clamping
+  cfg.SetFieldDimensions(0.0f, -5.0f);
+  EXPECT_FLOAT_EQ(cfg.FieldLengthM(), kFieldMax);
+  EXPECT_FLOAT_EQ(cfg.FieldWidthM(), kFieldMax);
+
+  cfg.SetFieldDimensions(105.0f, 68.0f);
+  EXPECT_FLOAT_EQ(cfg.FieldLengthM(), 105.0f);
+  EXPECT_FLOAT_EQ(cfg.FieldWidthM(), 68.0f);
+
+  cfg.SetFieldLengthM(-1.0f);
+  EXPECT_FLOAT_EQ(cfg.FieldLengthM(), kFieldMax);
+  cfg.SetFieldLengthM(120.0f);
+  EXPECT_FLOAT_EQ(cfg.FieldLengthM(), 120.0f);
+
+  cfg.SetFieldWidthM(-1.0f);
+  EXPECT_FLOAT_EQ(cfg.FieldWidthM(), kFieldMax);
+  cfg.SetFieldWidthM(80.0f);
+  EXPECT_FLOAT_EQ(cfg.FieldWidthM(), 80.0f);
+
+  // Error and Help
+  cfg.SetHelpRequested(true);
+  EXPECT_TRUE(cfg.HelpRequested());
+
+  cfg.SetError("Custom failure");
+  EXPECT_TRUE(cfg.Error());
+  EXPECT_EQ(cfg.ErrorMsg(), "Custom failure");
+
+  cfg.ClearError();
+  EXPECT_FALSE(cfg.Error());
+  EXPECT_TRUE(cfg.ErrorMsg().empty());
+}
+
+TEST(SimpleGeneratorConfigTest, CommandLineParserDefaults) {
+  char* argv[] = {const_cast<char*>("simple")};
+  const auto cfg = SimpleGeneratorConfig::FromCommandLine(1, argv);
+  EXPECT_FALSE(cfg.Error());
+  EXPECT_FALSE(cfg.HelpRequested());
+  EXPECT_EQ(cfg.Endpoint(), "tcp://*:5556");
+  EXPECT_EQ(cfg.NumPlayers(), 10ULL);
+  EXPECT_EQ(cfg.FrequencyHz(), 10);
+}
+
+TEST(SimpleGeneratorConfigTest, CommandLineParserRejectsPositionalArguments) {
+  char* argv[] = {const_cast<char*>("simple"), const_cast<char*>("tcp://*:5556")};
+  const auto cfg = SimpleGeneratorConfig::FromCommandLine(2, argv);
+  EXPECT_TRUE(cfg.Error());
+  EXPECT_NE(cfg.ErrorMsg().find("positional"), std::string::npos);
+}
+
+TEST(SimpleGeneratorConfigTest, CommandLineParserCustomFlags) {
+  char* argv[] = {const_cast<char*>("simple"),
+                  const_cast<char*>("-e"),
+                  const_cast<char*>("tcp://127.0.0.1:9999"),
+                  const_cast<char*>("-n"),
+                  const_cast<char*>("22"),
+                  const_cast<char*>("-r"),
+                  const_cast<char*>("20"),
+                  const_cast<char*>("-l"),
+                  const_cast<char*>("105.0"),
+                  const_cast<char*>("-w"),
+                  const_cast<char*>("68.0")};
+  const auto cfg = SimpleGeneratorConfig::FromCommandLine(11, argv);
+  EXPECT_FALSE(cfg.Error());
+  EXPECT_EQ(cfg.Endpoint(), "tcp://127.0.0.1:9999");
+  EXPECT_EQ(cfg.NumPlayers(), 22ULL);
+  EXPECT_EQ(cfg.FrequencyHz(), 20);
+  EXPECT_FLOAT_EQ(cfg.FieldLengthM(), 105.0f);
+  EXPECT_FLOAT_EQ(cfg.FieldWidthM(), 68.0f);
+}
+
+TEST(SimpleGeneratorConfigTest, CommandLineParserHelpFlag) {
+  char* argv_short[] = {const_cast<char*>("simple"), const_cast<char*>("-h")};
+  const auto cfg_short = SimpleGeneratorConfig::FromCommandLine(2, argv_short);
+  EXPECT_TRUE(cfg_short.HelpRequested());
+  EXPECT_FALSE(cfg_short.Error());
+
+  char* argv_long[] = {const_cast<char*>("simple"), const_cast<char*>("--help")};
+  const auto cfg_long = SimpleGeneratorConfig::FromCommandLine(2, argv_long);
+  EXPECT_TRUE(cfg_long.HelpRequested());
+  EXPECT_FALSE(cfg_long.Error());
+}
+
+TEST(SimpleGeneratorConfigTest, CommandLineParserRejectsMissingFlagValues) {
+  char* argv_e[] = {const_cast<char*>("simple"), const_cast<char*>("-e")};
+  EXPECT_TRUE(SimpleGeneratorConfig::FromCommandLine(2, argv_e).Error());
+
+  char* argv_n[] = {const_cast<char*>("simple"), const_cast<char*>("-n")};
+  EXPECT_TRUE(SimpleGeneratorConfig::FromCommandLine(2, argv_n).Error());
+
+  char* argv_r[] = {const_cast<char*>("simple"), const_cast<char*>("-r")};
+  EXPECT_TRUE(SimpleGeneratorConfig::FromCommandLine(2, argv_r).Error());
+
+  char* argv_l[] = {const_cast<char*>("simple"), const_cast<char*>("-l")};
+  EXPECT_TRUE(SimpleGeneratorConfig::FromCommandLine(2, argv_l).Error());
+
+  char* argv_w[] = {const_cast<char*>("simple"), const_cast<char*>("-w")};
+  EXPECT_TRUE(SimpleGeneratorConfig::FromCommandLine(2, argv_w).Error());
+}
+
+TEST(SimpleGeneratorConfigTest, CommandLineParserIgnoresStadiumPresets) {
+  char* argv[] = {const_cast<char*>("simple"), const_cast<char*>("--fifa"),
+                  const_cast<char*>("--nba"), const_cast<char*>("--standard")};
+  const auto cfg = SimpleGeneratorConfig::FromCommandLine(4, argv);
+  EXPECT_FALSE(cfg.Error());
+  EXPECT_FLOAT_EQ(cfg.FieldLengthM(), kFieldMax);
+  EXPECT_FLOAT_EQ(cfg.FieldWidthM(), kFieldMax);
+}
+
+TEST(SimpleGeneratorConfigTest, PrintUsageOutput) {
+  std::stringstream buffer;
+  std::streambuf* old_cout = std::cout.rdbuf(buffer.rdbuf());
+
+  SimpleGeneratorConfig::PrintUsage("./bin/simple");
+  PrintSimpleGeneratorUsage("./bin/simple");
+
+  std::cout.rdbuf(old_cout);
+
+  std::string output = buffer.str();
+  EXPECT_NE(output.find("Kinexon Simple LPS Telemetry Generator"), std::string::npos);
+  EXPECT_NE(output.find("Usage: ./bin/simple [OPTIONS]"), std::string::npos);
+}
+
+TEST(SimpleGeneratorConfigTest, FreeFunctionCompatibilityForwarders) {
+  char* argv[] = {const_cast<char*>("simple"), const_cast<char*>("-n"), const_cast<char*>("15")};
+  const auto cfg = ParseSimpleGeneratorCommandLine(3, argv);
+  EXPECT_FALSE(cfg.Error());
+  EXPECT_EQ(cfg.NumPlayers(), 15ULL);
+}
+
+}  // namespace
+}  // namespace kinexon

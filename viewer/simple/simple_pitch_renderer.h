@@ -55,7 +55,7 @@ class SimplePitchRenderer {
   static void Render(cv::Mat& canvas, const SimpleViewConfig& config,
                      const std::unordered_map<uint64_t, SimpleSensorTrack>& tracks,
                      const RenderOptions& options = RenderOptions()) {
-    auto renderer = CreatePitchRendererFromFlag(config.stadium_flag);
+    auto renderer = CreatePitchRendererFromFlag(config.StadiumFlag());
     Render(canvas, config, tracks, *renderer, options);
   }
 
@@ -78,7 +78,7 @@ class SimplePitchRenderer {
 
   /// \brief Default pitch drawing overload resolving renderer via config.stadium_flag.
   static void DrawPitch(cv::Mat& canvas, const SimpleViewConfig& config) {
-    auto default_renderer = CreatePitchRendererFromFlag(config.stadium_flag);
+    auto default_renderer = CreatePitchRendererFromFlag(config.StadiumFlag());
     PitchRenderer::DrawPitch(canvas, config, *default_renderer);
   }
 

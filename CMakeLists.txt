@@ -162,6 +162,7 @@ FetchContent_MakeAvailable(googletest)
 add_executable(simple_tests
     generator/simple/tests/simple_player_test.cpp
     generator/simple/tests/simple_engine_test.cpp
+    generator/simple/tests/simple_generator_config_test.cpp
 )
 target_include_directories(simple_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/generator/simple)
 target_link_libraries(simple_tests PRIVATE kinexon_proto kinexon_zmq GTest::gtest_main)

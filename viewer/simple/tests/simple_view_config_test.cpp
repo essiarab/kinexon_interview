@@ -8,6 +8,7 @@
 #include <string>
 #include <vector>
 
+#include "fifa.h"
 #include "simple_sensor_track.h"
 
 namespace kinexon {
@@ -23,9 +24,9 @@ TEST(SimpleViewerCommandLineTest, DefaultOptions) {
   char* argv[] = {arg0};
   SimpleViewConfig config = ParseSimpleViewerCommandLine(1, argv);
 
-  EXPECT_EQ(config.endpoint, "tcp://localhost:5556");
-  EXPECT_TRUE(config.snapshot_path.empty());
-  EXPECT_FLOAT_EQ(config.snapshot_duration_s, 0.0f);
+  EXPECT_EQ(config.Endpoint(), "tcp://localhost:5556");
+  EXPECT_TRUE(config.SnapshotPath().empty());
+  EXPECT_FLOAT_EQ(config.SnapshotDurationS(), 0.0f);
 }
 
 TEST(SimpleViewerCommandLineTest, CustomEndpointAndSnapshot) {
@@ -39,9 +40,9 @@ TEST(SimpleViewerCommandLineTest, CustomEndpointAndSnapshot) {
   char* argv[] = {arg0, arg1, arg2, arg3, arg4, arg5, arg6};
 
   SimpleViewConfig config = ParseSimpleViewerCommandLine(7, argv);
-  EXPECT_EQ(config.endpoint, "tcp://127.0.0.1:7777");
-  EXPECT_EQ(config.snapshot_path, "test_snap.png");
-  EXPECT_FLOAT_EQ(config.snapshot_duration_s, 15.0f);
+  EXPECT_EQ(config.Endpoint(), "tcp://127.0.0.1:7777");
+  EXPECT_EQ(config.SnapshotPath(), "test_snap.png");
+  EXPECT_FLOAT_EQ(config.SnapshotDurationS(), 15.0f);
 }
 
 TEST(SimpleViewerCommandLineTest, CustomFieldDimensions) {
@@ -53,25 +54,25 @@ TEST(SimpleViewerCommandLineTest, CustomFieldDimensions) {
   char* argv[] = {arg0, arg1, arg2, arg3, arg4};
 
   SimpleViewConfig config = ParseSimpleViewerCommandLine(5, argv);
-  EXPECT_FLOAT_EQ(config.field_length_m, 120.0f);
-  EXPECT_FLOAT_EQ(config.field_width_m, 80.0f);
-  EXPECT_EQ(config.canvas_width_px, static_cast<int>(120 * 8.0f) + 100);
-  EXPECT_EQ(config.canvas_height_px, static_cast<int>(80 * 8.0f) + 100);
+  EXPECT_FLOAT_EQ(config.FieldLengthM(), 120.0f);
+  EXPECT_FLOAT_EQ(config.FieldWidthM(), 80.0f);
+  EXPECT_EQ(config.CanvasWidthPx(), static_cast<int>(120 * 8.0f) + 100);
+  EXPECT_EQ(config.CanvasHeightPx(), static_cast<int>(80 * 8.0f) + 100);
 
   // Also test --field-length and --field-width
   char arg1_alt[] = "--field-length";
   char arg3_alt[] = "--field-width";
   char* argv_alt[] = {arg0, arg1_alt, arg2, arg3_alt, arg4};
   SimpleViewConfig config_alt = ParseSimpleViewerCommandLine(5, argv_alt);
-  EXPECT_FLOAT_EQ(config_alt.field_length_m, 120.0f);
-  EXPECT_FLOAT_EQ(config_alt.field_width_m, 80.0f);
+  EXPECT_FLOAT_EQ(config_alt.FieldLengthM(), 120.0f);
+  EXPECT_FLOAT_EQ(config_alt.FieldWidthM(), 80.0f);
 
   // Test --fifa
   char arg_fifa[] = "--fifa";
   char* argv_fifa[] = {arg0, arg_fifa};
   SimpleViewConfig config_fifa = ParseSimpleViewerCommandLine(2, argv_fifa);
-  EXPECT_FLOAT_EQ(config_fifa.field_length_m, 105.0f);
-  EXPECT_FLOAT_EQ(config_fifa.field_width_m, 68.0f);
+  EXPECT_FLOAT_EQ(config_fifa.FieldLengthM(), 105.0f);
+  EXPECT_FLOAT_EQ(config_fifa.FieldWidthM(), 68.0f);
 }
 
 // ============================================================================
@@ -143,7 +144,7 @@ TEST(SimpleViewerCommandLineTest, SnapshotFramesFlag) {
   char* argv[] = {arg0, arg1, arg2};
 
   SimpleViewConfig config = ParseSimpleViewerCommandLine(3, argv);
-  EXPECT_EQ(config.snapshot_frames, 45);
+  EXPECT_EQ(config.SnapshotFrames(), 45);
 }
 
 TEST(SimpleViewerCommandLineTest, InvalidNumericArgumentsSetErrorFlag) {
@@ -153,21 +154,21 @@ TEST(SimpleViewerCommandLineTest, InvalidNumericArgumentsSetErrorFlag) {
   char* argv[] = {arg0, arg1, arg2};
 
   SimpleViewConfig config = ParseSimpleViewerCommandLine(3, argv);
-  EXPECT_TRUE(config.error);
-  EXPECT_FALSE(config.error_msg.empty());
+  EXPECT_TRUE(config.Error());
+  EXPECT_FALSE(config.ErrorMsg().empty());
 
   char arg_l[] = "--length";
   char arg_invalid[] = "abc";
   char* argv_len[] = {arg0, arg_l, arg_invalid};
 
   SimpleViewConfig config_len = ParseSimpleViewerCommandLine(3, argv_len);
-  EXPECT_TRUE(config_len.error);
+  EXPECT_TRUE(config_len.Error());
 
   char arg_dur[] = "--duration";
   char* argv_dur[] = {arg0, arg_dur, arg_invalid};
 
   SimpleViewConfig config_dur = ParseSimpleViewerCommandLine(3, argv_dur);
-  EXPECT_TRUE(config_dur.error);
+  EXPECT_TRUE(config_dur.Error());
 }
 
 TEST(SimpleViewerCommandLineTest, PrintViewerUsage) {
@@ -194,37 +195,37 @@ TEST(SimpleViewerCommandLineTest, TrailingFlagsWithoutValuesPreserveDefaults) {
   char arg_ep[] = "--endpoint";
   char* argv_ep[] = {arg0, arg_ep};
   SimpleViewConfig config_ep = ParseSimpleViewerCommandLine(2, argv_ep);
-  EXPECT_EQ(config_ep.endpoint, "tcp://localhost:5556");
+  EXPECT_EQ(config_ep.Endpoint(), "tcp://localhost:5556");
 
   // Test --length with no argument
   char arg_len[] = "--length";
   char* argv_len[] = {arg0, arg_len};
   SimpleViewConfig config_len = ParseSimpleViewerCommandLine(2, argv_len);
-  EXPECT_FLOAT_EQ(config_len.field_length_m, 100.0f);
+  EXPECT_FLOAT_EQ(config_len.FieldLengthM(), 100.0f);
 
   // Test --width with no argument
   char arg_wid[] = "--width";
   char* argv_wid[] = {arg0, arg_wid};
   SimpleViewConfig config_wid = ParseSimpleViewerCommandLine(2, argv_wid);
-  EXPECT_FLOAT_EQ(config_wid.field_width_m, 100.0f);
+  EXPECT_FLOAT_EQ(config_wid.FieldWidthM(), 100.0f);
 
   // Test --snapshot with no argument
   char arg_snap[] = "--snapshot";
   char* argv_snap[] = {arg0, arg_snap};
   SimpleViewConfig config_snap = ParseSimpleViewerCommandLine(2, argv_snap);
-  EXPECT_TRUE(config_snap.snapshot_path.empty());
+  EXPECT_TRUE(config_snap.SnapshotPath().empty());
 
   // Test --frames with no argument
   char arg_frm[] = "--frames";
   char* argv_frm[] = {arg0, arg_frm};
   SimpleViewConfig config_frm = ParseSimpleViewerCommandLine(2, argv_frm);
-  EXPECT_EQ(config_frm.snapshot_frames, 15);
+  EXPECT_EQ(config_frm.SnapshotFrames(), 15);
 
   // Test --duration with no argument
   char arg_dur[] = "--duration";
   char* argv_dur[] = {arg0, arg_dur};
   SimpleViewConfig config_dur = ParseSimpleViewerCommandLine(2, argv_dur);
-  EXPECT_FLOAT_EQ(config_dur.snapshot_duration_s, 0.0f);
+  EXPECT_FLOAT_EQ(config_dur.SnapshotDurationS(), 0.0f);
 }
 
 TEST(SimpleViewerCommandLineTest, UnderscoreNormalization) {
@@ -238,16 +239,16 @@ TEST(SimpleViewerCommandLineTest, UnderscoreNormalization) {
   char* argv[] = {arg0, arg1, arg2, arg3, arg4, arg5, arg6};
 
   SimpleViewConfig config = ParseSimpleViewerCommandLine(7, argv);
-  EXPECT_FLOAT_EQ(config.field_length_m, 110.0f);
-  EXPECT_FLOAT_EQ(config.field_width_m, 75.0f);
-  EXPECT_FLOAT_EQ(config.snapshot_duration_s, 5.0f);
+  EXPECT_FLOAT_EQ(config.FieldLengthM(), 110.0f);
+  EXPECT_FLOAT_EQ(config.FieldWidthM(), 75.0f);
+  EXPECT_FLOAT_EQ(config.SnapshotDurationS(), 5.0f);
 
   // Test --fifa_regulation
   char arg_fifa[] = "--fifa_regulation";
   char* argv_fifa[] = {arg0, arg_fifa};
   SimpleViewConfig config_fifa = ParseSimpleViewerCommandLine(2, argv_fifa);
-  EXPECT_FLOAT_EQ(config_fifa.field_length_m, 105.0f);
-  EXPECT_FLOAT_EQ(config_fifa.field_width_m, 68.0f);
+  EXPECT_FLOAT_EQ(config_fifa.FieldLengthM(), 105.0f);
+  EXPECT_FLOAT_EQ(config_fifa.FieldWidthM(), 68.0f);
 }
 
 TEST(SimpleViewerCommandLineTest, UnknownFlagsIgnored) {
@@ -259,10 +260,10 @@ TEST(SimpleViewerCommandLineTest, UnknownFlagsIgnored) {
   char* argv[] = {arg0, arg1, arg2, arg3, arg4};
 
   SimpleViewConfig config = ParseSimpleViewerCommandLine(5, argv);
-  EXPECT_EQ(config.endpoint, "tcp://localhost:5556");
-  EXPECT_FLOAT_EQ(config.field_length_m, 100.0f);
-  EXPECT_FLOAT_EQ(config.field_width_m, 100.0f);
-  EXPECT_FALSE(config.help_requested);
+  EXPECT_EQ(config.Endpoint(), "tcp://localhost:5556");
+  EXPECT_FLOAT_EQ(config.FieldLengthM(), 100.0f);
+  EXPECT_FLOAT_EQ(config.FieldWidthM(), 100.0f);
+  EXPECT_FALSE(config.HelpRequested());
 }
 
 TEST(SimpleViewerCommandLineTest, HelpFlagEarlyReturn) {
@@ -275,10 +276,10 @@ TEST(SimpleViewerCommandLineTest, HelpFlagEarlyReturn) {
   char* argv[] = {arg0, arg1, arg2, arg3, arg4, arg5};
 
   SimpleViewConfig config = ParseSimpleViewerCommandLine(6, argv);
-  EXPECT_TRUE(config.help_requested);
-  EXPECT_EQ(config.endpoint, "tcp://1.2.3.4:5555");
+  EXPECT_TRUE(config.HelpRequested());
+  EXPECT_EQ(config.Endpoint(), "tcp://1.2.3.4:5555");
   // Sub-sequent argument --length 200 should NOT have been processed due to early return
-  EXPECT_FLOAT_EQ(config.field_length_m, 100.0f);
+  EXPECT_FLOAT_EQ(config.FieldLengthM(), 100.0f);
 }
 
 TEST(SimpleViewerCommandLineTest, DimensionOverrideBehavior) {
@@ -290,14 +291,14 @@ TEST(SimpleViewerCommandLineTest, DimensionOverrideBehavior) {
   char arg3[] = "120";
   char* argv1[] = {arg0, arg1, arg2, arg3};
   SimpleViewConfig config1 = ParseSimpleViewerCommandLine(4, argv1);
-  EXPECT_FLOAT_EQ(config1.field_length_m, 120.0f);
-  EXPECT_FLOAT_EQ(config1.field_width_m, 68.0f);
+  EXPECT_FLOAT_EQ(config1.FieldLengthM(), 120.0f);
+  EXPECT_FLOAT_EQ(config1.FieldWidthM(), 68.0f);
 
   // --length 120 followed by --fifa
   char* argv2[] = {arg0, arg2, arg3, arg1};
   SimpleViewConfig config2 = ParseSimpleViewerCommandLine(4, argv2);
-  EXPECT_FLOAT_EQ(config2.field_length_m, 105.0f);
-  EXPECT_FLOAT_EQ(config2.field_width_m, 68.0f);
+  EXPECT_FLOAT_EQ(config2.FieldLengthM(), 105.0f);
+  EXPECT_FLOAT_EQ(config2.FieldWidthM(), 68.0f);
 }
 
 TEST(SimpleViewerCommandLineTest, NbaFlagParsesCorrectly) {
@@ -306,11 +307,11 @@ TEST(SimpleViewerCommandLineTest, NbaFlagParsesCorrectly) {
   char* argv[] = {arg0, arg1};
 
   SimpleViewConfig config = ParseSimpleViewerCommandLine(2, argv);
-  EXPECT_FLOAT_EQ(config.field_length_m, 28.65f);
-  EXPECT_FLOAT_EQ(config.field_width_m, 15.24f);
-  EXPECT_FLOAT_EQ(config.scale_px_per_m, 28.0f);
-  EXPECT_EQ(config.stadium_flag, "--nba");
-  EXPECT_NE(config.stadium_name.find("NBA"), std::string::npos);
+  EXPECT_FLOAT_EQ(config.FieldLengthM(), 28.65f);
+  EXPECT_FLOAT_EQ(config.FieldWidthM(), 15.24f);
+  EXPECT_FLOAT_EQ(config.ScalePxPerM(), 28.0f);
+  EXPECT_EQ(config.StadiumFlag(), "--nba");
+  EXPECT_NE(config.StadiumName().find("NBA"), std::string::npos);
 }
 
 TEST(SimpleViewerCommandLineTest, StandardFlagParsesCorrectly) {
@@ -319,36 +320,36 @@ TEST(SimpleViewerCommandLineTest, StandardFlagParsesCorrectly) {
   char* argv[] = {arg0, arg1};
 
   SimpleViewConfig config = ParseSimpleViewerCommandLine(2, argv);
-  EXPECT_FLOAT_EQ(config.field_length_m, 100.0f);
-  EXPECT_FLOAT_EQ(config.field_width_m, 100.0f);
-  EXPECT_FLOAT_EQ(config.scale_px_per_m, 8.0f);
-  EXPECT_EQ(config.stadium_flag, "--standard");
+  EXPECT_FLOAT_EQ(config.FieldLengthM(), 100.0f);
+  EXPECT_FLOAT_EQ(config.FieldWidthM(), 100.0f);
+  EXPECT_FLOAT_EQ(config.ScalePxPerM(), 8.0f);
+  EXPECT_EQ(config.StadiumFlag(), "--standard");
 }
 
 TEST(SimpleViewerConfigTest, ConfigurationMethodsAndCoordinateMapping) {
   SimpleViewConfig config;
 
   config.SetStandard();
-  EXPECT_EQ(config.stadium_flag, "--standard");
-  EXPECT_FLOAT_EQ(config.field_length_m, 100.0f);
-  EXPECT_FLOAT_EQ(config.field_width_m, 100.0f);
-  EXPECT_FLOAT_EQ(config.scale_px_per_m, 8.0f);
+  EXPECT_EQ(config.StadiumFlag(), "--standard");
+  EXPECT_FLOAT_EQ(config.FieldLengthM(), 100.0f);
+  EXPECT_FLOAT_EQ(config.FieldWidthM(), 100.0f);
+  EXPECT_FLOAT_EQ(config.ScalePxPerM(), 8.0f);
 
   config.SetDimensions(105.0f, 68.0f);
-  EXPECT_EQ(config.stadium_flag, "--fifa");
-  EXPECT_FLOAT_EQ(config.scale_px_per_m, 10.0f);
+  EXPECT_EQ(config.StadiumFlag(), "--fifa");
+  EXPECT_FLOAT_EQ(config.ScalePxPerM(), 10.0f);
 
   config.SetDimensions(28.65f, 15.24f);
-  EXPECT_EQ(config.stadium_flag, "--nba");
-  EXPECT_FLOAT_EQ(config.scale_px_per_m, 28.0f);
+  EXPECT_EQ(config.StadiumFlag(), "--nba");
+  EXPECT_FLOAT_EQ(config.ScalePxPerM(), 28.0f);
 
   config.SetDimensions(100.0f, 100.0f);
-  EXPECT_EQ(config.stadium_flag, "--standard");
-  EXPECT_FLOAT_EQ(config.scale_px_per_m, 8.0f);
+  EXPECT_EQ(config.StadiumFlag(), "--standard");
+  EXPECT_FLOAT_EQ(config.ScalePxPerM(), 8.0f);
 
   config.SetDimensions(75.0f, 45.0f);
-  EXPECT_EQ(config.stadium_flag, "--custom");
-  EXPECT_NE(config.stadium_name.find("Custom Pitch"), std::string::npos);
+  EXPECT_EQ(config.StadiumFlag(), "--custom");
+  EXPECT_NE(config.StadiumName().find("Custom Pitch"), std::string::npos);
 
   cv::Point2i pt_from_floats = config.ToScreen(10.0f, 20.0f);
   cv::Point2i pt_from_point2f = config.ToScreen(cv::Point2f(10.0f, 20.0f));
@@ -357,12 +358,143 @@ TEST(SimpleViewerConfigTest, ConfigurationMethodsAndCoordinateMapping) {
 
   EXPECT_GT(config.ToPixels(5.0f), 0);
   cv::Rect pitch_rect = config.PitchRectPx();
-  EXPECT_EQ(pitch_rect.x, config.margin_px);
-  EXPECT_EQ(pitch_rect.y, config.margin_px);
+  EXPECT_EQ(pitch_rect.x, config.MarginPx());
+  EXPECT_EQ(pitch_rect.y, config.MarginPx());
   EXPECT_GT(pitch_rect.width, 0);
   EXPECT_GT(pitch_rect.height, 0);
 
   EXPECT_NO_THROW(PrintViewerUsage("simple_viewer_test"));
+}
+
+// ============================================================================
+// 5. Encapsulated Class Methods, Mutators, and Invariants
+// ============================================================================
+
+TEST(SimpleViewConfigClassTest, DefaultValues) {
+  SimpleViewConfig config;
+
+  EXPECT_EQ(config.Endpoint(), "tcp://localhost:5556");
+  EXPECT_FLOAT_EQ(config.FieldLengthM(), kFieldLengthM);
+  EXPECT_FLOAT_EQ(config.FieldWidthM(), kFieldWidthM);
+  EXPECT_FLOAT_EQ(config.ScalePxPerM(), kScalePxPerM);
+  EXPECT_EQ(config.MarginPx(), kMarginPx);
+  EXPECT_EQ(config.CanvasWidthPx(), kCanvasWidthPx);
+  EXPECT_EQ(config.CanvasHeightPx(), kCanvasHeightPx);
+  EXPECT_EQ(config.StadiumFlag(), "--standard");
+  EXPECT_EQ(config.StadiumName(), "Standard Pitch (100x100m)");
+  EXPECT_TRUE(config.SnapshotPath().empty());
+  EXPECT_EQ(config.SnapshotFrames(), 15);
+  EXPECT_FLOAT_EQ(config.SnapshotDurationS(), 0.0f);
+  EXPECT_FALSE(config.HelpRequested());
+  EXPECT_FALSE(config.Error());
+  EXPECT_TRUE(config.ErrorMsg().empty());
+  EXPECT_FALSE(config.WindowTitle().empty());
+}
+
+TEST(SimpleViewConfigClassTest, MutatorsAndInvariants) {
+  SimpleViewConfig config;
+
+  // SetEndpoint
+  config.SetEndpoint("tcp://10.0.0.1:9999");
+  EXPECT_EQ(config.Endpoint(), "tcp://10.0.0.1:9999");
+
+  // SetSnapshotPath
+  config.SetSnapshotPath("/tmp/test_out.png");
+  EXPECT_EQ(config.SnapshotPath(), "/tmp/test_out.png");
+
+  // SetSnapshotFrames clamps to >= 1
+  config.SetSnapshotFrames(50);
+  EXPECT_EQ(config.SnapshotFrames(), 50);
+  config.SetSnapshotFrames(0);
+  EXPECT_EQ(config.SnapshotFrames(), 1);
+  config.SetSnapshotFrames(-10);
+  EXPECT_EQ(config.SnapshotFrames(), 1);
+
+  // SetSnapshotDurationS clamps to >= 0.0f
+  config.SetSnapshotDurationS(3.5f);
+  EXPECT_FLOAT_EQ(config.SnapshotDurationS(), 3.5f);
+  config.SetSnapshotDurationS(-2.0f);
+  EXPECT_FLOAT_EQ(config.SnapshotDurationS(), 0.0f);
+
+  // SetMarginPx clamps to >= 0 and recalculates dimensions
+  config.SetMarginPx(25);
+  EXPECT_EQ(config.MarginPx(), 25);
+  config.SetMarginPx(-10);
+  EXPECT_EQ(config.MarginPx(), 0);
+
+  // SetScalePxPerM requires positive scale
+  config.SetScalePxPerM(12.0f);
+  EXPECT_FLOAT_EQ(config.ScalePxPerM(), 12.0f);
+  config.SetScalePxPerM(0.0f);  // no change
+  EXPECT_FLOAT_EQ(config.ScalePxPerM(), 12.0f);
+  config.SetScalePxPerM(-5.0f);  // no change
+  EXPECT_FLOAT_EQ(config.ScalePxPerM(), 12.0f);
+
+  // SetFieldLengthM & SetFieldWidthM
+  config.SetFieldLengthM(115.0f);
+  EXPECT_FLOAT_EQ(config.FieldLengthM(), 115.0f);
+  config.SetFieldLengthM(0.0f);  // no change
+  EXPECT_FLOAT_EQ(config.FieldLengthM(), 115.0f);
+
+  config.SetFieldWidthM(75.0f);
+  EXPECT_FLOAT_EQ(config.FieldWidthM(), 75.0f);
+  config.SetFieldWidthM(-1.0f);  // no change
+  EXPECT_FLOAT_EQ(config.FieldWidthM(), 75.0f);
+
+  // SetFieldDimensions
+  config.SetFieldDimensions(105.0f, 68.0f);
+  EXPECT_FLOAT_EQ(config.FieldLengthM(), 105.0f);
+  EXPECT_FLOAT_EQ(config.FieldWidthM(), 68.0f);
+  EXPECT_EQ(config.StadiumFlag(), "--fifa");
+
+  // SetDimensions with non-positive values falls back to defaults
+  config.SetDimensions(0.0f, -10.0f);
+  EXPECT_FLOAT_EQ(config.FieldLengthM(), kFieldLengthM);
+  EXPECT_FLOAT_EQ(config.FieldWidthM(), kFieldWidthM);
+
+  // Error handling
+  EXPECT_FALSE(config.Error());
+  EXPECT_TRUE(config.ErrorMsg().empty());
+  config.SetError("Invalid configuration parameter");
+  EXPECT_TRUE(config.Error());
+  EXPECT_EQ(config.ErrorMsg(), "Invalid configuration parameter");
+  config.ClearError();
+  EXPECT_FALSE(config.Error());
+  EXPECT_TRUE(config.ErrorMsg().empty());
+
+  // Help requested
+  EXPECT_FALSE(config.HelpRequested());
+  config.SetHelpRequested(true);
+  EXPECT_TRUE(config.HelpRequested());
+  config.SetHelpRequested(false);
+  EXPECT_FALSE(config.HelpRequested());
+}
+
+TEST(SimpleViewConfigClassTest, ApplyStadiumDelegatesToPitchRenderer) {
+  SimpleViewConfig config;
+  FifaPitchRenderer fifa;
+  config.ApplyStadium(fifa);
+
+  EXPECT_FLOAT_EQ(config.FieldLengthM(), 105.0f);
+  EXPECT_FLOAT_EQ(config.FieldWidthM(), 68.0f);
+  EXPECT_FLOAT_EQ(config.ScalePxPerM(), 10.0f);
+  EXPECT_EQ(config.StadiumFlag(), "--fifa");
+  EXPECT_EQ(config.StadiumName(), "FIFA Regulation Pitch (105x68m)");
+}
+
+TEST(SimpleViewConfigClassTest, StaticCLIForwarders) {
+  char arg0[] = "simple_viewer";
+  char arg1[] = "--fifa";
+  char* argv[] = {arg0, arg1};
+
+  SimpleViewConfig config = SimpleViewConfig::FromCommandLine(2, argv);
+  EXPECT_EQ(config.StadiumFlag(), "--fifa");
+  EXPECT_FLOAT_EQ(config.FieldLengthM(), 105.0f);
+
+  testing::internal::CaptureStdout();
+  SimpleViewConfig::PrintUsage("test_prog");
+  std::string output = testing::internal::GetCapturedStdout();
+  EXPECT_NE(output.find("Kinexon Simple 2D Pitch Visualizer"), std::string::npos);
 }
 
 }  // namespace

@@ -26,7 +26,7 @@ TEST(SimpleViewerEngineTest, StepIngestsPacketsFromZmq) {
   ZmqPublisher pub(endpoint);
 
   SimpleViewConfig config;
-  config.endpoint = endpoint;
+  config.SetEndpoint(endpoint);
   SimpleViewerEngine viewer(config);
 
   std::this_thread::sleep_for(std::chrono::milliseconds(50));
@@ -55,7 +55,7 @@ TEST(SimpleViewerEngineTest, StepDrainsMultipleBatchedPackets) {
   ZmqPublisher pub(endpoint);
 
   SimpleViewConfig config;
-  config.endpoint = endpoint;
+  config.SetEndpoint(endpoint);
   SimpleViewerEngine viewer(config);
 
   std::this_thread::sleep_for(std::chrono::milliseconds(50));
@@ -93,7 +93,7 @@ TEST(SimpleViewerEngineTest, RenderDrawsFullLayeredComposition) {
 TEST(SimpleViewerEngineTest, EngineLifecycleCanBeStopped) {
   const std::string endpoint = "ipc:///tmp/kinexon_sim_viewer_lifecycle_test.ipc";
   SimpleViewConfig config;
-  config.endpoint = endpoint;
+  config.SetEndpoint(endpoint);
   SimpleViewerEngine viewer(config);
   EXPECT_FALSE(viewer.IsRunning());
 
@@ -114,8 +114,8 @@ TEST(SimpleViewerEngineTest, EngineLifecycleCanBeStopped) {
 TEST(SimpleViewerEngineTest, RunSnapshotGeneratesImageFileOnDisk) {
   const std::string test_image_path = "/tmp/kinexon_viewer_snap_test.png";
   SimpleViewConfig config;
-  config.snapshot_path = test_image_path;
-  config.snapshot_frames = 1;
+  config.SetSnapshotPath(test_image_path);
+  config.SetSnapshotFrames(1);
 
   SimpleViewerEngine viewer(config);
   int ret = viewer.Run();
@@ -123,8 +123,8 @@ TEST(SimpleViewerEngineTest, RunSnapshotGeneratesImageFileOnDisk) {
 
   cv::Mat loaded = cv::imread(test_image_path);
   EXPECT_FALSE(loaded.empty());
-  EXPECT_EQ(loaded.cols, config.canvas_width_px);
-  EXPECT_EQ(loaded.rows, config.canvas_height_px);
+  EXPECT_EQ(loaded.cols, config.CanvasWidthPx());
+  EXPECT_EQ(loaded.rows, config.CanvasHeightPx());
 
   std::remove(test_image_path.c_str());
 }
@@ -135,9 +135,9 @@ TEST(SimpleViewerEngineTest, RunSnapshotWithDurationAndTelemetry) {
 
   const std::string test_image_path = "/tmp/kinexon_viewer_snap_dur_test.png";
   SimpleViewConfig config;
-  config.endpoint = endpoint;
-  config.snapshot_path = test_image_path;
-  config.snapshot_duration_s = 0.05f;
+  config.SetEndpoint(endpoint);
+  config.SetSnapshotPath(test_image_path);
+  config.SetSnapshotDurationS(0.05f);
 
   SimpleViewerEngine viewer(config);
 
@@ -166,8 +166,8 @@ TEST(SimpleViewerEngineTest, RunSnapshotWithDurationAndTelemetry) {
 
 TEST(SimpleViewerEngineTest, ShouldStopSnapshotEvaluatesLimitsCorrectly) {
   SimpleViewConfig config_frames;
-  config_frames.snapshot_frames = 5;
-  config_frames.snapshot_duration_s = 0.0f;
+  config_frames.SetSnapshotFrames(5);
+  config_frames.SetSnapshotDurationS(0.0f);
   SimpleViewerEngine engine_frames(config_frames);
 
   EXPECT_FALSE(engine_frames.ShouldStopSnapshot(4, 1.0));
@@ -175,7 +175,7 @@ TEST(SimpleViewerEngineTest, ShouldStopSnapshotEvaluatesLimitsCorrectly) {
   EXPECT_TRUE(engine_frames.ShouldStopSnapshot(6, 1.0));
 
   SimpleViewConfig config_dur;
-  config_dur.snapshot_duration_s = 2.0f;
+  config_dur.SetSnapshotDurationS(2.0f);
   SimpleViewerEngine engine_dur(config_dur);
 
   EXPECT_FALSE(engine_dur.ShouldStopSnapshot(100, 1.5));
@@ -185,23 +185,23 @@ TEST(SimpleViewerEngineTest, ShouldStopSnapshotEvaluatesLimitsCorrectly) {
 
 TEST(SimpleViewerEngineTest, ConfigAndTracksAccessors) {
   SimpleViewConfig config;
-  config.endpoint = "ipc:///tmp/kinexon_sim_accessors_test.ipc";
+  config.SetEndpoint("ipc:///tmp/kinexon_sim_accessors_test.ipc");
   config.SetFifa();
   SimpleViewerEngine viewer(config);
 
-  EXPECT_EQ(viewer.Config().endpoint, "ipc:///tmp/kinexon_sim_accessors_test.ipc");
-  EXPECT_EQ(viewer.Config().stadium_flag, "--fifa");
+  EXPECT_EQ(viewer.Config().Endpoint(), "ipc:///tmp/kinexon_sim_accessors_test.ipc");
+  EXPECT_EQ(viewer.Config().StadiumFlag(), "--fifa");
   EXPECT_TRUE(viewer.Tracks().empty());
   EXPECT_NO_THROW(viewer.RawSubscriber());
 
   SimpleViewerEngine::WindowState ws = viewer.GetWindowState();
-  EXPECT_EQ(ws.width, config.canvas_width_px);
-  EXPECT_EQ(ws.height, config.canvas_height_px);
+  EXPECT_EQ(ws.width, config.CanvasWidthPx());
+  EXPECT_EQ(ws.height, config.CanvasHeightPx());
   EXPECT_FLOAT_EQ(ws.length_m, 105.0f);
   EXPECT_FLOAT_EQ(ws.width_m, 68.0f);
 
   EXPECT_FALSE(viewer.ResolveSnapshotPath().empty());
-  config.snapshot_path = "/tmp/explicit_snap.png";
+  config.SetSnapshotPath("/tmp/explicit_snap.png");
   SimpleViewerEngine viewer_explicit(config);
   EXPECT_EQ(viewer_explicit.ResolveSnapshotPath(), "/tmp/explicit_snap.png");
 
@@ -228,13 +228,13 @@ TEST(SimpleViewerEngineTest, CreateCanvasAndRenderFrame) {
   SimpleViewerEngine viewer(config);
 
   cv::Mat canvas = viewer.CreateCanvas();
-  EXPECT_EQ(canvas.cols, config.canvas_width_px);
-  EXPECT_EQ(canvas.rows, config.canvas_height_px);
+  EXPECT_EQ(canvas.cols, config.CanvasWidthPx());
+  EXPECT_EQ(canvas.rows, config.CanvasHeightPx());
   EXPECT_EQ(canvas.type(), CV_8UC3);
 
   cv::Mat rendered = viewer.RenderFrame();
-  EXPECT_EQ(rendered.cols, config.canvas_width_px);
-  EXPECT_EQ(rendered.rows, config.canvas_height_px);
+  EXPECT_EQ(rendered.cols, config.CanvasWidthPx());
+  EXPECT_EQ(rendered.rows, config.CanvasHeightPx());
 
   cv::Mat gray;
   cv::cvtColor(rendered, gray, cv::COLOR_BGR2GRAY);
@@ -246,7 +246,7 @@ TEST(SimpleViewerEngineTest, TrackCountAndClearTracks) {
   ZmqPublisher pub(endpoint);
 
   SimpleViewConfig config;
-  config.endpoint = endpoint;
+  config.SetEndpoint(endpoint);
   SimpleViewerEngine viewer(config);
 
   std::this_thread::sleep_for(std::chrono::milliseconds(50));
@@ -272,7 +272,7 @@ TEST(SimpleViewerEngineTest, TrackCountAndClearTracks) {
 TEST(SimpleViewerEngineLifecycleTest, RunInteractiveStepsAndExitsCleanly) {
   const std::string endpoint = "ipc:///tmp/kinexon_sim_simple_viewer_interactive_test.ipc";
   SimpleViewConfig config;
-  config.endpoint = endpoint;
+  config.SetEndpoint(endpoint);
   SimpleViewerEngine viewer(config);
 
   EXPECT_FALSE(viewer.IsRunning());
@@ -318,8 +318,8 @@ TEST(SimpleViewerEngineTest, EngineAcceptsCustomPitchRenderer) {
 
   cv::Mat canvas = viewer.RenderFrame();
   EXPECT_FALSE(canvas.empty());
-  EXPECT_EQ(canvas.cols, config.canvas_width_px);
-  EXPECT_EQ(canvas.rows, config.canvas_height_px);
+  EXPECT_EQ(canvas.cols, config.CanvasWidthPx());
+  EXPECT_EQ(canvas.rows, config.CanvasHeightPx());
 }
 
 TEST(SimpleViewerEngineTest, NullPitchRendererFallbackAndMutator) {
@@ -338,8 +338,8 @@ TEST(SimpleViewerEngineTest, NullPitchRendererFallbackAndMutator) {
 
 TEST(SimpleViewerEngineTest, ShouldStopSnapshotBranches) {
   SimpleViewConfig dur_cfg;
-  dur_cfg.snapshot_duration_s = 5.0f;
-  dur_cfg.snapshot_path = "dummy.png";
+  dur_cfg.SetSnapshotDurationS(5.0f);
+  dur_cfg.SetSnapshotPath("dummy.png");
   SimpleViewerEngine dur_engine(dur_cfg);
 
   // Duration mode: empty tracks and elapsed > 10s triggers timeout fallback
@@ -350,9 +350,9 @@ TEST(SimpleViewerEngineTest, ShouldStopSnapshotBranches) {
   EXPECT_TRUE(dur_engine.ShouldStopSnapshot(0, 5.0));
 
   SimpleViewConfig frame_cfg;
-  frame_cfg.snapshot_duration_s = 0.0f;
-  frame_cfg.snapshot_frames = 10;
-  frame_cfg.snapshot_path = "dummy.png";
+  frame_cfg.SetSnapshotDurationS(0.0f);
+  frame_cfg.SetSnapshotFrames(10);
+  frame_cfg.SetSnapshotPath("dummy.png");
   SimpleViewerEngine frame_engine(frame_cfg);
 
   // Frame mode: reaches frame limit
@@ -365,7 +365,7 @@ TEST(SimpleViewerEngineTest, ShouldStopSnapshotBranches) {
 
 TEST(SimpleViewerEngineTest, ScopedEngineRunSignalStopsEngine) {
   SimpleViewConfig config;
-  config.endpoint = "ipc:///tmp/kinexon_view_sig_test.ipc";
+  config.SetEndpoint("ipc:///tmp/kinexon_view_sig_test.ipc");
   SimpleViewerEngine engine(config);
   {
     ScopedEngineRun guard(&engine);
@@ -378,7 +378,7 @@ TEST(SimpleViewerEngineTest, ScopedEngineRunSignalStopsEngine) {
 
 TEST(SimpleViewerEngineTest, InteractiveHotkeysAndProcessKey) {
   SimpleViewConfig config;
-  config.endpoint = "ipc:///tmp/kinexon_view_hotkey_test.ipc";
+  config.SetEndpoint("ipc:///tmp/kinexon_view_hotkey_test.ipc");
   SimpleViewerEngine engine(config);
 
   EXPECT_FALSE(engine.IsPaused());
@@ -421,28 +421,28 @@ TEST(SimpleViewerEngineTest, InteractiveHotkeysAndProcessKey) {
 
   // '1', '2', '3' switch pitch
   EXPECT_FALSE(engine.ProcessKey('2'));
-  EXPECT_EQ(engine.Config().stadium_flag, "--fifa");
+  EXPECT_EQ(engine.Config().StadiumFlag(), "--fifa");
   EXPECT_EQ(engine.PitchRenderer().CliFlag(), "--fifa");
 
   EXPECT_FALSE(engine.ProcessKey('3'));
-  EXPECT_EQ(engine.Config().stadium_flag, "--nba");
+  EXPECT_EQ(engine.Config().StadiumFlag(), "--nba");
   EXPECT_EQ(engine.PitchRenderer().CliFlag(), "--nba");
 
   EXPECT_FALSE(engine.ProcessKey('1'));
-  EXPECT_EQ(engine.Config().stadium_flag, "--standard");
+  EXPECT_EQ(engine.Config().StadiumFlag(), "--standard");
   EXPECT_EQ(engine.PitchRenderer().CliFlag(), "--standard");
 
   // Letter shortcuts and layout aliases
   EXPECT_FALSE(engine.ProcessKey('f'));
-  EXPECT_EQ(engine.Config().stadium_flag, "--fifa");
+  EXPECT_EQ(engine.Config().StadiumFlag(), "--fifa");
   EXPECT_FALSE(engine.ProcessKey('n'));
-  EXPECT_EQ(engine.Config().stadium_flag, "--nba");
+  EXPECT_EQ(engine.Config().StadiumFlag(), "--nba");
   EXPECT_FALSE(engine.ProcessKey('p'));
-  EXPECT_EQ(engine.Config().stadium_flag, "--standard");
+  EXPECT_EQ(engine.Config().StadiumFlag(), "--standard");
 
   // 's' and 'S' trigger snapshot
   std::string temp_snap = "/tmp/test_interactive_snap.png";
-  config.snapshot_path = temp_snap;
+  config.SetSnapshotPath(temp_snap);
   SimpleViewerEngine engine_snap(config);
   EXPECT_FALSE(engine_snap.ProcessKey('s'));
   EXPECT_EQ(engine_snap.LastSnapshotPath(), temp_snap);
@@ -470,41 +470,41 @@ TEST(SimpleViewerEngineTest, SwitchPitchEnumsAndFlags) {
 
   // StadiumType enum variants
   engine.SwitchPitch(StadiumType::kFifa);
-  EXPECT_EQ(engine.Config().stadium_flag, "--fifa");
+  EXPECT_EQ(engine.Config().StadiumFlag(), "--fifa");
   EXPECT_EQ(engine.PitchRenderer().CliFlag(), "--fifa");
 
   engine.SwitchPitch(StadiumType::kNba);
-  EXPECT_EQ(engine.Config().stadium_flag, "--nba");
+  EXPECT_EQ(engine.Config().StadiumFlag(), "--nba");
   EXPECT_EQ(engine.PitchRenderer().CliFlag(), "--nba");
 
   engine.SwitchPitch(StadiumType::kStandard);
-  EXPECT_EQ(engine.Config().stadium_flag, "--standard");
+  EXPECT_EQ(engine.Config().StadiumFlag(), "--standard");
   EXPECT_EQ(engine.PitchRenderer().CliFlag(), "--standard");
 
   engine.SwitchPitch(StadiumType::kCustom);
-  EXPECT_EQ(engine.Config().stadium_flag, "--standard");
+  EXPECT_EQ(engine.Config().StadiumFlag(), "--standard");
 
   // String flag variants
   engine.SwitchPitch("--fifa");
-  EXPECT_EQ(engine.Config().stadium_flag, "--fifa");
+  EXPECT_EQ(engine.Config().StadiumFlag(), "--fifa");
   engine.SwitchPitch("fifa");
-  EXPECT_EQ(engine.Config().stadium_flag, "--fifa");
+  EXPECT_EQ(engine.Config().StadiumFlag(), "--fifa");
   engine.SwitchPitch("--fifa-regulation");
-  EXPECT_EQ(engine.Config().stadium_flag, "--fifa");
+  EXPECT_EQ(engine.Config().StadiumFlag(), "--fifa");
 
   engine.SwitchPitch("--nba");
-  EXPECT_EQ(engine.Config().stadium_flag, "--nba");
+  EXPECT_EQ(engine.Config().StadiumFlag(), "--nba");
   engine.SwitchPitch("nba");
-  EXPECT_EQ(engine.Config().stadium_flag, "--nba");
+  EXPECT_EQ(engine.Config().StadiumFlag(), "--nba");
   engine.SwitchPitch("--nba-court");
-  EXPECT_EQ(engine.Config().stadium_flag, "--nba");
+  EXPECT_EQ(engine.Config().StadiumFlag(), "--nba");
   engine.SwitchPitch("--basketball");
-  EXPECT_EQ(engine.Config().stadium_flag, "--nba");
+  EXPECT_EQ(engine.Config().StadiumFlag(), "--nba");
 
   engine.SwitchPitch("--standard");
-  EXPECT_EQ(engine.Config().stadium_flag, "--standard");
+  EXPECT_EQ(engine.Config().StadiumFlag(), "--standard");
   engine.SwitchPitch("unknown_flag");
-  EXPECT_EQ(engine.Config().stadium_flag, "--standard");
+  EXPECT_EQ(engine.Config().StadiumFlag(), "--standard");
 }
 
 }  // namespace

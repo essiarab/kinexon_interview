@@ -97,11 +97,11 @@ TEST(SimpleEngineTest, EngineAcceptsCustomPlayerCountAndFrequency) {
 TEST(SimpleEngineTest, CommandLineParserDefaultsToTenPlayersAndTenHz) {
   char* argv[] = {const_cast<char*>("simple")};
   const auto cfg = ParseSimpleGeneratorCommandLine(1, argv);
-  EXPECT_FALSE(cfg.error);
-  EXPECT_FALSE(cfg.help_requested);
-  EXPECT_EQ(cfg.endpoint, "tcp://*:5556");
-  EXPECT_EQ(cfg.num_players, 10ULL);
-  EXPECT_EQ(cfg.frequency_hz, 10);
+  EXPECT_FALSE(cfg.Error());
+  EXPECT_FALSE(cfg.HelpRequested());
+  EXPECT_EQ(cfg.Endpoint(), "tcp://*:5556");
+  EXPECT_EQ(cfg.NumPlayers(), 10ULL);
+  EXPECT_EQ(cfg.FrequencyHz(), 10);
 }
 
 // Verifies that positional arguments are rejected (no backwards compatibility for positional
@@ -109,8 +109,8 @@ TEST(SimpleEngineTest, CommandLineParserDefaultsToTenPlayersAndTenHz) {
 TEST(SimpleEngineTest, CommandLineParserRejectsPositionalArguments) {
   char* argv[] = {const_cast<char*>("simple"), const_cast<char*>("tcp://*:5556")};
   const auto cfg = ParseSimpleGeneratorCommandLine(2, argv);
-  EXPECT_TRUE(cfg.error);
-  EXPECT_NE(cfg.error_msg.find("positional"), std::string::npos);
+  EXPECT_TRUE(cfg.Error());
+  EXPECT_NE(cfg.ErrorMsg().find("positional"), std::string::npos);
 }
 
 // Verifies that CLI parser accepts valid flags for endpoint, players, and frequency.
@@ -123,35 +123,35 @@ TEST(SimpleEngineTest, CommandLineParserAcceptsCustomFlags) {
                   const_cast<char*>("-r"),
                   const_cast<char*>("20")};
   const auto cfg = ParseSimpleGeneratorCommandLine(7, argv);
-  EXPECT_FALSE(cfg.error);
-  EXPECT_EQ(cfg.endpoint, "tcp://127.0.0.1:9999");
-  EXPECT_EQ(cfg.num_players, 22ULL);
-  EXPECT_EQ(cfg.frequency_hz, 20);
+  EXPECT_FALSE(cfg.Error());
+  EXPECT_EQ(cfg.Endpoint(), "tcp://127.0.0.1:9999");
+  EXPECT_EQ(cfg.NumPlayers(), 22ULL);
+  EXPECT_EQ(cfg.FrequencyHz(), 20);
 }
 
 // Verifies that CLI parser handles -h and --help cleanly.
 TEST(SimpleEngineTest, CommandLineParserHandlesHelpFlag) {
   char* argv_short[] = {const_cast<char*>("simple"), const_cast<char*>("-h")};
   const auto cfg_short = ParseSimpleGeneratorCommandLine(2, argv_short);
-  EXPECT_TRUE(cfg_short.help_requested);
-  EXPECT_FALSE(cfg_short.error);
+  EXPECT_TRUE(cfg_short.HelpRequested());
+  EXPECT_FALSE(cfg_short.Error());
 
   char* argv_long[] = {const_cast<char*>("simple"), const_cast<char*>("--help")};
   const auto cfg_long = ParseSimpleGeneratorCommandLine(2, argv_long);
-  EXPECT_TRUE(cfg_long.help_requested);
-  EXPECT_FALSE(cfg_long.error);
+  EXPECT_TRUE(cfg_long.HelpRequested());
+  EXPECT_FALSE(cfg_long.Error());
 }
 
 // Verifies that missing arguments for flags trigger error.
 TEST(SimpleEngineTest, CommandLineParserRejectsMissingFlagValues) {
   char* argv_e[] = {const_cast<char*>("simple"), const_cast<char*>("-e")};
-  EXPECT_TRUE(ParseSimpleGeneratorCommandLine(2, argv_e).error);
+  EXPECT_TRUE(ParseSimpleGeneratorCommandLine(2, argv_e).Error());
 
   char* argv_n[] = {const_cast<char*>("simple"), const_cast<char*>("-n")};
-  EXPECT_TRUE(ParseSimpleGeneratorCommandLine(2, argv_n).error);
+  EXPECT_TRUE(ParseSimpleGeneratorCommandLine(2, argv_n).Error());
 
   char* argv_r[] = {const_cast<char*>("simple"), const_cast<char*>("-r")};
-  EXPECT_TRUE(ParseSimpleGeneratorCommandLine(2, argv_r).error);
+  EXPECT_TRUE(ParseSimpleGeneratorCommandLine(2, argv_r).Error());
 }
 
 // Verifies that PrintSimpleGeneratorUsage prints usage instructions to stdout.
@@ -178,9 +178,9 @@ TEST(SimpleEngineTest, CommandLineParserAcceptsLengthAndWidthFlags) {
   char* argv[] = {const_cast<char*>("simple"), const_cast<char*>("-l"), const_cast<char*>("105.0"),
                   const_cast<char*>("-w"), const_cast<char*>("68.0")};
   const auto cfg = ParseSimpleGeneratorCommandLine(5, argv);
-  EXPECT_FALSE(cfg.error);
-  EXPECT_FLOAT_EQ(cfg.field_length_m, 105.0f);
-  EXPECT_FLOAT_EQ(cfg.field_width_m, 68.0f);
+  EXPECT_FALSE(cfg.Error());
+  EXPECT_FLOAT_EQ(cfg.FieldLengthM(), 105.0f);
+  EXPECT_FLOAT_EQ(cfg.FieldWidthM(), 68.0f);
 }
 
 // Verifies that generator ignores stadium flags (--fifa, --nba) without error.
@@ -188,9 +188,9 @@ TEST(SimpleEngineTest, CommandLineParserIgnoresStadiumPresetsWithoutError) {
   char* argv[] = {const_cast<char*>("simple"), const_cast<char*>("--fifa"),
                   const_cast<char*>("--nba"), const_cast<char*>("--standard")};
   const auto cfg = ParseSimpleGeneratorCommandLine(4, argv);
-  EXPECT_FALSE(cfg.error);
-  EXPECT_FLOAT_EQ(cfg.field_length_m, kFieldMax);
-  EXPECT_FLOAT_EQ(cfg.field_width_m, kFieldMax);
+  EXPECT_FALSE(cfg.Error());
+  EXPECT_FLOAT_EQ(cfg.FieldLengthM(), kFieldMax);
+  EXPECT_FLOAT_EQ(cfg.FieldWidthM(), kFieldMax);
 }
 
 // Verifies that SimpleEngine accepts and propagates custom field dimensions.
@@ -211,8 +211,8 @@ TEST(SimpleEngineTest, CommandLineParserMissingLengthArgumentSetsError) {
   for (const auto& flag : flags) {
     char* argv[] = {const_cast<char*>("simple"), const_cast<char*>(flag.c_str())};
     const auto cfg = ParseSimpleGeneratorCommandLine(2, argv);
-    EXPECT_TRUE(cfg.error);
-    EXPECT_NE(cfg.error_msg.find("requires length in meters"), std::string::npos);
+    EXPECT_TRUE(cfg.Error());
+    EXPECT_NE(cfg.ErrorMsg().find("requires length in meters"), std::string::npos);
   }
 }
 
@@ -222,19 +222,18 @@ TEST(SimpleEngineTest, CommandLineParserMissingWidthArgumentSetsError) {
   for (const auto& flag : flags) {
     char* argv[] = {const_cast<char*>("simple"), const_cast<char*>(flag.c_str())};
     const auto cfg = ParseSimpleGeneratorCommandLine(2, argv);
-    EXPECT_TRUE(cfg.error);
-    EXPECT_NE(cfg.error_msg.find("requires width in meters"), std::string::npos);
+    EXPECT_TRUE(cfg.Error());
+    EXPECT_NE(cfg.ErrorMsg().find("requires width in meters"), std::string::npos);
   }
 }
 
 // Verifies that SimpleEngine constructs properly from SimpleGeneratorConfig.
 TEST(SimpleEngineTest, SimpleEngineInitializesFromConfig) {
   SimpleGeneratorConfig cfg;
-  cfg.endpoint = "ipc:///tmp/kinexon_sim_engine_cfg_test.ipc";
-  cfg.num_players = 6;
-  cfg.frequency_hz = 25;
-  cfg.field_length_m = 105.0f;
-  cfg.field_width_m = 68.0f;
+  cfg.SetEndpoint("ipc:///tmp/kinexon_sim_engine_cfg_test.ipc");
+  cfg.SetNumPlayers(6);
+  cfg.SetFrequencyHz(25);
+  cfg.SetFieldDimensions(105.0f, 68.0f);
 
   SimpleEngine engine(cfg);
   EXPECT_FLOAT_EQ(engine.FieldLengthM(), 105.0f);

@@ -43,15 +43,15 @@ class SimpleViewerEngine {
  public:
   explicit SimpleViewerEngine(SimpleViewConfig config = SimpleViewConfig())
       : config_(std::move(config)),
-        sub_(config_.endpoint),
-        pitch_renderer_(CreatePitchRendererFromFlag(config_.stadium_flag)) {}
+        sub_(config_.Endpoint()),
+        pitch_renderer_(CreatePitchRendererFromFlag(config_.StadiumFlag())) {}
 
   SimpleViewerEngine(SimpleViewConfig config, std::unique_ptr<IPitchRenderer> pitch_renderer)
       : config_(std::move(config)),
-        sub_(config_.endpoint),
+        sub_(config_.Endpoint()),
         pitch_renderer_(std::move(pitch_renderer)) {
     if (!pitch_renderer_) {
-      pitch_renderer_ = CreatePitchRendererFromFlag(config_.stadium_flag);
+      pitch_renderer_ = CreatePitchRendererFromFlag(config_.StadiumFlag());
     }
   }
 
@@ -86,7 +86,7 @@ class SimpleViewerEngine {
   /// \brief Allocates an uninitialized canvas sized according to configured pitch geometry.
   cv::Mat CreateCanvas() const {
     std::lock_guard<std::mutex> lock(mutex_);
-    return cv::Mat(config_.canvas_height_px, config_.canvas_width_px, CV_8UC3);
+    return cv::Mat(config_.CanvasHeightPx(), config_.CanvasWidthPx(), CV_8UC3);
   }
 
   /// \brief Generates a fully rendered off-screen canvas with all visual layers.
@@ -126,8 +126,8 @@ class SimpleViewerEngine {
   /// \brief Resolves destination filepath for snapshot capture.
   std::string ResolveSnapshotPath() const {
     std::lock_guard<std::mutex> lock(mutex_);
-    if (!config_.snapshot_path.empty()) {
-      return config_.snapshot_path;
+    if (!config_.SnapshotPath().empty()) {
+      return config_.SnapshotPath();
     }
     const auto now = std::chrono::system_clock::now().time_since_epoch();
     const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(now).count();
@@ -161,8 +161,8 @@ class SimpleViewerEngine {
         break;
     }
     pitch_renderer_ = CreatePitchRenderer(type);
-    std::cout << "[SimpleViewer] Switched stadium to: " << config_.stadium_name << " ("
-              << config_.canvas_width_px << "x" << config_.canvas_height_px << ")\n";
+    std::cout << "[SimpleViewer] Switched stadium to: " << config_.StadiumName() << " ("
+              << config_.CanvasWidthPx() << "x" << config_.CanvasHeightPx() << ")\n";
   }
 
   /// \brief String-flag overload for dynamic pitch switching.
@@ -190,14 +190,14 @@ class SimpleViewerEngine {
   /// \brief Thread-safe snapshot of display dimensions and window configuration.
   [[nodiscard]] WindowState GetWindowState() const {
     std::lock_guard<std::mutex> lock(mutex_);
-    return {config_.canvas_width_px, config_.canvas_height_px, config_.window_title,
-            config_.endpoint,        config_.field_length_m,   config_.field_width_m};
+    return {config_.CanvasWidthPx(), config_.CanvasHeightPx(), config_.WindowTitle(),
+            config_.Endpoint(),      config_.FieldLengthM(),   config_.FieldWidthM()};
   }
 
   /// \brief Automatically dispatches to snapshot or interactive GUI mode with signal handling.
   int Run() {
     ScopedEngineRun guard(this);
-    return (!config_.snapshot_path.empty()) ? RunSnapshot() : RunInteractive();
+    return (!config_.SnapshotPath().empty()) ? RunSnapshot() : RunInteractive();
   }
 
   /// \brief Processes user keyboard input in interactive GUI mode.
@@ -256,7 +256,7 @@ class SimpleViewerEngine {
   /// \brief Thread-safe snapshot of configured headless capture parameters.
   [[nodiscard]] SnapshotTarget GetSnapshotTarget() const {
     std::lock_guard<std::mutex> lock(mutex_);
-    return {config_.snapshot_frames, config_.snapshot_duration_s, config_.snapshot_path};
+    return {config_.SnapshotFrames(), config_.SnapshotDurationS(), config_.SnapshotPath()};
   }
 
   /// \brief Runs interactive ~60 FPS OpenCV GUI window until 'Q', 'Esc', or Stop().
@@ -303,8 +303,8 @@ class SimpleViewerEngine {
   /// \brief Evaluates stopping criteria for headless snapshot capture.
   bool ShouldStopSnapshot(int frames_captured, double elapsed) const {
     std::lock_guard<std::mutex> lock(mutex_);
-    SnapshotOptions options{config_.snapshot_path, config_.snapshot_frames,
-                            config_.snapshot_duration_s};
+    SnapshotOptions options{config_.SnapshotPath(), config_.SnapshotFrames(),
+                            config_.SnapshotDurationS()};
     return SnapshotRunner::ShouldStop(options, track_manager_.Count(), frames_captured, elapsed);
   }
 
