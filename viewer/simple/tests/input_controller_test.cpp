@@ -30,9 +30,31 @@ TEST(InputControllerTest, ToggleActions) {
 }
 
 TEST(InputControllerTest, PitchSwitchActions) {
+  // Standard Pitch (ASCII '1', Numpad 1, AZERTY '&', letter shortcuts 'p'/'P', 'b'/'B')
   EXPECT_EQ(InputController::Translate('1'), ViewerAction::kSwitchPitchStandard);
+  EXPECT_EQ(InputController::Translate('&'), ViewerAction::kSwitchPitchStandard);
+  EXPECT_EQ(InputController::Translate(0xB1), ViewerAction::kSwitchPitchStandard);
+  EXPECT_EQ(InputController::Translate(0xFFB1), ViewerAction::kSwitchPitchStandard);
+  EXPECT_EQ(InputController::Translate('p'), ViewerAction::kSwitchPitchStandard);
+  EXPECT_EQ(InputController::Translate('P'), ViewerAction::kSwitchPitchStandard);
+  EXPECT_EQ(InputController::Translate('b'), ViewerAction::kSwitchPitchStandard);
+  EXPECT_EQ(InputController::Translate('B'), ViewerAction::kSwitchPitchStandard);
+
+  // FIFA Pitch (ASCII '2', Numpad 2, AZERTY 'é' 0xE9, letter shortcuts 'f'/'F')
   EXPECT_EQ(InputController::Translate('2'), ViewerAction::kSwitchPitchFifa);
+  EXPECT_EQ(InputController::Translate(0xE9), ViewerAction::kSwitchPitchFifa);
+  EXPECT_EQ(InputController::Translate(0xB2), ViewerAction::kSwitchPitchFifa);
+  EXPECT_EQ(InputController::Translate(0xFFB2), ViewerAction::kSwitchPitchFifa);
+  EXPECT_EQ(InputController::Translate('f'), ViewerAction::kSwitchPitchFifa);
+  EXPECT_EQ(InputController::Translate('F'), ViewerAction::kSwitchPitchFifa);
+
+  // NBA Court (ASCII '3', Numpad 3, AZERTY '"', letter shortcuts 'n'/'N')
   EXPECT_EQ(InputController::Translate('3'), ViewerAction::kSwitchPitchNba);
+  EXPECT_EQ(InputController::Translate('"'), ViewerAction::kSwitchPitchNba);
+  EXPECT_EQ(InputController::Translate(0xB3), ViewerAction::kSwitchPitchNba);
+  EXPECT_EQ(InputController::Translate(0xFFB3), ViewerAction::kSwitchPitchNba);
+  EXPECT_EQ(InputController::Translate('n'), ViewerAction::kSwitchPitchNba);
+  EXPECT_EQ(InputController::Translate('N'), ViewerAction::kSwitchPitchNba);
 }
 
 TEST(InputControllerTest, SnapshotAction) {

@@ -432,6 +432,14 @@ TEST(SimpleViewerEngineTest, InteractiveHotkeysAndProcessKey) {
   EXPECT_EQ(engine.Config().stadium_flag, "--standard");
   EXPECT_EQ(engine.PitchRenderer().CliFlag(), "--standard");
 
+  // Letter shortcuts and layout aliases
+  EXPECT_FALSE(engine.ProcessKey('f'));
+  EXPECT_EQ(engine.Config().stadium_flag, "--fifa");
+  EXPECT_FALSE(engine.ProcessKey('n'));
+  EXPECT_EQ(engine.Config().stadium_flag, "--nba");
+  EXPECT_FALSE(engine.ProcessKey('p'));
+  EXPECT_EQ(engine.Config().stadium_flag, "--standard");
+
   // 's' and 'S' trigger snapshot
   std::string temp_snap = "/tmp/test_interactive_snap.png";
   config.snapshot_path = temp_snap;

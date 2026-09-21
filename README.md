@@ -344,9 +344,9 @@ When running in interactive GUI mode, the viewer provides real-time keyboard sho
 | <kbd>Space</kbd> | **Pause / Resume** | Halts/resumes telemetry playback, displaying `[PAUSED]` in the top HUD |
 | <kbd>C</kbd> / <kbd>c</kbd> | **Toggle Chevrons** | Toggles athlete velocity orientation heading chevrons on and off dynamically |
 | <kbd>T</kbd> / <kbd>t</kbd> | **Toggle Trails** | Toggles fading motion breadcrumb trails on and off dynamically |
-| <kbd>1</kbd> | **Standard Pitch** | Switches canvas and pitch geometry dynamically to Standard 100×100m |
-| <kbd>2</kbd> | **FIFA Pitch** | Switches canvas and pitch geometry dynamically to FIFA regulation (105×68m) |
-| <kbd>3</kbd> | **NBA Court** | Switches canvas and court geometry dynamically to NBA regulation (28.65×15.24m) |
+| <kbd>1</kbd> / <kbd>P</kbd> / <kbd>B</kbd> | **Standard Pitch** | Switches canvas and pitch geometry dynamically to Standard 100×100m (supports Numpad 1, AZERTY `&`) |
+| <kbd>2</kbd> / <kbd>F</kbd> | **FIFA Pitch** | Switches canvas and pitch geometry dynamically to FIFA regulation (105×68m, supports Numpad 2, AZERTY `é`) |
+| <kbd>3</kbd> / <kbd>N</kbd> | **NBA Court** | Switches canvas and court geometry dynamically to NBA regulation (28.65×15.24m, supports Numpad 3, AZERTY `"`) |
 | <kbd>S</kbd> / <kbd>s</kbd> | **Interactive Snapshot** | Captures the current frame to disk (`snapshot_<timestamp>.png` or configured path) |
 | <kbd>Q</kbd> / <kbd>Esc</kbd> | **Quit** | Exits the visualizer cleanly |
 

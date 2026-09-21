@@ -161,6 +161,8 @@ class SimpleViewerEngine {
         break;
     }
     pitch_renderer_ = CreatePitchRenderer(type);
+    std::cout << "[SimpleViewer] Switched stadium to: " << config_.stadium_name << " ("
+              << config_.canvas_width_px << "x" << config_.canvas_height_px << ")\n";
   }
 
   /// \brief String-flag overload for dynamic pitch switching.
@@ -208,12 +210,17 @@ class SimpleViewerEngine {
         return true;
       case ViewerAction::kTogglePause:
         TogglePause();
+        std::cout << "[SimpleViewer] Simulation " << (paused_.load() ? "PAUSED" : "RESUMED")
+                  << "\n";
         return false;
       case ViewerAction::kToggleTrails:
         ToggleTrails();
+        std::cout << "[SimpleViewer] Motion trails " << (show_trails_.load() ? "ON" : "OFF")
+                  << "\n";
         return false;
       case ViewerAction::kToggleChevrons:
         ToggleChevrons();
+        std::cout << "[SimpleViewer] Chevrons " << (show_chevrons_.load() ? "ON" : "OFF") << "\n";
         return false;
       case ViewerAction::kSwitchPitchStandard:
         SwitchPitch(StadiumType::kStandard);
@@ -261,8 +268,8 @@ class SimpleViewerEngine {
     std::cout << "[SimpleViewer] Listening on " << initial.endpoint << "\n"
               << "[SimpleViewer] Pitch: " << initial.length_m << "x" << initial.width_m
               << "m | Resolution: " << initial.width << "x" << initial.height << "\n"
-              << "[SimpleViewer] Hotkeys: [Space] Pause | [C] Chevrons | [T] Trails | [1-3] Pitch "
-                 "| [S] Snap | [Q] Quit\n";
+              << "[SimpleViewer] Hotkeys: [Space] Pause | [C] Chevrons | [T] Trails | [1/P] Std "
+                 "[2/F] FIFA [3/N] NBA | [S] Snap | [Q] Quit\n";
 
     interactive_ready_.store(true);
 

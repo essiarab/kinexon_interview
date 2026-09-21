@@ -361,9 +361,9 @@ In interactive GUI mode (`RunInteractive`), `SimpleViewerEngine::ProcessKey` sam
 | <kbd>Space</kbd> | **Pause / Resume** | Toggles `paused_`. Suspends telemetry ingestion while keeping the visual state frozen; displays an amber `[PAUSED]` badge in the top header. |
 | <kbd>C</kbd> / <kbd>c</kbd> | **Toggle Chevrons** | Toggles `show_chevrons_`. Dynamically enables or hides directional velocity chevrons on athletes. Footer updates to `Chevrons (ON/OFF)`. |
 | <kbd>T</kbd> / <kbd>t</kbd> | **Toggle Trails** | Toggles `show_trails_`. Dynamically enables or hides historical motion trails. Footer updates to `Trails (ON/OFF)`. |
-| <kbd>1</kbd> | **Standard Pitch** | Invokes `SwitchPitch(StadiumType::kStandard)`, switching canvas to 100×100m. |
-| <kbd>2</kbd> | **FIFA Pitch** | Invokes `SwitchPitch(StadiumType::kFifa)`, switching canvas to 105×68m. |
-| <kbd>3</kbd> | **NBA Court** | Invokes `SwitchPitch(StadiumType::kNba)`, switching canvas to 28.65×15.24m. |
+| <kbd>1</kbd> / <kbd>P</kbd> / <kbd>B</kbd> | **Standard Pitch** | Invokes `SwitchPitch(StadiumType::kStandard)`, switching canvas to 100×100m. Supports ASCII `'1'`, keypad/numpad 1, AZERTY `&`, and letter shortcuts `P` / `B`. |
+| <kbd>2</kbd> / <kbd>F</kbd> | **FIFA Pitch** | Invokes `SwitchPitch(StadiumType::kFifa)`, switching canvas to 105×68m. Supports ASCII `'2'`, keypad/numpad 2, AZERTY `é`, and letter shortcut `F`. |
+| <kbd>3</kbd> / <kbd>N</kbd> | **NBA Court** | Invokes `SwitchPitch(StadiumType::kNba)`, switching canvas to 28.65×15.24m. Supports ASCII `'3'`, keypad/numpad 3, AZERTY `"`, and letter shortcut `N`. |
 | <kbd>S</kbd> / <kbd>s</kbd> | **Interactive Snapshot** | Captures the current off-screen frame to disk (`snapshot_<timestamp>.png` or configured path) without interrupting playback. |
 | <kbd>Q</kbd> / <kbd>Esc</kbd> | **Clean Exit** | Sets `running_ = false`, signals termination, and destroys OpenCV windows cleanly. |
 
@@ -388,7 +388,7 @@ To prevent text collisions across differing canvas aspect ratios and narrow cour
 * **Bottom Footer Legend ($y = H - 16\text{ px}$)**:
   Dedicated to runtime hotkey shortcuts and real-time toggle states:
   ```text
-  Keys: [Space] Pause | [C] Chevrons (ON) | [T] Trails (ON) | [1] Std [2] FIFA [3] NBA | [S] Snap | [Q] Quit
+  Hotkeys: [Space] Pause | [C] Chevrons (ON) | [T] Trails (ON) | [1/P] Std [2/F] FIFA [3/N] NBA | [S] Snap | [Q] Quit
   ```
   Positioning keys exclusively in the footer completely prevents horizontal overlap on narrow canvas widths while keeping the top status bar clear and readable.
 

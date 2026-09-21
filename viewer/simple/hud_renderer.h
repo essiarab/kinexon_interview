@@ -89,8 +89,8 @@ class HudRenderer {
     DrawTranslucentBar(canvas, footer_box, HudTheme::kBarBackdrop, HudTheme::kBarAlpha);
 
     std::string keys_legend = std::format(
-        "Hotkeys: [Space] Pause | [C] Chevrons ({}) | [T] Trails ({}) | [1] Std [2] FIFA [3] NBA | "
-        "[S] Snap | [Q] Quit",
+        "Hotkeys: [Space] Pause | [C] Chevrons ({}) | [T] Trails ({}) | [1/P] Std [2/F] FIFA [3/N] "
+        "NBA | [S] Snap | [Q] Quit",
         show_chevrons ? "ON" : "OFF", show_trails ? "ON" : "OFF");
     cv::putText(canvas, keys_legend, cv::Point(bar_x + 12, bottom_bar_y + 16),
                 cv::FONT_HERSHEY_SIMPLEX, 0.35, Palette::kTextSecondary, 1, cv::LINE_AA);

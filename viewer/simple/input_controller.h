@@ -43,10 +43,24 @@ class InputController {
       case 'C':
         return ViewerAction::kToggleChevrons;
       case '1':
+      case '&':   // AZERTY unshifted '1'
+      case 0xB1:  // Numpad 1 (0xFFB1 & 0xFF)
+      case 'p':   // Letter shortcut: Pitch / Primary
+      case 'P':
+      case 'b':  // Letter shortcut: Base / Standard
+      case 'B':
         return ViewerAction::kSwitchPitchStandard;
       case '2':
+      case 0xE9:  // AZERTY unshifted '2' ('é' = 233)
+      case 0xB2:  // Numpad 2 (0xFFB2 & 0xFF)
+      case 'f':   // Letter shortcut: FIFA
+      case 'F':
         return ViewerAction::kSwitchPitchFifa;
       case '3':
+      case '"':   // AZERTY unshifted '3'
+      case 0xB3:  // Numpad 3 (0xFFB3 & 0xFF)
+      case 'n':   // Letter shortcut: NBA
+      case 'N':
         return ViewerAction::kSwitchPitchNba;
       case 's':
       case 'S':
