@@ -68,6 +68,10 @@ class SimpleSensorTrack {
       : sensor_id_(sensor_id), color_(Palette::GetSensorColor(sensor_id)) {}
 
   void Update(const Position& msg) {
+    if (!msg.has_position_m()) {
+      return;
+    }
+
     float prev_x = x_;
     float prev_y = y_;
     uint64_t prev_ts = timestamp_ms_;

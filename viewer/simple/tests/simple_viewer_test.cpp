@@ -278,6 +278,28 @@ TEST(SimpleSensorTrackTest, Encapsulates3DElevationCoordinate) {
   EXPECT_FLOAT_EQ(track.Z(), 2.15f);
 }
 
+TEST(SimpleSensorTrackTest, MissingPositionSubmessageHandledSafely) {
+  SimpleSensorTrack track;
+
+  Position msg_init;
+  msg_init.set_sensorid(3);
+  msg_init.set_timestamp_ms(1000);
+  msg_init.mutable_position_m()->set_x_m(15.0f);
+  msg_init.mutable_position_m()->set_y_m(25.0f);
+  msg_init.mutable_position_m()->set_z_m(1.5f);
+  track.Update(msg_init);
+
+  Position msg_no_pos;
+  msg_no_pos.set_sensorid(3);
+  msg_no_pos.set_timestamp_ms(1100);
+  track.Update(msg_no_pos);
+
+  EXPECT_FLOAT_EQ(track.X(), 15.0f);
+  EXPECT_FLOAT_EQ(track.Y(), 25.0f);
+  EXPECT_EQ(track.TimestampMs(), 1000ULL);
+  EXPECT_EQ(track.Trail().size(), 1ULL);
+}
+
 // ============================================================================
 // 5. Dedicated Pitch Renderer Tests (Direct Class Interface)
 // ============================================================================
