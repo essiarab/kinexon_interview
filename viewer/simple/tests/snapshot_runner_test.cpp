@@ -91,6 +91,9 @@ TEST(SnapshotRunnerTest, WriteSnapshotImageReportsFailuresInsteadOfThrowing) {
   EXPECT_FALSE(WriteSnapshotImage("/tmp/kinexon_snap.unsupported_ext", frame));
   // Missing directory: cv::imwrite returns false.
   EXPECT_FALSE(WriteSnapshotImage("/nonexistent_kinexon_dir/snap.png", frame));
+  // Path traversal attempt: rejected for security reasons.
+  EXPECT_FALSE(WriteSnapshotImage("../tmp/kinexon_snap.png", frame));
+  EXPECT_FALSE(WriteSnapshotImage("/tmp/../etc/passwd.png", frame));
 }
 
 TEST(SnapshotRunnerTest, RunReturnsNonZeroWhenImageCannotBeWritten) {
