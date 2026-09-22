@@ -7,6 +7,7 @@
 
 #include <atomic>
 #include <chrono>
+#include <filesystem>
 #include <functional>
 #include <iostream>
 #include <opencv2/core.hpp>
@@ -30,12 +31,26 @@ struct SnapshotOptions {
 /// failures (e.g. missing directory), so both paths are handled here.
 inline bool WriteSnapshotImage(const std::string& path, const cv::Mat& frame) noexcept {
   try {
+    // Security check: Reject path traversal sequences ("..") to prevent unauthorized file writes
+    std::filesystem::path fs_path(path);
+    for (const auto& part : fs_path) {
+      if (part == "..") {
+        std::cerr
+            << "[SimpleViewer Error] Security violation: path traversal ('..') is not permitted: "
+            << path << "\n";
+        return false;
+      }
+    }
+
     if (cv::imwrite(path, frame)) {
       return true;
     }
     std::cerr << "[SimpleViewer Error] Failed to write snapshot to " << path << "\n";
   } catch (const cv::Exception& e) {
     std::cerr << "[SimpleViewer Error] Failed to write snapshot to " << path << ": " << e.what()
+              << "\n";
+  } catch (const std::exception& e) {
+    std::cerr << "[SimpleViewer Error] Failed to process snapshot path " << path << ": " << e.what()
               << "\n";
   }
   return false;
