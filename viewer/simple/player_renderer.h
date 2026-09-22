@@ -54,10 +54,11 @@ class PlayerRenderer {
     const float ux = std::cos(screen_angle);
     const float uy = std::sin(screen_angle);
 
-    // Performance Optimization: Use stack-allocated fixed-size arrays instead of std::vector
-    // to avoid dynamic heap allocations during rendering (~10% chevron rendering speedup).
+    // Performance Optimization: Use std::array instead of std::vector to avoid dynamic
+    // heap allocations during rendering (~10% chevron rendering speedup) while complying
+    // with clang-tidy modernize-avoid-c-arrays.
     // Chevron geometry: tip at R=19, base wings at R=11 spread +/- 6px
-    const cv::Point pts[3] = {
+    const std::array<cv::Point, 3> pts = {
         cv::Point(center.x + static_cast<int>(std::round(19.0f * ux)),
                   center.y + static_cast<int>(std::round(19.0f * uy))),
         cv::Point(center.x + static_cast<int>(std::round(11.0f * ux - 6.0f * uy)),
@@ -66,13 +67,13 @@ class PlayerRenderer {
                   center.y + static_cast<int>(std::round(11.0f * uy - 6.0f * ux)))};
 
     // Dark drop shadow
-    const cv::Point shadow_pts[3] = {pts[0] + cv::Point(1, 1), pts[1] + cv::Point(1, 1),
-                                     pts[2] + cv::Point(1, 1)};
-    cv::fillConvexPoly(canvas, shadow_pts, 3, cv::Scalar(0, 0, 0), cv::LINE_AA);
+    const std::array<cv::Point, 3> shadow_pts = {pts[0] + cv::Point(1, 1), pts[1] + cv::Point(1, 1),
+                                                 pts[2] + cv::Point(1, 1)};
+    cv::fillConvexPoly(canvas, shadow_pts.data(), 3, cv::Scalar(0, 0, 0), cv::LINE_AA);
     // Crisp white fill
-    cv::fillConvexPoly(canvas, pts, 3, cv::Scalar(255, 255, 255), cv::LINE_AA);
+    cv::fillConvexPoly(canvas, pts.data(), 3, cv::Scalar(255, 255, 255), cv::LINE_AA);
     // Perimeter outline
-    const cv::Point* pts_ptr = pts;
+    const cv::Point* pts_ptr = pts.data();
     const int npts = 3;
     cv::polylines(canvas, &pts_ptr, &npts, 1, true, cv::Scalar(30, 30, 30), 1, cv::LINE_AA);
   }
