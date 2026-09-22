@@ -18,8 +18,8 @@ TEST(HudRendererTest, DirectDrawHudAndEmptyState) {
 
   HudRenderer::DrawHudHeader(canvas, 5, config, false);
   HudRenderer::DrawHudHeader(canvas, 0, config, true);
-  HudRenderer::DrawHudFooter(canvas, config, true, false);
-  HudRenderer::DrawHudFooter(canvas, config, false, true);
+  HudRenderer::DrawHudFooter(canvas, config, true, false, false);
+  HudRenderer::DrawHudFooter(canvas, config, false, true, true);
   HudRenderer::DrawHud(canvas, 5, config, false, true, true);
   HudRenderer::DrawEmptyState(canvas, config);
 
