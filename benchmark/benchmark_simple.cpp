@@ -8,11 +8,15 @@
 #include <iostream>
 #include <random>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
+#include "player_renderer.h"
 #include "position.pb.h"
 #include "sensor_state.h"
 #include "simple_player.h"
+#include "simple_sensor_track.h"
+#include "simple_view_config.h"
 
 namespace {
 
@@ -132,6 +136,53 @@ void BenchmarkSensorStateUpdate() {
   std::cout << "=================================================================\n\n";
 }
 
+void BenchmarkMotionTrails() {
+  std::cout << "\n=================================================================\n";
+  std::cout << " Benchmark 4: PlayerRenderer::DrawTrails (Motion Breadcrumbs)\n";
+  std::cout << "=================================================================\n";
+
+  kinexon::simple_viewer::SimpleViewConfig config;
+  cv::Mat canvas(config.CanvasHeightPx(), config.CanvasWidthPx(), CV_8UC3, cv::Scalar(0, 0, 0));
+
+  std::unordered_map<uint64_t, kinexon::simple_viewer::SimpleSensorTrack> tracks;
+  for (uint64_t id = 1; id <= 10; ++id) {
+    kinexon::simple_viewer::SimpleSensorTrack track(id);
+    for (int step = 0; step < 25; ++step) {
+      kinexon::Position pos;
+      pos.set_sensorid(id);
+      pos.set_timestamp_ms(1000 + step * 100);
+      auto* p = pos.mutable_position_m();
+      p->set_x_m(10.0f + static_cast<float>(id) * 5.0f + static_cast<float>(step) * 0.5f);
+      p->set_y_m(20.0f + static_cast<float>(id) * 3.0f + static_cast<float>(step) * 0.5f);
+      track.Update(pos);
+    }
+    tracks[id] = track;
+  }
+
+  // Warm-up phase
+  for (int i = 0; i < 500; ++i) {
+    kinexon::simple_viewer::PlayerRenderer::DrawTrails(canvas, tracks, config);
+  }
+
+  constexpr int kIterations = 50'000;
+  const auto start = std::chrono::high_resolution_clock::now();
+
+  for (int i = 0; i < kIterations; ++i) {
+    kinexon::simple_viewer::PlayerRenderer::DrawTrails(canvas, tracks, config);
+  }
+
+  const auto end = std::chrono::high_resolution_clock::now();
+  const auto total_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(end - start).count();
+  const double ns_per_op = static_cast<double>(total_ns) / kIterations;
+  const double ops_per_sec = (1.0e9 / static_cast<double>(total_ns)) * kIterations;
+
+  std::cout << std::format(" Iterations:    {}\n", kIterations);
+  std::cout << std::format(" Total Time:    {:.2f} ms\n", static_cast<double>(total_ns) / 1.0e6);
+  std::cout << std::format(" Latency:       {:.2f} us / frame\n", ns_per_op / 1000.0);
+  std::cout << std::format(" Throughput:    {:.0f} frames / sec\n", ops_per_sec);
+  std::cout << "=================================================================\n\n";
+}
+
 }  // namespace
 
 int main() {
@@ -142,6 +193,7 @@ int main() {
   BenchmarkKinematicStep();
   BenchmarkSerialization();
   BenchmarkSensorStateUpdate();
+  BenchmarkMotionTrails();
 
   return 0;
 }
