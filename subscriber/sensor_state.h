@@ -28,6 +28,10 @@ struct SensorState {
 
   /// \brief Updates sensor fix and returns instantaneous velocity in m/s.
   double Update(uint64_t ts, float x, float y) {
+    // Reject non-finite coordinates (NaN/Inf) from untrusted telemetry input
+    if (!std::isfinite(x) || !std::isfinite(y)) {
+      return 0.0;
+    }
     double speed = 0.0;
     if (last_ts > 0 && ts > last_ts) {
       const double dt = static_cast<double>(ts - last_ts) / 1000.0;
