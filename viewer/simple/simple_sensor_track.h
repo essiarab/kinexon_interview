@@ -5,6 +5,7 @@
 #ifndef KINEXON_SIMPLE_SENSOR_TRACK_H_
 #define KINEXON_SIMPLE_SENSOR_TRACK_H_
 
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <deque>
@@ -27,7 +28,9 @@ const cv::Scalar kTextPrimary(255, 255, 255);    ///< Primary high-contrast text
 const cv::Scalar kTextSecondary(200, 200, 200);  ///< Secondary annotations.
 
 inline cv::Scalar GetSensorColor(uint64_t sensor_id) {
-  static const std::vector<cv::Scalar> kColors = {
+  // Performance Optimization: Use std::array instead of std::vector to eliminate
+  // dynamic heap allocations on initialization.
+  static const std::array<cv::Scalar, 16> kColors = {
       cv::Scalar(0, 0, 255),      // S1: Red
       cv::Scalar(255, 140, 0),    // S2: Deep Sky Blue
       cv::Scalar(0, 215, 255),    // S3: Gold

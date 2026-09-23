@@ -35,6 +35,9 @@ class TrackManager {
     Position msg;
     size_t count = 0;
     std::vector<Position> batch;
+    // Pre-allocate capacity to prevent dynamic vector reallocations during telemetry batch
+    // ingestion.
+    batch.reserve(32);
     while (subscriber.Recv(msg, zmq::recv_flags::dontwait)) {
       batch.push_back(std::move(msg));
       ++count;

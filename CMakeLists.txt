@@ -236,7 +236,12 @@ if(BUILD_BENCHMARKS)
   target_include_directories(benchmark_simple PRIVATE
       ${CMAKE_CURRENT_SOURCE_DIR}/generator/simple
       ${CMAKE_CURRENT_SOURCE_DIR}/subscriber
+      ${CMAKE_CURRENT_SOURCE_DIR}/viewer/simple
   )
   target_link_libraries(benchmark_simple PRIVATE kinexon_proto Threads::Threads)
+  if(BUILD_VIEWER)
+    target_include_directories(benchmark_simple PRIVATE ${OpenCV_INCLUDE_DIRS})
+    target_link_libraries(benchmark_simple PRIVATE ${OpenCV_LIBS})
+  endif()
 endif()
 
