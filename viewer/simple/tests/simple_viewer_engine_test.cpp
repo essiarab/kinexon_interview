@@ -487,6 +487,23 @@ TEST(SimpleViewerEngineTest, FailedInteractiveSnapshotDoesNotUpdateLastPath) {
   EXPECT_TRUE(engine.LastSnapshotPath().empty());
 }
 
+TEST(SimpleViewerEngineTest, SaveInteractiveSnapshotActivatesNotice) {
+  SimpleViewConfig config;
+  config.SetSnapshotPath("/tmp/kinexon_interactive_notice_test.png");
+  SimpleViewerEngine engine(config);
+
+  RenderOptions ro_before = engine.GetRenderOptions();
+  EXPECT_FALSE(ro_before.snapshot_notice);
+
+  std::string saved_path = engine.SaveInteractiveSnapshot();
+  EXPECT_EQ(saved_path, "/tmp/kinexon_interactive_notice_test.png");
+
+  RenderOptions ro_after = engine.GetRenderOptions();
+  EXPECT_TRUE(ro_after.snapshot_notice);
+
+  std::remove(saved_path.c_str());
+}
+
 }  // namespace
 }  // namespace simple_viewer
 }  // namespace kinexon
