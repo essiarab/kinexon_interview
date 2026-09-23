@@ -68,9 +68,25 @@ TEST(HudRendererTest, DrawHudOptionsAndRenderOverloads) {
   SimpleViewConfig config;
   cv::Mat canvas = cv::Mat::zeros(config.CanvasHeightPx(), config.CanvasWidthPx(), CV_8UC3);
 
-  // DrawHud with paused, trails, and chevrons combinations
-  EXPECT_NO_THROW(HudRenderer::DrawHud(canvas, 10, config, true, true, true));
-  EXPECT_NO_THROW(HudRenderer::DrawHud(canvas, 10, config, false, false, false));
+  // DrawHud with paused, trails, chevrons, and snapshot notice combinations
+  EXPECT_NO_THROW(HudRenderer::DrawHud(canvas, 10, config, true, true, true, false));
+  EXPECT_NO_THROW(HudRenderer::DrawHud(canvas, 10, config, false, false, false, true));
+}
+
+TEST(HudRendererTest, DrawHudHeaderWithSnapshotNotice) {
+  SimpleViewConfig config;
+  cv::Mat canvas_without = cv::Mat::zeros(config.CanvasHeightPx(), config.CanvasWidthPx(), CV_8UC3);
+  cv::Mat canvas_with = cv::Mat::zeros(config.CanvasHeightPx(), config.CanvasWidthPx(), CV_8UC3);
+
+  HudRenderer::DrawHudHeader(canvas_without, 5, config, false, false);
+  HudRenderer::DrawHudHeader(canvas_with, 5, config, false, true);
+
+  cv::Mat diff;
+  cv::absdiff(canvas_without, canvas_with, diff);
+  cv::Mat gray;
+  cv::cvtColor(diff, gray, cv::COLOR_BGR2GRAY);
+
+  EXPECT_GT(cv::countNonZero(gray), 0);
 }
 
 }  // namespace

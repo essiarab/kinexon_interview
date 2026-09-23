@@ -72,7 +72,12 @@ class SimpleViewerEngine {
 
   /// \brief Returns atomic snapshot of current rendering toggles.
   [[nodiscard]] RenderOptions GetRenderOptions() const noexcept {
-    return {show_trails_.load(), paused_.load(), show_chevrons_.load()};
+    bool has_notice = false;
+    if (snapshot_notice_ticks_.load() > 0) {
+      has_notice = true;
+      --snapshot_notice_ticks_;
+    }
+    return {show_trails_.load(), paused_.load(), show_chevrons_.load(), has_notice};
   }
 
   /// \brief Renders all visual layers (pitch, trails, athletes, HUD) to canvas.
@@ -145,6 +150,7 @@ class SimpleViewerEngine {
       return {};
     }
     last_snapshot_path_ = path;
+    snapshot_notice_ticks_.store(45);
     std::cout << "[SimpleViewer] Interactive snapshot saved to " << path << "\n";
     return path;
   }
@@ -309,6 +315,7 @@ class SimpleViewerEngine {
   std::atomic<bool> paused_{false};
   std::atomic<bool> show_trails_{true};
   std::atomic<bool> show_chevrons_{true};
+  mutable std::atomic<int> snapshot_notice_ticks_{0};
   std::string last_snapshot_path_;
   friend class kinexon::ScopedEngineRun<SimpleViewerEngine>;
 };

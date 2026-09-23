@@ -29,6 +29,7 @@ inline const cv::Scalar kLiveGreen{80, 220, 100};
 inline const cv::Scalar kLiveGlow{40, 110, 50};
 inline const cv::Scalar kPausedAmber{0, 215, 255};
 inline const cv::Scalar kPausedGlow{0, 107, 127};
+inline const cv::Scalar kSnapshotCyan{255, 220, 80};
 constexpr double kBarAlpha = 0.78;
 }  // namespace HudTheme
 
@@ -56,7 +57,7 @@ class HudRenderer {
 
   /// \brief Renders the top HUD header banner with status pill and stadium metadata.
   static void DrawHudHeader(cv::Mat& canvas, size_t active_sensors, const SimpleViewConfig& config,
-                            bool is_paused = false) {
+                            bool is_paused = false, bool snapshot_notice = false) {
     int bar_x = std::max(10, config.MarginPx() - 10);
     int bar_w = config.CanvasWidthPx() - 2 * bar_x;
     cv::Rect header_box(bar_x, 6, bar_w, 28);
@@ -77,6 +78,13 @@ class HudRenderer {
                                      config.StadiumName(), active_sensors);
     cv::putText(canvas, header, cv::Point(bar_x + 82, 24), cv::FONT_HERSHEY_SIMPLEX, 0.40,
                 Palette::kTextPrimary, 1, cv::LINE_AA);
+
+    if (snapshot_notice) {
+      std::string notice = "[SNAP SAVED]";
+      int notice_x = bar_x + bar_w - 95;
+      cv::putText(canvas, notice, cv::Point(notice_x, 24), cv::FONT_HERSHEY_SIMPLEX, 0.38,
+                  HudTheme::kSnapshotCyan, 1, cv::LINE_AA);
+    }
   }
 
   /// \brief Renders the bottom HUD footer bar with the interactive key controls legend.
@@ -98,8 +106,9 @@ class HudRenderer {
 
   /// \brief Composite HUD rendering function.
   static void DrawHud(cv::Mat& canvas, size_t active_sensors, const SimpleViewConfig& config,
-                      bool is_paused = false, bool show_trails = true, bool show_chevrons = true) {
-    DrawHudHeader(canvas, active_sensors, config, is_paused);
+                      bool is_paused = false, bool show_trails = true, bool show_chevrons = true,
+                      bool snapshot_notice = false) {
+    DrawHudHeader(canvas, active_sensors, config, is_paused, snapshot_notice);
     DrawHudFooter(canvas, config, show_trails, show_chevrons);
   }
 
