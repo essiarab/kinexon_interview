@@ -5,11 +5,11 @@
 #ifndef KINEXON_SIMPLE_SENSOR_TRACK_H_
 #define KINEXON_SIMPLE_SENSOR_TRACK_H_
 
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <deque>
 #include <opencv2/core.hpp>
-#include <vector>
 
 #include "position.pb.h"
 
@@ -27,7 +27,7 @@ const cv::Scalar kTextPrimary(255, 255, 255);    ///< Primary high-contrast text
 const cv::Scalar kTextSecondary(200, 200, 200);  ///< Secondary annotations.
 
 inline cv::Scalar GetSensorColor(uint64_t sensor_id) {
-  static const std::vector<cv::Scalar> kColors = {
+  static const std::array<cv::Scalar, 16> kColors = {
       cv::Scalar(0, 0, 255),      // S1: Red
       cv::Scalar(255, 140, 0),    // S2: Deep Sky Blue
       cv::Scalar(0, 215, 255),    // S3: Gold
@@ -77,23 +77,23 @@ class SimpleSensorTrack {
     uint64_t prev_ts = timestamp_ms_;
 
     sensor_id_ = msg.sensorid();
+    color_ = Palette::GetSensorColor(sensor_id_);
     x_ = msg.position_m().x_m();
     y_ = msg.position_m().y_m();
     z_ = msg.position_m().z_m();
     timestamp_ms_ = msg.has_timestamp_ms() ? msg.timestamp_ms() : 0;
-    color_ = Palette::GetSensorColor(sensor_id_);
 
     if (prev_ts > 0 && timestamp_ms_ > prev_ts) {
-      double dt = static_cast<double>(timestamp_ms_ - prev_ts) / 1000.0;
-      // Fast Euclidean distance calculation using std::sqrt instead of std::hypot overhead.
-      const auto dx = static_cast<double>(x_ - prev_x);
-      const auto dy = static_cast<double>(y_ - prev_y);
-      double dist = std::sqrt(dx * dx + dy * dy);
-      speed_mps_ = dist / dt;
-      if (dist > 0.005) {
-        vx_ = static_cast<float>(dx / dt);
-        vy_ = static_cast<float>(dy / dt);
-        heading_rad_ = std::atan2(static_cast<float>(dy), static_cast<float>(dx));
+      // Use single-precision float arithmetic matching sensor input data types.
+      const float dt = static_cast<float>(timestamp_ms_ - prev_ts) * 0.001f;
+      const float dx = x_ - prev_x;
+      const float dy = y_ - prev_y;
+      const float dist = std::sqrt(dx * dx + dy * dy);
+      speed_mps_ = static_cast<double>(dist / dt);
+      if (dist > 0.005f) {
+        vx_ = dx / dt;
+        vy_ = dy / dt;
+        heading_rad_ = std::atan2(dy, dx);
         has_heading_ = true;
       }
     }
