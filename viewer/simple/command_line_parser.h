@@ -74,9 +74,9 @@ class CommandLineParser {
           } else if (norm_arg == "--snapshot") {
             config.SetSnapshotPath(value);
           } else if (norm_arg == "--frames") {
-            config.SetSnapshotFrames(ParseStrict<int>(value));
+            config.SetSnapshotFrames(ParsePositiveInt(value));
           } else if (norm_arg == "--duration" || norm_arg == "--snapshot-duration") {
-            config.SetSnapshotDurationS(ParseStrict<float>(value));
+            config.SetSnapshotDurationS(ParseNonNegativeFloat(value));
           } else if (norm_arg == "-l" || norm_arg == "--length" || norm_arg == "--field-length") {
             // SetDimensions re-derives the stadium flag/name so custom geometry is never
             // rendered with a mismatched preset. Later options override earlier ones.
@@ -122,11 +122,29 @@ class CommandLineParser {
     return value;
   }
 
+  /// \brief Parses a strictly positive integer, throwing std::invalid_argument otherwise.
+  static int ParsePositiveInt(const std::string& text) {
+    const auto value = ParseStrict<int>(text);
+    if (value <= 0) {
+      throw std::invalid_argument("expected a positive integer");
+    }
+    return value;
+  }
+
   /// \brief Parses a finite, strictly positive float, throwing std::invalid_argument otherwise.
   static float ParsePositive(const std::string& text) {
     const auto value = ParseStrict<float>(text);
     if (!std::isfinite(value) || value <= 0.0f) {
       throw std::invalid_argument("expected a positive value");
+    }
+    return value;
+  }
+
+  /// \brief Parses a finite, non-negative float, throwing std::invalid_argument otherwise.
+  static float ParseNonNegativeFloat(const std::string& text) {
+    const auto value = ParseStrict<float>(text);
+    if (!std::isfinite(value) || value < 0.0f) {
+      throw std::invalid_argument("expected a non-negative finite value");
     }
     return value;
   }
