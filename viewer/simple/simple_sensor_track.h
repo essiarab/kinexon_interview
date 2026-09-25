@@ -84,16 +84,16 @@ class SimpleSensorTrack {
     color_ = Palette::GetSensorColor(sensor_id_);
 
     if (prev_ts > 0 && timestamp_ms_ > prev_ts) {
-      double dt = static_cast<double>(timestamp_ms_ - prev_ts) / 1000.0;
-      // Fast Euclidean distance calculation using std::sqrt instead of std::hypot overhead.
-      const auto dx = static_cast<double>(x_ - prev_x);
-      const auto dy = static_cast<double>(y_ - prev_y);
-      double dist = std::sqrt(dx * dx + dy * dy);
-      speed_mps_ = dist / dt;
-      if (dist > 0.005) {
-        vx_ = static_cast<float>(dx / dt);
-        vy_ = static_cast<float>(dy / dt);
-        heading_rad_ = std::atan2(static_cast<float>(dy), static_cast<float>(dx));
+      // Optimized: inverse dt multiplication and single-precision Euclidean distance calculation.
+      const float inv_dt = 1000.0f / static_cast<float>(timestamp_ms_ - prev_ts);
+      const float dx = x_ - prev_x;
+      const float dy = y_ - prev_y;
+      const float dist = std::sqrt(dx * dx + dy * dy);
+      speed_mps_ = static_cast<double>(dist * inv_dt);
+      if (dist > 0.005f) {
+        vx_ = dx * inv_dt;
+        vy_ = dy * inv_dt;
+        heading_rad_ = std::atan2(dy, dx);
         has_heading_ = true;
       }
     }
