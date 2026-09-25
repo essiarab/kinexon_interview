@@ -223,6 +223,7 @@ TEST(SimpleViewerEngineTest, ConfigAndTracksAccessors) {
   EXPECT_TRUE(ro.show_trails);
   EXPECT_FALSE(ro.is_paused);
   EXPECT_TRUE(ro.show_chevrons);
+  EXPECT_FALSE(ro.show_help);
 
   cv::Mat dummy_frame(10, 10, CV_8UC3);
   ViewerWindow::EnsureDimensions({ws.width, ws.height, ws.title}, ws.title, dummy_frame);
@@ -397,6 +398,16 @@ TEST(SimpleViewerEngineTest, InteractiveHotkeysAndProcessKey) {
   EXPECT_FALSE(engine.ShowChevrons());
   engine.ToggleChevrons();
   EXPECT_TRUE(engine.ShowChevrons());
+
+  // 'h' and 'H' toggle help modal
+  EXPECT_FALSE(engine.ProcessKey('h'));
+  EXPECT_TRUE(engine.ShowHelp());
+  EXPECT_FALSE(engine.ProcessKey('H'));
+  EXPECT_FALSE(engine.ShowHelp());
+  engine.SetShowHelp(true);
+  EXPECT_TRUE(engine.ShowHelp());
+  engine.ToggleHelp();
+  EXPECT_FALSE(engine.ShowHelp());
 
   // '1', '2', '3' switch pitch
   EXPECT_FALSE(engine.ProcessKey('2'));

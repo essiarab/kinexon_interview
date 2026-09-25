@@ -27,6 +27,8 @@ TEST(InputControllerTest, ToggleActions) {
   EXPECT_EQ(InputController::Translate('T'), ViewerAction::kToggleTrails);
   EXPECT_EQ(InputController::Translate('c'), ViewerAction::kToggleChevrons);
   EXPECT_EQ(InputController::Translate('C'), ViewerAction::kToggleChevrons);
+  EXPECT_EQ(InputController::Translate('h'), ViewerAction::kToggleHelp);
+  EXPECT_EQ(InputController::Translate('H'), ViewerAction::kToggleHelp);
 }
 
 TEST(InputControllerTest, PitchSwitchActions) {

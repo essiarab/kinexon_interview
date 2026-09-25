@@ -17,6 +17,7 @@ enum class ViewerAction : std::uint8_t {
   kTogglePause,
   kToggleTrails,
   kToggleChevrons,
+  kToggleHelp,
   kSwitchPitchStandard,
   kSwitchPitchFifa,
   kSwitchPitchNba,
@@ -63,6 +64,9 @@ class InputController {
       case 'c':
       case 'C':
         return ViewerAction::kToggleChevrons;
+      case 'h':
+      case 'H':
+        return ViewerAction::kToggleHelp;
       case '1':
       case '&':   // AZERTY unshifted '1'
       case 0xB1:  // Legacy truncated Numpad 1 (0xFFB1 & 0xFF)
