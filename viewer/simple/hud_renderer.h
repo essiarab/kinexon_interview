@@ -6,6 +6,7 @@
 #define KINEXON_SIMPLE_HUD_RENDERER_H_
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <format>
 #include <opencv2/core.hpp>
@@ -89,18 +90,54 @@ class HudRenderer {
     DrawTranslucentBar(canvas, footer_box, HudTheme::kBarBackdrop, HudTheme::kBarAlpha);
 
     std::string keys_legend = std::format(
-        "Hotkeys: [Space] Pause | [C] Chevrons ({}) | [T] Trails ({}) | [1/P] Std [2/F] FIFA [3/N] "
+        "Hotkeys: [Space] Pause | [C] Chevrons ({}) | [T] Trails ({}) | [H] Help | [1/P] Std [2/F] "
+        "FIFA [3/N] "
         "NBA | [S] Snap | [Q] Quit",
         show_chevrons ? "ON" : "OFF", show_trails ? "ON" : "OFF");
     cv::putText(canvas, keys_legend, cv::Point(bar_x + 12, bottom_bar_y + 16),
                 cv::FONT_HERSHEY_SIMPLEX, 0.35, Palette::kTextSecondary, 1, cv::LINE_AA);
   }
 
+  /// \brief Renders an interactive help modal overlay with key control descriptions.
+  static void DrawHelpOverlay(cv::Mat& canvas, const SimpleViewConfig& config) {
+    cv::Point center = config.ToScreen(config.FieldLengthM() / 2.0f, config.FieldWidthM() / 2.0f);
+
+    const std::array<std::string, 8> lines = {
+        "--- Keyboard Shortcuts ---",
+        "[Space]     : Pause / Resume Simulation",
+        "[C]         : Toggle Velocity Chevrons",
+        "[T]         : Toggle Motion Trails",
+        "[1 / P]     : Standard Pitch Layout",
+        "[2 / F]     : FIFA Official Pitch Layout",
+        "[3 / N]     : NBA Basketball Court Layout",
+        "[S] Snap    : Save Interactive Snapshot  |  [Q / Esc] Quit",
+    };
+
+    int box_w = 420;
+    int line_h = 22;
+    int box_h = static_cast<int>(lines.size()) * line_h + 24;
+    cv::Rect box(center.x - box_w / 2, center.y - box_h / 2, box_w, box_h);
+
+    DrawTranslucentBar(canvas, box, HudTheme::kBarBackdrop, 0.90);
+
+    int start_y = box.y + 24;
+    for (size_t i = 0; i < lines.size(); ++i) {
+      cv::Scalar color = (i == 0) ? Palette::kTextPrimary : Palette::kTextSecondary;
+      double scale = (i == 0) ? 0.45 : 0.38;
+      cv::putText(canvas, lines[i], cv::Point(box.x + 20, start_y + static_cast<int>(i) * line_h),
+                  cv::FONT_HERSHEY_SIMPLEX, scale, color, 1, cv::LINE_AA);
+    }
+  }
+
   /// \brief Composite HUD rendering function.
   static void DrawHud(cv::Mat& canvas, size_t active_sensors, const SimpleViewConfig& config,
-                      bool is_paused = false, bool show_trails = true, bool show_chevrons = true) {
+                      bool is_paused = false, bool show_trails = true, bool show_chevrons = true,
+                      bool show_help = false) {
     DrawHudHeader(canvas, active_sensors, config, is_paused);
     DrawHudFooter(canvas, config, show_trails, show_chevrons);
+    if (show_help) {
+      DrawHelpOverlay(canvas, config);
+    }
   }
 
   /// \brief Renders empty-state placeholder card when no telemetry packets have been received.
