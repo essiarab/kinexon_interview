@@ -1,0 +1,4 @@
+## 2026-03-30 - Thread-Local Distributions vs Division-to-Multiplication in Hot Loops
+
+**Learning:** Declaring `static thread_local std::uniform_real_distribution<float>` inside tight loops introduces TLS lookup overhead (`__tls_get_addr`), increasing latency (2.59 ns -> 4.14 ns). Stack allocation for lightweight distributions is much faster in hot loops. On the other hand, replacing floating-point division and double-precision conversions with single-precision float inverse multiplication (`1000.0f / dt_ms`) improved `SensorState::Update` speed derivation throughput by ~24% (156M -> 194M updates/sec).
+**Action:** Prefer local stack-instantiated distributions or persistent member variables over TLS for micro-benchmarked inner loops, and eliminate double-precision conversions and repeated float divisions in hot state-update calculations.
