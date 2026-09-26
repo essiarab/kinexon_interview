@@ -142,6 +142,12 @@ TEST(CommandLineParserTest, RejectsInvalidNumbers) {
   EXPECT_TRUE(ParseArgs({"simple_viewer", "--frames", "3x"}).Error());
   EXPECT_TRUE(ParseArgs({"simple_viewer", "--width", "0"}).Error());
   EXPECT_TRUE(ParseArgs({"simple_viewer", "--length", "-5"}).Error());
+  EXPECT_TRUE(ParseArgs({"simple_viewer", "--frames", "0"}).Error());
+  EXPECT_TRUE(ParseArgs({"simple_viewer", "--frames", "-5"}).Error());
+  EXPECT_TRUE(ParseArgs({"simple_viewer", "--duration", "0"}).Error());
+  EXPECT_TRUE(ParseArgs({"simple_viewer", "--duration", "-2.5"}).Error());
+  EXPECT_TRUE(ParseArgs({"simple_viewer", "--duration", "nan"}).Error());
+  EXPECT_TRUE(ParseArgs({"simple_viewer", "--duration", "inf"}).Error());
 }
 
 TEST(CommandLineParserTest, PrintUsageListsOptions) {

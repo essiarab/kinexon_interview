@@ -74,9 +74,13 @@ class CommandLineParser {
           } else if (norm_arg == "--snapshot") {
             config.SetSnapshotPath(value);
           } else if (norm_arg == "--frames") {
-            config.SetSnapshotFrames(ParseStrict<int>(value));
+            // Security: Enforce strict positive validation to prevent invalid/negative frame counts
+            // from bypassing CLI argument validation.
+            config.SetSnapshotFrames(ParsePositiveInt(value));
           } else if (norm_arg == "--duration" || norm_arg == "--snapshot-duration") {
-            config.SetSnapshotDurationS(ParseStrict<float>(value));
+            // Security: Enforce finite strictly positive validation to reject non-finite (NaN/Inf)
+            // or negative/zero values.
+            config.SetSnapshotDurationS(ParsePositive(value));
           } else if (norm_arg == "-l" || norm_arg == "--length" || norm_arg == "--field-length") {
             // SetDimensions re-derives the stadium flag/name so custom geometry is never
             // rendered with a mismatched preset. Later options override earlier ones.
@@ -118,6 +122,15 @@ class CommandLineParser {
     }
     if (consumed != text.size()) {
       throw std::invalid_argument("trailing characters in numeric argument");
+    }
+    return value;
+  }
+
+  /// \brief Parses a strictly positive integer, throwing std::invalid_argument otherwise.
+  static int ParsePositiveInt(const std::string& text) {
+    const auto value = ParseStrict<int>(text);
+    if (value <= 0) {
+      throw std::invalid_argument("expected a positive integer");
     }
     return value;
   }
