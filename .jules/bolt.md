@@ -1,0 +1,3 @@
+## 2026-03-30 - Reuse Protobuf Message Instances Across Non-Blocking Socket Receives
+**Learning:** Moving a Protobuf message instance in C++ (`std::move(msg)`) transfers its heap-allocated sub-objects and internal storage, leaving the source object in a moved-from state. Passing a moved-from Protobuf instance repeatedly to `ParseFromArray` or ZeroMQ `Recv` forces Protobuf to re-allocate sub-message objects on every single read, degrading throughput.
+**Action:** Reuse a single persistent Protobuf message instance without `std::move` across stream drainage loops to allow Protobuf to reuse internal heap buffers with zero allocations.
