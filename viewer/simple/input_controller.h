@@ -20,7 +20,8 @@ enum class ViewerAction : std::uint8_t {
   kSwitchPitchStandard,
   kSwitchPitchFifa,
   kSwitchPitchNba,
-  kSaveSnapshot
+  kSaveSnapshot,
+  kToggleHelp
 };
 
 /// \brief Pure controller translating raw key codes to viewer actions.
@@ -86,6 +87,10 @@ class InputController {
       case 's':
       case 'S':
         return ViewerAction::kSaveSnapshot;
+      case 'h':
+      case 'H':
+      case '?':
+        return ViewerAction::kToggleHelp;
       default:
         return ViewerAction::kNone;
     }
