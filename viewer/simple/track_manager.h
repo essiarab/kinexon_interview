@@ -34,16 +34,15 @@ class TrackManager {
   size_t Drain(ZmqSubscriber& subscriber) {
     Position msg;
     size_t count = 0;
-    std::vector<Position> batch;
+
+    // Performance Optimization: Acquire the mutex once during stream drainage and reuse a single
+    // Position protobuf instance across non-blocking receives. Avoiding std::move on msg prevents
+    // Protobuf from deallocating internal heap sub-messages, eliminating dynamic allocations and
+    // per-packet lock acquisition overhead during high-frequency ingestion.
+    std::lock_guard<std::mutex> lock(mutex_);
     while (subscriber.Recv(msg, zmq::recv_flags::dontwait)) {
-      batch.push_back(std::move(msg));
+      tracks_[msg.sensorid()].Update(msg);
       ++count;
-    }
-    if (!batch.empty()) {
-      std::lock_guard<std::mutex> lock(mutex_);
-      for (const auto& pos : batch) {
-        tracks_[pos.sensorid()].Update(pos);
-      }
     }
     return count;
   }
