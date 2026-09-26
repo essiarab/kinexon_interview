@@ -1,0 +1,3 @@
+## 2026-03-31 - OpenCV GUI Hotkey Accessibility and Help Overlays
+**Learning:** In desktop visualizer interfaces without traditional GUI menus, hotkey discoverability is a major accessibility barrier for users. Providing a floating help modal overlay triggered by standard help keys ('H' and '?') significantly improves interface usability without cluttering active telemetry viewports.
+**Action:** When working on CLI/desktop canvas renderers, always include an interactive help overlay shortcut ('H' / '?') in the HUD footer legend and render standard modal overlays with high-contrast backdrop translucency.

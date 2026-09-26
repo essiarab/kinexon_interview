@@ -72,7 +72,7 @@ class SimpleViewerEngine {
 
   /// \brief Returns atomic snapshot of current rendering toggles.
   [[nodiscard]] RenderOptions GetRenderOptions() const noexcept {
-    return {show_trails_.load(), paused_.load(), show_chevrons_.load()};
+    return {show_trails_.load(), paused_.load(), show_chevrons_.load(), show_help_.load()};
   }
 
   /// \brief Renders all visual layers (pitch, trails, athletes, HUD) to canvas.
@@ -118,6 +118,11 @@ class SimpleViewerEngine {
   [[nodiscard]] bool ShowChevrons() const noexcept { return show_chevrons_.load(); }
   void SetShowChevrons(bool show) noexcept { show_chevrons_.store(show); }
   void ToggleChevrons() noexcept { show_chevrons_.store(!show_chevrons_.load()); }
+
+  /// \brief Queries whether the help overlay modal is visible.
+  [[nodiscard]] bool ShowHelp() const noexcept { return show_help_.load(); }
+  void SetShowHelp(bool show) noexcept { show_help_.store(show); }
+  void ToggleHelp() noexcept { show_help_.store(!show_help_.load()); }
 
   /// \brief Queries whether the interactive window loop has completed setup.
   [[nodiscard]] bool IsInteractiveReady() const noexcept { return interactive_ready_.load(); }
@@ -218,6 +223,10 @@ class SimpleViewerEngine {
         ToggleChevrons();
         std::cout << "[SimpleViewer] Chevrons " << (show_chevrons_.load() ? "ON" : "OFF") << "\n";
         return false;
+      case ViewerAction::kToggleHelp:
+        ToggleHelp();
+        std::cout << "[SimpleViewer] Help overlay " << (show_help_.load() ? "ON" : "OFF") << "\n";
+        return false;
       case ViewerAction::kSwitchPitchStandard:
         SwitchPitch(StadiumType::kStandard);
         return false;
@@ -251,7 +260,8 @@ class SimpleViewerEngine {
     std::cout << "[SimpleViewer] Listening on " << initial.endpoint << "\n"
               << "[SimpleViewer] Pitch: " << initial.length_m << "x" << initial.width_m
               << "m | Resolution: " << initial.width << "x" << initial.height << "\n"
-              << "[SimpleViewer] Hotkeys: [Space] Pause | [C] Chevrons | [T] Trails | [1/P] Std "
+              << "[SimpleViewer] Hotkeys: [H] Help | [Space] Pause | [C] Chevrons | [T] Trails | "
+                 "[1/P] Std "
                  "[2/F] FIFA [3/N] NBA | [S] Snap | [Q] Quit\n";
 
     interactive_ready_.store(true);
@@ -309,6 +319,7 @@ class SimpleViewerEngine {
   std::atomic<bool> paused_{false};
   std::atomic<bool> show_trails_{true};
   std::atomic<bool> show_chevrons_{true};
+  std::atomic<bool> show_help_{false};
   std::string last_snapshot_path_;
   friend class kinexon::ScopedEngineRun<SimpleViewerEngine>;
 };
