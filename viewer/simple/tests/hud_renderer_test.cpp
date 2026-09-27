@@ -73,6 +73,17 @@ TEST(HudRendererTest, DrawHudOptionsAndRenderOverloads) {
   EXPECT_NO_THROW(HudRenderer::DrawHud(canvas, 10, config, false, false, false));
 }
 
+TEST(HudRendererTest, DrawEmptyStateRendersRadarAndGuidanceText) {
+  SimpleViewConfig config;
+  cv::Mat canvas = cv::Mat::zeros(config.CanvasHeightPx(), config.CanvasWidthPx(), CV_8UC3);
+
+  HudRenderer::DrawEmptyState(canvas, config);
+
+  cv::Mat gray;
+  cv::cvtColor(canvas, gray, cv::COLOR_BGR2GRAY);
+  EXPECT_GT(cv::countNonZero(gray), 500);
+}
+
 }  // namespace
 }  // namespace simple_viewer
 }  // namespace kinexon
