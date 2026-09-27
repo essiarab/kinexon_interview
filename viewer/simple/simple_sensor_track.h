@@ -45,7 +45,8 @@ inline cv::Scalar GetSensorColor(uint64_t sensor_id) {
       cv::Scalar(60, 180, 75),    // S15: Grass Green
       cv::Scalar(70, 240, 240)    // S16: Aqua
   };
-  return kColors[(sensor_id - 1) % kColors.size()];
+  const size_t index = (sensor_id > 0 ? static_cast<size_t>(sensor_id - 1) : 0) % kColors.size();
+  return kColors[index];
 }
 }  // namespace Palette
 
@@ -69,6 +70,10 @@ class SimpleSensorTrack {
 
   void Update(const Position& msg) {
     if (!msg.has_position_m()) {
+      return;
+    }
+    const auto& pos = msg.position_m();
+    if (!std::isfinite(pos.x_m()) || !std::isfinite(pos.y_m()) || !std::isfinite(pos.z_m())) {
       return;
     }
 

@@ -47,7 +47,11 @@ struct SensorState {
     if (!msg.has_position_m()) {
       return 0.0;
     }
-    return Update(msg.timestamp_ms(), msg.position_m().x_m(), msg.position_m().y_m());
+    const auto& pos = msg.position_m();
+    if (!std::isfinite(pos.x_m()) || !std::isfinite(pos.y_m()) || !std::isfinite(pos.z_m())) {
+      return 0.0;
+    }
+    return Update(msg.timestamp_ms(), pos.x_m(), pos.y_m());
   }
 };
 

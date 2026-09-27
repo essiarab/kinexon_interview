@@ -6,6 +6,7 @@
 
 #include <cmath>
 #include <gtest/gtest.h>
+#include <limits>
 
 #include "position.pb.h"
 #include "simple_view_config.h"
@@ -226,6 +227,52 @@ TEST(SimpleSensorTrackTest, HeadingAndVelocityDerivation) {
   track.SetVelocity(2.5f, -1.5f);
   EXPECT_FLOAT_EQ(track.Vx(), 2.5f);
   EXPECT_FLOAT_EQ(track.Vy(), -1.5f);
+}
+
+TEST(SimpleSensorTrackTest, RejectsNonFinitePositionData) {
+  SimpleSensorTrack track;
+
+  Position msg_init;
+  msg_init.set_sensorid(5);
+  msg_init.set_timestamp_ms(1000);
+  msg_init.mutable_position_m()->set_x_m(12.0f);
+  msg_init.mutable_position_m()->set_y_m(24.0f);
+  msg_init.mutable_position_m()->set_z_m(1.5f);
+  track.Update(msg_init);
+
+  EXPECT_FLOAT_EQ(track.X(), 12.0f);
+  EXPECT_FLOAT_EQ(track.Y(), 24.0f);
+  EXPECT_EQ(track.Trail().size(), 1ULL);
+
+  Position msg_nan;
+  msg_nan.set_sensorid(5);
+  msg_nan.set_timestamp_ms(1100);
+  msg_nan.mutable_position_m()->set_x_m(std::numeric_limits<float>::quiet_NaN());
+  msg_nan.mutable_position_m()->set_y_m(25.0f);
+  msg_nan.mutable_position_m()->set_z_m(1.5f);
+  track.Update(msg_nan);
+
+  EXPECT_FLOAT_EQ(track.X(), 12.0f);
+  EXPECT_FLOAT_EQ(track.Y(), 24.0f);
+  EXPECT_EQ(track.Trail().size(), 1ULL);
+
+  Position msg_inf;
+  msg_inf.set_sensorid(5);
+  msg_inf.set_timestamp_ms(1200);
+  msg_inf.mutable_position_m()->set_x_m(13.0f);
+  msg_inf.mutable_position_m()->set_y_m(std::numeric_limits<float>::infinity());
+  msg_inf.mutable_position_m()->set_z_m(1.5f);
+  track.Update(msg_inf);
+
+  EXPECT_FLOAT_EQ(track.X(), 12.0f);
+  EXPECT_FLOAT_EQ(track.Y(), 24.0f);
+  EXPECT_EQ(track.Trail().size(), 1ULL);
+}
+
+TEST(SimpleSensorTrackTest, SensorIdZeroHandledSafely) {
+  SimpleSensorTrack track(0);
+  EXPECT_EQ(track.SensorId(), 0ULL);
+  EXPECT_NO_THROW((void)Palette::GetSensorColor(0));
 }
 
 }  // namespace
