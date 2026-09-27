@@ -109,13 +109,16 @@ class HudRenderer {
 
     std::string line1 = "Waiting for telemetry feed...";
     std::string line2 = std::format("Listening on {}", config.Endpoint());
+    std::string line3 = "Ensure data publisher or generator is active";
 
     int baseline = 0;
     cv::Size size1 = cv::getTextSize(line1, cv::FONT_HERSHEY_SIMPLEX, 0.48, 1, &baseline);
     cv::Size size2 = cv::getTextSize(line2, cv::FONT_HERSHEY_SIMPLEX, 0.38, 1, &baseline);
+    cv::Size size3 = cv::getTextSize(line3, cv::FONT_HERSHEY_SIMPLEX, 0.35, 1, &baseline);
 
-    int box_w = std::max(size1.width, size2.width) + 36;
-    int box_h = 60;
+    int max_text_w = std::max({size1.width, size2.width, size3.width});
+    int box_w = max_text_w + 40;
+    int box_h = 96;
     cv::Rect box(center.x - box_w / 2, center.y - box_h / 2, box_w, box_h);
 
     cv::Mat overlay;
@@ -124,10 +127,18 @@ class HudRenderer {
     cv::rectangle(overlay, box, Palette::kWhiteLines, 1, cv::LINE_AA);
     cv::addWeighted(overlay, 0.75, canvas, 0.25, 0, canvas);
 
-    cv::putText(canvas, line1, cv::Point(center.x - size1.width / 2, center.y - 6),
+    // Visual radar icon badge above text
+    cv::Point icon_center(center.x, center.y - 25);
+    cv::circle(canvas, icon_center, 12, HudTheme::kPausedGlow, 1, cv::LINE_AA);
+    cv::circle(canvas, icon_center, 7, HudTheme::kPausedAmber, 1, cv::LINE_AA);
+    cv::circle(canvas, icon_center, 3, HudTheme::kPausedAmber, -1, cv::LINE_AA);
+
+    cv::putText(canvas, line1, cv::Point(center.x - size1.width / 2, center.y - 1),
                 cv::FONT_HERSHEY_SIMPLEX, 0.48, Palette::kTextPrimary, 1, cv::LINE_AA);
     cv::putText(canvas, line2, cv::Point(center.x - size2.width / 2, center.y + 16),
                 cv::FONT_HERSHEY_SIMPLEX, 0.38, Palette::kTextSecondary, 1, cv::LINE_AA);
+    cv::putText(canvas, line3, cv::Point(center.x - size3.width / 2, center.y + 32),
+                cv::FONT_HERSHEY_SIMPLEX, 0.35, HudTheme::kPausedAmber, 1, cv::LINE_AA);
   }
 };
 
