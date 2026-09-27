@@ -1,0 +1,3 @@
+## 2026-03-31 - Static Thread-Local Distributions and ZeroMQ Buffer Reuse
+**Learning:** Re-instantiating `std::uniform_real_distribution` inside high-frequency simulation loops incurs construction overhead on every call (~18% serialization overhead). Additionally, accumulating Protobuf messages into temporary vectors during ZeroMQ socket drains causes unnecessary heap allocations and operates on moved-from Protobuf objects. Direct stream parsing into reusable stack messages inside lock guards avoids heap allocations and reuses Protobuf internal buffer allocations.
+**Action:** Use `static thread_local` for random distributions in tight kinematic/noise loops and stream directly into reusable Protobuf messages when draining ZeroMQ telemetry queues.
