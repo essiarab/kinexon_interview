@@ -37,7 +37,7 @@ class ZmqSubscriber {
     if (!res.has_value()) {
       return false;
     }
-    return msg.ParseFromArray(raw.data(), static_cast<int>(raw.size()));
+    return msg.ParseFromArray(raw.data(), static_cast<int>(raw.size())) && msg.IsInitialized();
   }
 
   zmq::socket_t& RawSocket() { return sub_; }
