@@ -56,7 +56,7 @@ class HudRenderer {
 
   /// \brief Renders the top HUD header banner with status pill and stadium metadata.
   static void DrawHudHeader(cv::Mat& canvas, size_t active_sensors, const SimpleViewConfig& config,
-                            bool is_paused = false) {
+                            bool is_paused = false, const std::string& notification = "") {
     int bar_x = std::max(10, config.MarginPx() - 10);
     int bar_w = config.CanvasWidthPx() - 2 * bar_x;
     cv::Rect header_box(bar_x, 6, bar_w, 28);
@@ -77,6 +77,18 @@ class HudRenderer {
                                      config.StadiumName(), active_sensors);
     cv::putText(canvas, header, cv::Point(bar_x + 82, 24), cv::FONT_HERSHEY_SIMPLEX, 0.40,
                 Palette::kTextPrimary, 1, cv::LINE_AA);
+
+    if (!notification.empty()) {
+      int baseline = 0;
+      cv::Size notif_size =
+          cv::getTextSize(notification, cv::FONT_HERSHEY_SIMPLEX, 0.38, 1, &baseline);
+      int notif_x = bar_x + bar_w - notif_size.width - 12;
+      cv::Rect notif_pill(notif_x - 6, 9, notif_size.width + 12, 22);
+      cv::rectangle(canvas, notif_pill, HudTheme::kLiveGlow, -1, cv::LINE_AA);
+      cv::rectangle(canvas, notif_pill, HudTheme::kLiveGreen, 1, cv::LINE_AA);
+      cv::putText(canvas, notification, cv::Point(notif_x, 24), cv::FONT_HERSHEY_SIMPLEX, 0.38,
+                  Palette::kTextPrimary, 1, cv::LINE_AA);
+    }
   }
 
   /// \brief Renders the bottom HUD footer bar with the interactive key controls legend.
@@ -98,8 +110,9 @@ class HudRenderer {
 
   /// \brief Composite HUD rendering function.
   static void DrawHud(cv::Mat& canvas, size_t active_sensors, const SimpleViewConfig& config,
-                      bool is_paused = false, bool show_trails = true, bool show_chevrons = true) {
-    DrawHudHeader(canvas, active_sensors, config, is_paused);
+                      bool is_paused = false, bool show_trails = true, bool show_chevrons = true,
+                      const std::string& notification = "") {
+    DrawHudHeader(canvas, active_sensors, config, is_paused, notification);
     DrawHudFooter(canvas, config, show_trails, show_chevrons);
   }
 

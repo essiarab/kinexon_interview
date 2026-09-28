@@ -73,6 +73,22 @@ TEST(HudRendererTest, DrawHudOptionsAndRenderOverloads) {
   EXPECT_NO_THROW(HudRenderer::DrawHud(canvas, 10, config, false, false, false));
 }
 
+TEST(HudRendererTest, DrawHudRendersNotificationPill) {
+  SimpleViewConfig config;
+  cv::Mat canvas1 = cv::Mat::zeros(config.CanvasHeightPx(), config.CanvasWidthPx(), CV_8UC3);
+  cv::Mat canvas2 = cv::Mat::zeros(config.CanvasHeightPx(), config.CanvasWidthPx(), CV_8UC3);
+
+  HudRenderer::DrawHudHeader(canvas1, 5, config, false, "");
+  HudRenderer::DrawHudHeader(canvas2, 5, config, false, "[S] SNAPSHOT SAVED");
+
+  cv::Mat gray1, gray2;
+  cv::cvtColor(canvas1, gray1, cv::COLOR_BGR2GRAY);
+  cv::cvtColor(canvas2, gray2, cv::COLOR_BGR2GRAY);
+
+  // Canvas with notification should differ from canvas without notification
+  EXPECT_GT(cv::countNonZero(gray1 != gray2), 0);
+}
+
 }  // namespace
 }  // namespace simple_viewer
 }  // namespace kinexon
