@@ -22,6 +22,7 @@ struct RenderOptions {
   bool show_trails{true};
   bool is_paused{false};
   bool show_chevrons{true};
+  std::string notification_text{};
 };
 
 /// \brief Composite scene rendering engine orchestrating the 3-stage visual pipeline:
@@ -43,7 +44,7 @@ class SceneRenderer {
       PlayerRenderer::DrawPlayers(canvas, tracks, config, options.show_chevrons);
     }
     HudRenderer::DrawHud(canvas, tracks.size(), config, options.is_paused, options.show_trails,
-                         options.show_chevrons);
+                         options.show_chevrons, options.notification_text);
   }
 };
 

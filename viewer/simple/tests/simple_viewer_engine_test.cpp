@@ -487,6 +487,17 @@ TEST(SimpleViewerEngineTest, FailedInteractiveSnapshotDoesNotUpdateLastPath) {
   EXPECT_TRUE(engine.LastSnapshotPath().empty());
 }
 
+TEST(SimpleViewerEngineTest, SetNotificationAndExpiration) {
+  SimpleViewerEngine engine;
+  EXPECT_TRUE(engine.GetRenderOptions().notification_text.empty());
+
+  engine.SetNotification("TEST NOTIFICATION", std::chrono::milliseconds(50));
+  EXPECT_EQ(engine.GetRenderOptions().notification_text, "TEST NOTIFICATION");
+
+  std::this_thread::sleep_for(std::chrono::milliseconds(60));
+  EXPECT_TRUE(engine.GetRenderOptions().notification_text.empty());
+}
+
 }  // namespace
 }  // namespace simple_viewer
 }  // namespace kinexon

@@ -70,16 +70,30 @@ class SimpleViewerEngine {
   /// \return Number of packets processed during this step.
   size_t Step() { return track_manager_.Drain(sub_); }
 
-  /// \brief Returns atomic snapshot of current rendering toggles.
+  /// \brief Sets a transient notification message displayed on the HUD header overlay.
+  void SetNotification(std::string message,
+                       std::chrono::milliseconds duration = std::chrono::milliseconds(2500)) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    active_notification_ = std::move(message);
+    notification_expiry_ = std::chrono::steady_clock::now() + duration;
+  }
+
+  /// \brief Returns atomic snapshot of current rendering toggles and active notification.
   [[nodiscard]] RenderOptions GetRenderOptions() const noexcept {
-    return {show_trails_.load(), paused_.load(), show_chevrons_.load()};
+    std::lock_guard<std::mutex> lock(mutex_);
+    std::string notif{};
+    if (!active_notification_.empty() && std::chrono::steady_clock::now() < notification_expiry_) {
+      notif = active_notification_;
+    }
+    return {show_trails_.load(), paused_.load(), show_chevrons_.load(), std::move(notif)};
   }
 
   /// \brief Renders all visual layers (pitch, trails, athletes, HUD) to canvas.
   void Render(cv::Mat& canvas) const {
+    RenderOptions options = GetRenderOptions();
     std::lock_guard<std::mutex> lock(mutex_);
     track_manager_.WithTracks([&](const auto& tracks) {
-      SceneRenderer::Render(canvas, config_, tracks, *pitch_renderer_, GetRenderOptions());
+      SceneRenderer::Render(canvas, config_, tracks, *pitch_renderer_, options);
     });
   }
 
@@ -145,6 +159,7 @@ class SimpleViewerEngine {
       return {};
     }
     last_snapshot_path_ = path;
+    SetNotification("[S] SNAPSHOT SAVED");
     std::cout << "[SimpleViewer] Interactive snapshot saved to " << path << "\n";
     return path;
   }
@@ -310,6 +325,8 @@ class SimpleViewerEngine {
   std::atomic<bool> show_trails_{true};
   std::atomic<bool> show_chevrons_{true};
   std::string last_snapshot_path_;
+  std::string active_notification_;
+  std::chrono::steady_clock::time_point notification_expiry_{};
   friend class kinexon::ScopedEngineRun<SimpleViewerEngine>;
 };
 
