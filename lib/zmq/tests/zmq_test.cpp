@@ -70,6 +70,28 @@ TEST(ZmqSubscriberTest, RecvNonBlockingReturnsFalseWhenQueueEmpty) {
   EXPECT_FALSE(received);
 }
 
+TEST(ZmqSubscriberTest, RecvRejectsUninitializedProtobuf) {
+  const std::string endpoint = "ipc:///tmp/kinexon_lib_sub_uninit_test.ipc";
+  zmq::context_t raw_ctx(1);
+  zmq::socket_t raw_pub(raw_ctx, zmq::socket_type::pub);
+  raw_pub.set(zmq::sockopt::linger, 0);
+  raw_pub.bind(endpoint);
+
+  ZmqSubscriber sub(endpoint);
+  std::this_thread::sleep_for(std::chrono::milliseconds(50));
+
+  // Send empty payload (missing required sensorId field)
+  const std::string empty_bytes = "";
+  zmq::message_t emsg(empty_bytes.data(), empty_bytes.size());
+  raw_pub.send(emsg, zmq::send_flags::none);
+
+  std::this_thread::sleep_for(std::chrono::milliseconds(20));
+
+  Position msg;
+  bool received = sub.Recv(msg, zmq::recv_flags::dontwait);
+  EXPECT_FALSE(received);
+}
+
 TEST(ZmqSubscriberTest, RecvRejectsCorruptedPayload) {
   const std::string endpoint = "ipc:///tmp/kinexon_lib_sub_corrupt_test.ipc";
   zmq::context_t raw_ctx(1);
