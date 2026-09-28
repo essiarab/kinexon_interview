@@ -34,7 +34,10 @@ class TrackManager {
   size_t Drain(ZmqSubscriber& subscriber) {
     Position msg;
     size_t count = 0;
-    std::vector<Position> batch;
+    // Performance Optimization: Use thread_local reusable batch buffer to eliminate repeated heap
+    // allocations while keeping ZMQ socket receive calls outside the mutex lock.
+    thread_local std::vector<Position> batch;
+    batch.clear();
     while (subscriber.Recv(msg, zmq::recv_flags::dontwait)) {
       batch.push_back(std::move(msg));
       ++count;
