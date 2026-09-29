@@ -228,6 +228,46 @@ TEST(SimpleSensorTrackTest, HeadingAndVelocityDerivation) {
   EXPECT_FLOAT_EQ(track.Vy(), -1.5f);
 }
 
+TEST(SimpleSensorTrackTest, NonFiniteCoordinatesHandledSafely) {
+  SimpleSensorTrack track;
+
+  Position msg_valid;
+  msg_valid.set_sensorid(5);
+  msg_valid.set_timestamp_ms(1000);
+  msg_valid.mutable_position_m()->set_x_m(10.0f);
+  msg_valid.mutable_position_m()->set_y_m(20.0f);
+  msg_valid.mutable_position_m()->set_z_m(1.5f);
+  track.Update(msg_valid);
+
+  EXPECT_FLOAT_EQ(track.X(), 10.0f);
+  EXPECT_FLOAT_EQ(track.Y(), 20.0f);
+  EXPECT_EQ(track.Trail().size(), 1ULL);
+
+  // Position with NaN in X
+  Position msg_nan;
+  msg_nan.set_sensorid(5);
+  msg_nan.set_timestamp_ms(1100);
+  msg_nan.mutable_position_m()->set_x_m(std::numeric_limits<float>::quiet_NaN());
+  msg_nan.mutable_position_m()->set_y_m(25.0f);
+  msg_nan.mutable_position_m()->set_z_m(1.5f);
+  track.Update(msg_nan);
+
+  // Position with Infinity in Y
+  Position msg_inf;
+  msg_inf.set_sensorid(5);
+  msg_inf.set_timestamp_ms(1200);
+  msg_inf.mutable_position_m()->set_x_m(15.0f);
+  msg_inf.mutable_position_m()->set_y_m(std::numeric_limits<float>::infinity());
+  msg_inf.mutable_position_m()->set_z_m(1.5f);
+  track.Update(msg_inf);
+
+  // Verify non-finite updates were ignored
+  EXPECT_FLOAT_EQ(track.X(), 10.0f);
+  EXPECT_FLOAT_EQ(track.Y(), 20.0f);
+  EXPECT_EQ(track.TimestampMs(), 1000ULL);
+  EXPECT_EQ(track.Trail().size(), 1ULL);
+}
+
 }  // namespace
 }  // namespace simple_viewer
 }  // namespace kinexon

@@ -72,6 +72,11 @@ class SimpleSensorTrack {
       return;
     }
 
+    const auto& pos = msg.position_m();
+    if (!std::isfinite(pos.x_m()) || !std::isfinite(pos.y_m()) || !std::isfinite(pos.z_m())) {
+      return;
+    }
+
     float prev_x = x_;
     float prev_y = y_;
     uint64_t prev_ts = timestamp_ms_;
