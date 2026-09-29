@@ -34,16 +34,13 @@ class TrackManager {
   size_t Drain(ZmqSubscriber& subscriber) {
     Position msg;
     size_t count = 0;
-    std::vector<Position> batch;
+    // Performance Optimization: Update track state directly inside the non-blocking Recv loop
+    // under lock to eliminate frame-by-frame std::vector allocations and Protobuf message move
+    // overhead.
+    std::lock_guard<std::mutex> lock(mutex_);
     while (subscriber.Recv(msg, zmq::recv_flags::dontwait)) {
-      batch.push_back(std::move(msg));
+      tracks_[msg.sensorid()].Update(msg);
       ++count;
-    }
-    if (!batch.empty()) {
-      std::lock_guard<std::mutex> lock(mutex_);
-      for (const auto& pos : batch) {
-        tracks_[pos.sensorid()].Update(pos);
-      }
     }
     return count;
   }
