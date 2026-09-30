@@ -65,7 +65,7 @@ class SimpleSensorTrack {
  public:
   SimpleSensorTrack() = default;
   explicit SimpleSensorTrack(uint64_t sensor_id)
-      : sensor_id_(sensor_id), color_(Palette::GetSensorColor(sensor_id)) {}
+      : sensor_id_(sensor_id), initialized_(true), color_(Palette::GetSensorColor(sensor_id)) {}
 
   void Update(const Position& msg) {
     if (!msg.has_position_m()) {
@@ -76,12 +76,15 @@ class SimpleSensorTrack {
     float prev_y = y_;
     uint64_t prev_ts = timestamp_ms_;
 
-    sensor_id_ = msg.sensorid();
+    if (!initialized_ || sensor_id_ != msg.sensorid()) {
+      sensor_id_ = msg.sensorid();
+      color_ = Palette::GetSensorColor(sensor_id_);
+      initialized_ = true;
+    }
     x_ = msg.position_m().x_m();
     y_ = msg.position_m().y_m();
     z_ = msg.position_m().z_m();
     timestamp_ms_ = msg.has_timestamp_ms() ? msg.timestamp_ms() : 0;
-    color_ = Palette::GetSensorColor(sensor_id_);
 
     if (prev_ts > 0 && timestamp_ms_ > prev_ts) {
       double dt = static_cast<double>(timestamp_ms_ - prev_ts) / 1000.0;
@@ -138,6 +141,7 @@ class SimpleSensorTrack {
   float vy_{0.0f};
   float heading_rad_{0.0f};
   bool has_heading_{false};
+  bool initialized_{false};
   uint64_t timestamp_ms_{0};
   double speed_mps_{0.0};
   cv::Scalar color_{Palette::kTextPrimary};
