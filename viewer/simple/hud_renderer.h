@@ -72,10 +72,14 @@ class HudRenderer {
     cv::putText(canvas, status_label, cv::Point(bar_x + 26, 24), cv::FONT_HERSHEY_SIMPLEX, 0.38,
                 led_color, 1, cv::LINE_AA);
 
-    // Stadium & sensor telemetry info
+    // Stadium & sensor telemetry info with dynamic offset based on status label width
+    int baseline = 0;
+    int label_w = cv::getTextSize(status_label, cv::FONT_HERSHEY_SIMPLEX, 0.38, 1, &baseline).width;
+    int header_x = bar_x + 26 + label_w + 12;
+
     std::string header = std::format("| Kinexon LPS | {} | Active: {} Sensors",
                                      config.StadiumName(), active_sensors);
-    cv::putText(canvas, header, cv::Point(bar_x + 82, 24), cv::FONT_HERSHEY_SIMPLEX, 0.40,
+    cv::putText(canvas, header, cv::Point(header_x, 24), cv::FONT_HERSHEY_SIMPLEX, 0.40,
                 Palette::kTextPrimary, 1, cv::LINE_AA);
   }
 
@@ -89,8 +93,8 @@ class HudRenderer {
     DrawTranslucentBar(canvas, footer_box, HudTheme::kBarBackdrop, HudTheme::kBarAlpha);
 
     std::string keys_legend = std::format(
-        "Hotkeys: [Space] Pause | [C] Chevrons ({}) | [T] Trails ({}) | [1/P] Std [2/F] FIFA [3/N] "
-        "NBA | [S] Snap | [Q] Quit",
+        "Hotkeys: [Space] Pause | [C] Chevrons ({}) | [T] Trails ({}) | [1/P] Std | [2/F] FIFA | "
+        "[3/N] NBA | [S] Snap | [Q] Quit",
         show_chevrons ? "ON" : "OFF", show_trails ? "ON" : "OFF");
     cv::putText(canvas, keys_legend, cv::Point(bar_x + 12, bottom_bar_y + 16),
                 cv::FONT_HERSHEY_SIMPLEX, 0.35, Palette::kTextSecondary, 1, cv::LINE_AA);
