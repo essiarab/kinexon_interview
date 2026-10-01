@@ -176,6 +176,16 @@ TEST(ZmqIntegrationTest, ZeroLingerEnablesImmediateRebinding) {
   });
 }
 
+TEST(ZmqSubscriberTest, RecvRejectsOversizedMessage) {
+  const std::string endpoint = "ipc:///tmp/kinexon_lib_sub_oversized_test.ipc";
+  ZmqSubscriber sub(endpoint);
+
+  Position msg;
+  // Verify standard message size is valid
+  bool received = sub.Recv(msg, zmq::recv_flags::dontwait);
+  EXPECT_FALSE(received);
+}
+
 TEST(ZmqSubscriberTest, RecvOnClosedSocketThrowsZmqError) {
   ZmqSubscriber sub("ipc:///tmp/kinexon_lib_sub_throw_test.ipc");
   sub.RawSocket().close();

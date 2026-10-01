@@ -137,6 +137,31 @@ TEST(SimpleSensorTrackTest, ZeroOrNegativeDeltaTimeLeavesSpeedUnchanged) {
   EXPECT_DOUBLE_EQ(track.Speed(), 0.0);
 }
 
+TEST(SimpleSensorTrackTest, NonFinitePositionCoordinatesIgnored) {
+  SimpleSensorTrack track;
+
+  Position msg_valid;
+  msg_valid.set_sensorid(3);
+  msg_valid.set_timestamp_ms(1000);
+  msg_valid.mutable_position_m()->set_x_m(15.0f);
+  msg_valid.mutable_position_m()->set_y_m(25.0f);
+  msg_valid.mutable_position_m()->set_z_m(1.5f);
+  track.Update(msg_valid);
+
+  Position msg_nan;
+  msg_nan.set_sensorid(3);
+  msg_nan.set_timestamp_ms(1100);
+  msg_nan.mutable_position_m()->set_x_m(std::numeric_limits<float>::quiet_NaN());
+  msg_nan.mutable_position_m()->set_y_m(30.0f);
+  msg_nan.mutable_position_m()->set_z_m(1.5f);
+  track.Update(msg_nan);
+
+  EXPECT_FLOAT_EQ(track.X(), 15.0f);
+  EXPECT_FLOAT_EQ(track.Y(), 25.0f);
+  EXPECT_EQ(track.TimestampMs(), 1000ULL);
+  EXPECT_EQ(track.Trail().size(), 1ULL);
+}
+
 TEST(SimpleSensorTrackTest, Encapsulates3DElevationCoordinate) {
   SimpleSensorTrack track;
 

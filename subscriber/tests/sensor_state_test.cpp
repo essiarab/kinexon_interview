@@ -122,6 +122,35 @@ TEST(SensorStateTest, NonMonotonicTimestampReturnsZeroAndPreservesState) {
   EXPECT_FLOAT_EQ(state.last_y, 20.0f);
 }
 
+TEST(SensorStateTest, NonFinitePositionCoordinatesRejected) {
+  SensorState state;
+  state.Update(1000, 10.0f, 20.0f);
+
+  Position msg_nan;
+  msg_nan.set_sensorid(5);
+  msg_nan.set_timestamp_ms(1100);
+  auto* p1 = msg_nan.mutable_position_m();
+  p1->set_x_m(std::numeric_limits<float>::quiet_NaN());
+  p1->set_y_m(25.0f);
+  p1->set_z_m(1.5f);
+
+  EXPECT_DOUBLE_EQ(state.Update(msg_nan), 0.0);
+  EXPECT_EQ(state.last_ts, 1000ULL);
+  EXPECT_FLOAT_EQ(state.last_x, 10.0f);
+
+  Position msg_inf;
+  msg_inf.set_sensorid(5);
+  msg_inf.set_timestamp_ms(1200);
+  auto* p2 = msg_inf.mutable_position_m();
+  p2->set_x_m(15.0f);
+  p2->set_y_m(std::numeric_limits<float>::infinity());
+  p2->set_z_m(1.5f);
+
+  EXPECT_DOUBLE_EQ(state.Update(msg_inf), 0.0);
+  EXPECT_EQ(state.last_ts, 1000ULL);
+  EXPECT_FLOAT_EQ(state.last_y, 20.0f);
+}
+
 TEST(SensorStateTest, MissingPositionSubmessageHandledSafely) {
   SensorState state;
   state.Update(1000, 10.0f, 20.0f);
