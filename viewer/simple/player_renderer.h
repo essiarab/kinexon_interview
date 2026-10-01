@@ -37,12 +37,22 @@ class PlayerRenderer {
     for (const auto& [sid, track] : tracks) {
       (void)sid;
       const auto& trail = track.Trail();
+      if (trail.size() < 2) {
+        continue;
+      }
+      // Performance Optimization: Cache previous screen point 'p1' to eliminate redundant
+      // ToScreen() coordinate projections for adjacent segments (50% reduction in screen
+      // transformations), and precompute reciprocal size to avoid loop floating-point divisions.
+      const float inv_trail_size = 1.0f / static_cast<float>(trail.size());
+      const cv::Scalar& color = track.Color();
+      cv::Point2i p1 = config.ToScreen(trail[0].x, trail[0].y);
+
       for (size_t i = 1; i < trail.size(); ++i) {
-        float alpha = static_cast<float>(i) / static_cast<float>(trail.size());
-        cv::Scalar trail_color = track.Color() * alpha;
-        cv::Point2i p1 = config.ToScreen(trail[i - 1].x, trail[i - 1].y);
-        cv::Point2i p2 = config.ToScreen(trail[i].x, trail[i].y);
+        const float alpha = static_cast<float>(i) * inv_trail_size;
+        const cv::Scalar trail_color = color * alpha;
+        const cv::Point2i p2 = config.ToScreen(trail[i].x, trail[i].y);
         cv::line(canvas, p1, p2, trail_color, 2, cv::LINE_AA);
+        p1 = p2;
       }
     }
   }
