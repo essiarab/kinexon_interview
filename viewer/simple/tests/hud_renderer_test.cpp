@@ -46,11 +46,11 @@ TEST(HudRendererTest, DrawTranslucentBarClampingAndDirectElements) {
   HudRenderer::DrawTranslucentBar(canvas, cv::Rect(-200, -200, 50, 50));
   HudRenderer::DrawTranslucentBar(canvas, cv::Rect(config.CanvasWidthPx() + 100, 10, 50, 50));
 
-  // Direct calls to DrawHudHeader and DrawHudFooter
+  // Direct calls to DrawHudHeader and DrawHudFooter with paused/live states
   HudRenderer::DrawHudHeader(canvas, 5, config, false);
   HudRenderer::DrawHudHeader(canvas, 0, config, true);
-  HudRenderer::DrawHudFooter(canvas, config, true, false);
-  HudRenderer::DrawHudFooter(canvas, config, false, true);
+  HudRenderer::DrawHudFooter(canvas, config, true, false, false);
+  HudRenderer::DrawHudFooter(canvas, config, false, true, true);
 }
 
 TEST(HudRendererTest, DrawHudRendersHeaderAndFooterAnnotations) {
