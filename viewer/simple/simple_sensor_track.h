@@ -5,6 +5,7 @@
 #ifndef KINEXON_SIMPLE_SENSOR_TRACK_H_
 #define KINEXON_SIMPLE_SENSOR_TRACK_H_
 
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <deque>
@@ -27,7 +28,9 @@ const cv::Scalar kTextPrimary(255, 255, 255);    ///< Primary high-contrast text
 const cv::Scalar kTextSecondary(200, 200, 200);  ///< Secondary annotations.
 
 inline cv::Scalar GetSensorColor(uint64_t sensor_id) {
-  static const std::vector<cv::Scalar> kColors = {
+  // Performance Optimization: Use static std::array instead of std::vector to avoid dynamic heap
+  // allocation.
+  static const std::array<cv::Scalar, 16> kColors = {
       cv::Scalar(0, 0, 255),      // S1: Red
       cv::Scalar(255, 140, 0),    // S2: Deep Sky Blue
       cv::Scalar(0, 215, 255),    // S3: Gold
@@ -45,7 +48,8 @@ inline cv::Scalar GetSensorColor(uint64_t sensor_id) {
       cv::Scalar(60, 180, 75),    // S15: Grass Green
       cv::Scalar(70, 240, 240)    // S16: Aqua
   };
-  return kColors[(sensor_id - 1) % kColors.size()];
+  const size_t idx = (sensor_id > 0 ? sensor_id - 1 : 0) % kColors.size();
+  return kColors[idx];
 }
 }  // namespace Palette
 
@@ -76,12 +80,15 @@ class SimpleSensorTrack {
     float prev_y = y_;
     uint64_t prev_ts = timestamp_ms_;
 
-    sensor_id_ = msg.sensorid();
+    if (sensor_id_ != msg.sensorid()) {
+      sensor_id_ = msg.sensorid();
+      // Performance Optimization: Only recompute palette color when sensor ID changes.
+      color_ = Palette::GetSensorColor(sensor_id_);
+    }
     x_ = msg.position_m().x_m();
     y_ = msg.position_m().y_m();
     z_ = msg.position_m().z_m();
     timestamp_ms_ = msg.has_timestamp_ms() ? msg.timestamp_ms() : 0;
-    color_ = Palette::GetSensorColor(sensor_id_);
 
     if (prev_ts > 0 && timestamp_ms_ > prev_ts) {
       double dt = static_cast<double>(timestamp_ms_ - prev_ts) / 1000.0;
