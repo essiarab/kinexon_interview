@@ -150,6 +150,7 @@ if(BUILD_TESTS)
         viewer/simple/tests/track_manager_test.cpp
         viewer/simple/tests/input_controller_test.cpp
         viewer/simple/tests/snapshot_runner_test.cpp
+        viewer/simple/tests/stadium_preset_test.cpp
         viewer/simple/tests/viewer_window_test.cpp
         viewer/simple/tests/pitch_renderer_test.cpp
         viewer/simple/tests/player_renderer_test.cpp
