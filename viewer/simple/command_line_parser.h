@@ -106,7 +106,8 @@ class CommandLineParser {
            opt == "--field-width";
   }
 
-  /// \brief Parses a whole-string number, throwing std::invalid_argument on trailing garbage.
+  /// \brief Parses a whole-string number, throwing std::invalid_argument on trailing garbage
+  /// or non-finite floating-point values.
   template <typename T>
   static T ParseStrict(const std::string& text) {
     size_t consumed = 0;
@@ -115,6 +116,9 @@ class CommandLineParser {
       value = std::stoi(text, &consumed);
     } else {
       value = std::stof(text, &consumed);
+      if (!std::isfinite(value)) {
+        throw std::invalid_argument("expected a finite floating-point value");
+      }
     }
     if (consumed != text.size()) {
       throw std::invalid_argument("trailing characters in numeric argument");
@@ -125,7 +129,7 @@ class CommandLineParser {
   /// \brief Parses a finite, strictly positive float, throwing std::invalid_argument otherwise.
   static float ParsePositive(const std::string& text) {
     const auto value = ParseStrict<float>(text);
-    if (!std::isfinite(value) || value <= 0.0f) {
+    if (value <= 0.0f) {
       throw std::invalid_argument("expected a positive value");
     }
     return value;
