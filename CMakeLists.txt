@@ -152,6 +152,7 @@ if(BUILD_TESTS)
         viewer/simple/tests/snapshot_runner_test.cpp
         viewer/simple/tests/viewer_window_test.cpp
         viewer/simple/tests/pitch_renderer_test.cpp
+        viewer/simple/tests/fifa_test.cpp
         viewer/simple/tests/player_renderer_test.cpp
         viewer/simple/tests/hud_renderer_test.cpp
         viewer/simple/tests/scene_renderer_test.cpp
