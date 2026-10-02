@@ -195,8 +195,9 @@ void BenchmarkTrackManagerDrain() {
 
   const auto end = std::chrono::high_resolution_clock::now();
   const auto total_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(end - start).count();
-  const double ns_per_msg = static_cast<double>(total_ns) / total_drained;
-  const double msgs_per_sec = (1.0e9 / static_cast<double>(total_ns)) * total_drained;
+  const double ns_per_msg = static_cast<double>(total_ns) / static_cast<double>(total_drained);
+  const double msgs_per_sec =
+      (1.0e9 / static_cast<double>(total_ns)) * static_cast<double>(total_drained);
 
   std::cout << std::format(" Messages Drained: {}\n", total_drained);
   std::cout << std::format(" Total Time:       {:.2f} ms\n", static_cast<double>(total_ns) / 1.0e6);
@@ -207,15 +208,23 @@ void BenchmarkTrackManagerDrain() {
 
 }  // namespace
 
-int main() {
-  std::cout << "=================================================================\n";
-  std::cout << " Kinexon Simple LPS Performance & Throughput Microbenchmark\n";
-  std::cout << "=================================================================";
+int main() noexcept {
+  try {
+    std::cout << "=================================================================\n";
+    std::cout << " Kinexon Simple LPS Performance & Throughput Microbenchmark\n";
+    std::cout << "=================================================================";
 
-  BenchmarkKinematicStep();
-  BenchmarkSerialization();
-  BenchmarkSensorStateUpdate();
-  BenchmarkTrackManagerDrain();
+    BenchmarkKinematicStep();
+    BenchmarkSerialization();
+    BenchmarkSensorStateUpdate();
+    BenchmarkTrackManagerDrain();
+  } catch (const std::exception& e) {
+    std::cerr << "Benchmark failed with exception: " << e.what() << "\n";
+    return 1;
+  } catch (...) {
+    std::cerr << "Benchmark failed with unknown exception.\n";
+    return 1;
+  }
 
   return 0;
 }
