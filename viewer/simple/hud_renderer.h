@@ -109,13 +109,15 @@ class HudRenderer {
 
     std::string line1 = "Waiting for telemetry feed...";
     std::string line2 = std::format("Listening on {}", config.Endpoint());
+    std::string line3 = "Tip: Ensure generator is running";
 
     int baseline = 0;
     cv::Size size1 = cv::getTextSize(line1, cv::FONT_HERSHEY_SIMPLEX, 0.48, 1, &baseline);
     cv::Size size2 = cv::getTextSize(line2, cv::FONT_HERSHEY_SIMPLEX, 0.38, 1, &baseline);
+    cv::Size size3 = cv::getTextSize(line3, cv::FONT_HERSHEY_SIMPLEX, 0.35, 1, &baseline);
 
-    int box_w = std::max(size1.width, size2.width) + 36;
-    int box_h = 60;
+    int box_w = std::max({size1.width, size2.width, size3.width}) + 36;
+    int box_h = 78;
     cv::Rect box(center.x - box_w / 2, center.y - box_h / 2, box_w, box_h);
 
     cv::Mat overlay;
@@ -124,10 +126,12 @@ class HudRenderer {
     cv::rectangle(overlay, box, Palette::kWhiteLines, 1, cv::LINE_AA);
     cv::addWeighted(overlay, 0.75, canvas, 0.25, 0, canvas);
 
-    cv::putText(canvas, line1, cv::Point(center.x - size1.width / 2, center.y - 6),
+    cv::putText(canvas, line1, cv::Point(center.x - size1.width / 2, center.y - 14),
                 cv::FONT_HERSHEY_SIMPLEX, 0.48, Palette::kTextPrimary, 1, cv::LINE_AA);
-    cv::putText(canvas, line2, cv::Point(center.x - size2.width / 2, center.y + 16),
+    cv::putText(canvas, line2, cv::Point(center.x - size2.width / 2, center.y + 6),
                 cv::FONT_HERSHEY_SIMPLEX, 0.38, Palette::kTextSecondary, 1, cv::LINE_AA);
+    cv::putText(canvas, line3, cv::Point(center.x - size3.width / 2, center.y + 24),
+                cv::FONT_HERSHEY_SIMPLEX, 0.35, Palette::kTextSecondary, 1, cv::LINE_AA);
   }
 };
 
