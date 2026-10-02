@@ -6,6 +6,7 @@
 #define KINEXON_LIB_ZMQ_SUBSCRIBER_H_
 
 #include <cerrno>
+#include <limits>
 #include <string>
 #include <zmq.hpp>
 
@@ -35,6 +36,9 @@ class ZmqSubscriber {
       throw;
     }
     if (!res.has_value()) {
+      return false;
+    }
+    if (raw.size() > static_cast<size_t>(std::numeric_limits<int>::max())) {
       return false;
     }
     return msg.ParseFromArray(raw.data(), static_cast<int>(raw.size()));
