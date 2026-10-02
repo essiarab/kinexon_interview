@@ -1,0 +1,4 @@
+## 2026-03-30 - ZeroMQ Protobuf Size Bounds and Non-Blocking Drain Limits
+**Vulnerability:** ZeroMQ payload ingestion passed raw message size (`size_t`) directly to `ParseFromArray(..., static_cast<int>(size))`. Unbound payload sizes could overflow `int` or trigger DoS memory exhaustion, while non-blocking `Drain` loops could freeze execution under packet floods.
+**Learning:** Protobuf C++ API accepts signed integer lengths, leaving network deserialization wrappers susceptible to integer wrap-around when handling untrusted size_t inputs, and non-blocking ZMQ polling loop without batch bounds leads to thread starvation.
+**Prevention:** Always validate `raw.size() <= kMaxBytes && raw.size() <= INT_MAX` prior to static casting in ZeroMQ message deserializers, and cap `Drain()` iterations with a maximum batch size.

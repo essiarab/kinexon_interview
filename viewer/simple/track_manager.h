@@ -29,13 +29,13 @@ class TrackManager {
     tracks_[msg.sensorid()].Update(msg);
   }
 
-  /// \brief Drains all queued telemetry packets from ZeroMQ non-blocking.
+  /// \brief Drains queued telemetry packets non-blocking up to max_batch_size to prevent DoS.
   /// \return Number of packets successfully processed.
-  size_t Drain(ZmqSubscriber& subscriber) {
+  size_t Drain(ZmqSubscriber& subscriber, size_t max_batch_size = 1000) {
     Position msg;
     size_t count = 0;
     std::vector<Position> batch;
-    while (subscriber.Recv(msg, zmq::recv_flags::dontwait)) {
+    while (count < max_batch_size && subscriber.Recv(msg, zmq::recv_flags::dontwait)) {
       batch.push_back(std::move(msg));
       ++count;
     }

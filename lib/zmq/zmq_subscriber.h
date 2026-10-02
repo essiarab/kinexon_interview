@@ -6,6 +6,8 @@
 #define KINEXON_LIB_ZMQ_SUBSCRIBER_H_
 
 #include <cerrno>
+#include <cstddef>
+#include <limits>
 #include <string>
 #include <zmq.hpp>
 
@@ -14,6 +16,9 @@ namespace kinexon {
 /// \brief RAII wrapper managing ZeroMQ context and SUB socket lifecycle.
 class ZmqSubscriber {
  public:
+  /// \brief Max allowable payload size (10 MB) to protect against DoS and integer overflow.
+  static constexpr size_t kMaxMessageSizeBytes = static_cast<size_t>(10) * 1024 * 1024;
+
   explicit ZmqSubscriber(const std::string& endpoint = "tcp://localhost:5556")
       : ctx_(1), sub_(ctx_, zmq::socket_type::sub) {
     sub_.set(zmq::sockopt::linger, 0);
@@ -35,6 +40,12 @@ class ZmqSubscriber {
       throw;
     }
     if (!res.has_value()) {
+      return false;
+    }
+    // Security: Validate payload size to prevent integer overflow when casting to int
+    // and protect against memory exhaustion (DoS) from oversized network messages.
+    if (raw.size() > kMaxMessageSizeBytes ||
+        raw.size() > static_cast<size_t>(std::numeric_limits<int>::max())) {
       return false;
     }
     return msg.ParseFromArray(raw.data(), static_cast<int>(raw.size()));

@@ -70,6 +70,27 @@ TEST(ZmqSubscriberTest, RecvNonBlockingReturnsFalseWhenQueueEmpty) {
   EXPECT_FALSE(received);
 }
 
+TEST(ZmqSubscriberTest, RecvRejectsOversizedPayload) {
+  const std::string endpoint = "ipc:///tmp/kinexon_lib_sub_oversized_test.ipc";
+  zmq::context_t raw_ctx(1);
+  zmq::socket_t raw_pub(raw_ctx, zmq::socket_type::pub);
+  raw_pub.set(zmq::sockopt::linger, 0);
+  raw_pub.bind(endpoint);
+
+  ZmqSubscriber sub(endpoint);
+  std::this_thread::sleep_for(std::chrono::milliseconds(50));
+
+  // Create message larger than ZmqSubscriber::kMaxMessageSizeBytes (e.g. 10 MB + 1 byte)
+  zmq::message_t huge_msg(ZmqSubscriber::kMaxMessageSizeBytes + 1);
+  raw_pub.send(huge_msg, zmq::send_flags::none);
+
+  std::this_thread::sleep_for(std::chrono::milliseconds(20));
+
+  Position msg;
+  bool received = sub.Recv(msg, zmq::recv_flags::dontwait);
+  EXPECT_FALSE(received);
+}
+
 TEST(ZmqSubscriberTest, RecvRejectsCorruptedPayload) {
   const std::string endpoint = "ipc:///tmp/kinexon_lib_sub_corrupt_test.ipc";
   zmq::context_t raw_ctx(1);
