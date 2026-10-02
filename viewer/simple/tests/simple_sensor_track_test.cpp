@@ -228,6 +228,73 @@ TEST(SimpleSensorTrackTest, HeadingAndVelocityDerivation) {
   EXPECT_FLOAT_EQ(track.Vy(), -1.5f);
 }
 
+TEST(SimpleSensorTrackTest, NonFiniteCoordinatesAreIgnored) {
+  SimpleSensorTrack track;
+
+  // Set initial valid position
+  Position msg_valid;
+  msg_valid.set_sensorid(5);
+  msg_valid.set_timestamp_ms(1000);
+  msg_valid.mutable_position_m()->set_x_m(12.0f);
+  msg_valid.mutable_position_m()->set_y_m(24.0f);
+  msg_valid.mutable_position_m()->set_z_m(1.5f);
+  track.Update(msg_valid);
+
+  EXPECT_FLOAT_EQ(track.X(), 12.0f);
+  EXPECT_FLOAT_EQ(track.Y(), 24.0f);
+  EXPECT_FLOAT_EQ(track.Z(), 1.5f);
+  EXPECT_EQ(track.TimestampMs(), 1000ULL);
+  EXPECT_EQ(track.Trail().size(), 1ULL);
+
+  // Message with NaN x coordinate
+  Position msg_nan_x;
+  msg_nan_x.set_sensorid(5);
+  msg_nan_x.set_timestamp_ms(1100);
+  msg_nan_x.mutable_position_m()->set_x_m(std::numeric_limits<float>::quiet_NaN());
+  msg_nan_x.mutable_position_m()->set_y_m(25.0f);
+  msg_nan_x.mutable_position_m()->set_z_m(1.5f);
+  track.Update(msg_nan_x);
+
+  // State should remain unchanged
+  EXPECT_FLOAT_EQ(track.X(), 12.0f);
+  EXPECT_FLOAT_EQ(track.Y(), 24.0f);
+  EXPECT_FLOAT_EQ(track.Z(), 1.5f);
+  EXPECT_EQ(track.TimestampMs(), 1000ULL);
+  EXPECT_EQ(track.Trail().size(), 1ULL);
+
+  // Message with infinity y coordinate
+  Position msg_inf_y;
+  msg_inf_y.set_sensorid(5);
+  msg_inf_y.set_timestamp_ms(1200);
+  msg_inf_y.mutable_position_m()->set_x_m(13.0f);
+  msg_inf_y.mutable_position_m()->set_y_m(std::numeric_limits<float>::infinity());
+  msg_inf_y.mutable_position_m()->set_z_m(1.5f);
+  track.Update(msg_inf_y);
+
+  // State should remain unchanged
+  EXPECT_FLOAT_EQ(track.X(), 12.0f);
+  EXPECT_FLOAT_EQ(track.Y(), 24.0f);
+  EXPECT_FLOAT_EQ(track.Z(), 1.5f);
+  EXPECT_EQ(track.TimestampMs(), 1000ULL);
+  EXPECT_EQ(track.Trail().size(), 1ULL);
+
+  // Message with negative infinity z coordinate
+  Position msg_neginf_z;
+  msg_neginf_z.set_sensorid(5);
+  msg_neginf_z.set_timestamp_ms(1300);
+  msg_neginf_z.mutable_position_m()->set_x_m(13.0f);
+  msg_neginf_z.mutable_position_m()->set_y_m(25.0f);
+  msg_neginf_z.mutable_position_m()->set_z_m(-std::numeric_limits<float>::infinity());
+  track.Update(msg_neginf_z);
+
+  // State should remain unchanged
+  EXPECT_FLOAT_EQ(track.X(), 12.0f);
+  EXPECT_FLOAT_EQ(track.Y(), 24.0f);
+  EXPECT_FLOAT_EQ(track.Z(), 1.5f);
+  EXPECT_EQ(track.TimestampMs(), 1000ULL);
+  EXPECT_EQ(track.Trail().size(), 1ULL);
+}
+
 }  // namespace
 }  // namespace simple_viewer
 }  // namespace kinexon
