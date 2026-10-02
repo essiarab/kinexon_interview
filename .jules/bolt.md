@@ -1,0 +1,3 @@
+## 2026-10-02 - Eliminate heap allocations in hot-loop ZeroMQ message draining
+**Learning:** `TrackManager::Drain` previously buffered ZeroMQ messages into a temporary `std::vector<Position>` before applying them to `tracks_`. Processing non-blocking messages directly under the mutex lock in `TrackManager::Drain` avoids repeated dynamic heap allocations on every render tick without increasing lock contention.
+**Action:** When draining or processing high-frequency streaming messages in real-time loops, process items directly into the destination thread-safe collection rather than allocating intermediate batch containers.
