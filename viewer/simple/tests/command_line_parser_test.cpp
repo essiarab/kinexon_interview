@@ -134,7 +134,7 @@ TEST(CommandLineParserTest, MissingOptionValueSetsErrorFlag) {
 TEST(CommandLineParserTest, RejectsInvalidNumbers) {
   const auto config = ParseArgs({"simple_viewer", "--length", "invalid_number"});
   EXPECT_TRUE(config.Error());
-  EXPECT_FALSE(config.ErrorMsg().empty());
+  EXPECT_EQ(config.ErrorMsg(), "Invalid numeric argument for option --length");
 
   EXPECT_TRUE(ParseArgs({"simple_viewer", "--frames", "not_a_number"}).Error());
   EXPECT_TRUE(ParseArgs({"simple_viewer", "--duration", "abc"}).Error());
@@ -142,6 +142,42 @@ TEST(CommandLineParserTest, RejectsInvalidNumbers) {
   EXPECT_TRUE(ParseArgs({"simple_viewer", "--frames", "3x"}).Error());
   EXPECT_TRUE(ParseArgs({"simple_viewer", "--width", "0"}).Error());
   EXPECT_TRUE(ParseArgs({"simple_viewer", "--length", "-5"}).Error());
+}
+
+TEST(CommandLineParserTest, CatchBlockNumericArgumentExceptions) {
+  // Test all numeric options and aliases with various exception-triggering inputs:
+  // 1. Non-numeric text (std::invalid_argument from stoi/stof)
+  // 2. Trailing characters (std::invalid_argument from ParseStrict)
+  // 3. Overflow / out of range (std::out_of_range from stoi/stof)
+  // 4. Zero, negative, or non-finite values for strictly positive options (ParsePositive)
+
+  struct TestCase {
+    std::string option;
+    std::string norm_option;
+    std::vector<std::string> invalid_values;
+  };
+
+  const std::vector<TestCase> test_cases = {
+      {"--frames", "--frames", {"abc", "15x", "9999999999999999999999999999"}},
+      {"--duration", "--duration", {"abc", "2.5s", "1e39"}},
+      {"--snapshot_duration", "--snapshot-duration", {"xyz", "3.0sec", "1e39"}},
+      {"-l", "-l", {"not_a_num", "100m", "0", "-10", "nan", "inf"}},
+      {"--length", "--length", {"invalid", "105.0m", "0.0", "-5.5", "-inf"}},
+      {"--field_length", "--field-length", {"bad", "120px", "-1"}},
+      {"-w", "-w", {"abc", "68m", "0", "-2"}},
+      {"--width", "--width", {"invalid", "80m", "0.0", "-100"}},
+      {"--field_width", "--field-width", {"bad", "75m", "-0.1"}},
+  };
+
+  for (const auto& tc : test_cases) {
+    for (const auto& invalid_val : tc.invalid_values) {
+      const auto config = ParseArgs({"simple_viewer", tc.option.c_str(), invalid_val.c_str()});
+      EXPECT_TRUE(config.Error()) << "Option " << tc.option << " with value '" << invalid_val
+                                  << "' should set error flag";
+      EXPECT_EQ(config.ErrorMsg(), "Invalid numeric argument for option " + tc.norm_option)
+          << "Option " << tc.option << " with value '" << invalid_val << "'";
+    }
+  }
 }
 
 TEST(CommandLineParserTest, PrintUsageListsOptions) {
