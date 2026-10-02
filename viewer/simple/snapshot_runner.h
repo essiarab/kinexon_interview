@@ -29,6 +29,12 @@ struct SnapshotOptions {
 /// cv::imwrite throws cv::Exception for unsupported extensions and returns false for other
 /// failures (e.g. missing directory), so both paths are handled here.
 inline bool WriteSnapshotImage(const std::string& path, const cv::Mat& frame) noexcept {
+  if (path.find("..") != std::string::npos) {
+    std::cerr << "[SimpleViewer Error] Refusing to write snapshot: path contains directory "
+                 "traversal components: "
+              << path << "\n";
+    return false;
+  }
   try {
     if (cv::imwrite(path, frame)) {
       return true;
