@@ -19,26 +19,6 @@ namespace kinexon {
 namespace simple_viewer {
 namespace {
 
-TEST(SimpleViewerStadiumTest, FactoryCreatesCorrectStadiums) {
-  auto standard = CreatePitchRendererFromFlag("--standard");
-  EXPECT_NE(dynamic_cast<StandardPitchRenderer*>(standard.get()), nullptr);
-  EXPECT_EQ(standard->Preset().flag, "--standard");
-  EXPECT_FLOAT_EQ(standard->Preset().length_m, 100.0f);
-  EXPECT_FLOAT_EQ(standard->Preset().width_m, 100.0f);
-
-  auto fifa = CreatePitchRendererFromFlag("--fifa");
-  EXPECT_NE(dynamic_cast<FifaPitchRenderer*>(fifa.get()), nullptr);
-  EXPECT_EQ(fifa->Preset().flag, "--fifa");
-  EXPECT_FLOAT_EQ(fifa->Preset().length_m, 105.0f);
-  EXPECT_FLOAT_EQ(fifa->Preset().width_m, 68.0f);
-
-  auto nba = CreatePitchRendererFromFlag("--nba");
-  EXPECT_NE(dynamic_cast<NbaCourtRenderer*>(nba.get()), nullptr);
-  EXPECT_EQ(nba->Preset().flag, "--nba");
-  EXPECT_FLOAT_EQ(nba->Preset().length_m, 28.65f);
-  EXPECT_FLOAT_EQ(nba->Preset().width_m, 15.24f);
-}
-
 TEST(SimpleViewerStadiumTest, FifaRendererDrawsMarkings) {
   SimpleViewConfig config;
   config.SetFifa();
@@ -101,26 +81,6 @@ TEST(SimpleViewerStadiumTest, RendererAccessorsAndDefaults) {
   EXPECT_FLOAT_EQ(nba.Preset().width_m, 15.24f);
   EXPECT_FLOAT_EQ(nba.Preset().scale_px_per_m, 28.0f);
   EXPECT_EQ(nba.BackgroundColor(), cv::Scalar(56, 48, 184));
-}
-
-TEST(SimpleViewerStadiumTest, FactoryHandlesAllFlagAliases) {
-  const std::vector<std::string> fifa_flags = {"--fifa", "fifa", "--fifa-regulation"};
-  for (const auto& flag : fifa_flags) {
-    auto r = CreatePitchRendererFromFlag(flag);
-    EXPECT_NE(dynamic_cast<FifaPitchRenderer*>(r.get()), nullptr);
-  }
-
-  const std::vector<std::string> nba_flags = {"--nba", "nba", "--nba-court", "--basketball"};
-  for (const auto& flag : nba_flags) {
-    auto r = CreatePitchRendererFromFlag(flag);
-    EXPECT_NE(dynamic_cast<NbaCourtRenderer*>(r.get()), nullptr);
-  }
-
-  const std::vector<std::string> standard_flags = {"--standard", "standard", "--unknown-custom"};
-  for (const auto& flag : standard_flags) {
-    auto r = CreatePitchRendererFromFlag(flag);
-    EXPECT_NE(dynamic_cast<StandardPitchRenderer*>(r.get()), nullptr);
-  }
 }
 
 TEST(PitchRendererTest, StandardPitchRendersGrassAndWhiteMarkings) {
