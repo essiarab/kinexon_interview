@@ -29,6 +29,10 @@ namespace simple_viewer {
 class PlayerRenderer {
  public:
   static constexpr float kMinChevronSpeedMps = 0.2f;
+  inline static const cv::Scalar kDropShadowColor{0, 0, 0};
+  inline static const cv::Scalar kChevronFillColor{255, 255, 255};
+  inline static const cv::Scalar kChevronOutlineColor{30, 30, 30};
+  inline static const cv::Scalar kCoreCenterColor{255, 255, 255};
 
   /// \brief Renders fading motion breadcrumbs for all tracked sensors.
   static void DrawTrails(cv::Mat& canvas,
@@ -66,22 +70,22 @@ class PlayerRenderer {
     // Dark drop shadow
     std::vector<cv::Point> shadow_pts = {pts[0] + cv::Point(1, 1), pts[1] + cv::Point(1, 1),
                                          pts[2] + cv::Point(1, 1)};
-    cv::fillConvexPoly(canvas, shadow_pts, cv::Scalar(0, 0, 0), cv::LINE_AA);
+    cv::fillConvexPoly(canvas, shadow_pts, kDropShadowColor, cv::LINE_AA);
     // Crisp white fill
-    cv::fillConvexPoly(canvas, pts, cv::Scalar(255, 255, 255), cv::LINE_AA);
+    cv::fillConvexPoly(canvas, pts, kChevronFillColor, cv::LINE_AA);
     // Perimeter outline
-    cv::polylines(canvas, pts, true, cv::Scalar(30, 30, 30), 1, cv::LINE_AA);
+    cv::polylines(canvas, pts, true, kChevronOutlineColor, 1, cv::LINE_AA);
   }
 
   /// \brief Renders circular athlete disc with drop shadow and core center.
   static void DrawAthleteMarker(cv::Mat& canvas, const cv::Point2i& center,
                                 const cv::Scalar& color) {
     // Drop shadow
-    cv::circle(canvas, center, 12, cv::Scalar(0, 0, 0), -1, cv::LINE_AA);
+    cv::circle(canvas, center, 12, kDropShadowColor, -1, cv::LINE_AA);
     // Colored athlete disc
     cv::circle(canvas, center, 10, color, -1, cv::LINE_AA);
     // Core white center
-    cv::circle(canvas, center, 3, cv::Scalar(255, 255, 255), -1, cv::LINE_AA);
+    cv::circle(canvas, center, 3, kCoreCenterColor, -1, cv::LINE_AA);
   }
 
   /// \brief Renders high-contrast athlete ID and speed annotations with dark halo outline.
@@ -94,13 +98,13 @@ class PlayerRenderer {
     cv::Point speed_pt(center.x + 14, center.y + 16);
 
     // 2px Black halo contour outline for 100% legibility on any surface
-    cv::putText(canvas, id_text, id_pt, cv::FONT_HERSHEY_SIMPLEX, 0.45, cv::Scalar(0, 0, 0), 2,
+    cv::putText(canvas, id_text, id_pt, cv::FONT_HERSHEY_SIMPLEX, 0.45, kDropShadowColor, 2,
                 cv::LINE_AA);
     cv::putText(canvas, id_text, id_pt, cv::FONT_HERSHEY_SIMPLEX, 0.45, Palette::kTextPrimary, 1,
                 cv::LINE_AA);
 
-    cv::putText(canvas, speed_text, speed_pt, cv::FONT_HERSHEY_SIMPLEX, 0.35, cv::Scalar(0, 0, 0),
-                2, cv::LINE_AA);
+    cv::putText(canvas, speed_text, speed_pt, cv::FONT_HERSHEY_SIMPLEX, 0.35, kDropShadowColor, 2,
+                cv::LINE_AA);
     cv::putText(canvas, speed_text, speed_pt, cv::FONT_HERSHEY_SIMPLEX, 0.35,
                 Palette::kTextSecondary, 1, cv::LINE_AA);
   }
