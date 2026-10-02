@@ -72,14 +72,22 @@ class SimpleSensorTrack {
       return;
     }
 
+    const float new_x = msg.position_m().x_m();
+    const float new_y = msg.position_m().y_m();
+    const float new_z = msg.position_m().z_m();
+
+    if (!std::isfinite(new_x) || !std::isfinite(new_y) || !std::isfinite(new_z)) {
+      return;
+    }
+
     float prev_x = x_;
     float prev_y = y_;
     uint64_t prev_ts = timestamp_ms_;
 
     sensor_id_ = msg.sensorid();
-    x_ = msg.position_m().x_m();
-    y_ = msg.position_m().y_m();
-    z_ = msg.position_m().z_m();
+    x_ = new_x;
+    y_ = new_y;
+    z_ = new_z;
     timestamp_ms_ = msg.has_timestamp_ms() ? msg.timestamp_ms() : 0;
     color_ = Palette::GetSensorColor(sensor_id_);
 
