@@ -17,7 +17,7 @@ namespace kinexon {
 class ZmqSubscriber {
  public:
   /// \brief Max allowable payload size (10 MB) to protect against DoS and integer overflow.
-  static constexpr size_t kMaxMessageSizeBytes = 10 * 1024 * 1024;
+  static constexpr size_t kMaxMessageSizeBytes = static_cast<size_t>(10) * 1024 * 1024;
 
   explicit ZmqSubscriber(const std::string& endpoint = "tcp://localhost:5556")
       : ctx_(1), sub_(ctx_, zmq::socket_type::sub) {
