@@ -37,12 +37,19 @@ class PlayerRenderer {
     for (const auto& [sid, track] : tracks) {
       (void)sid;
       const auto& trail = track.Trail();
+      if (trail.size() < 2) {
+        continue;
+      }
+      // Performance Optimization: Cache screen coordinate projection of the previous breadcrumb
+      // point across line segment iterations, reducing redundant ToScreen pitch projections by
+      // ~50%.
+      cv::Point2i prev_p = config.ToScreen(trail[0].x, trail[0].y);
       for (size_t i = 1; i < trail.size(); ++i) {
-        float alpha = static_cast<float>(i) / static_cast<float>(trail.size());
-        cv::Scalar trail_color = track.Color() * alpha;
-        cv::Point2i p1 = config.ToScreen(trail[i - 1].x, trail[i - 1].y);
-        cv::Point2i p2 = config.ToScreen(trail[i].x, trail[i].y);
-        cv::line(canvas, p1, p2, trail_color, 2, cv::LINE_AA);
+        const float alpha = static_cast<float>(i) / static_cast<float>(trail.size());
+        const cv::Scalar trail_color = track.Color() * alpha;
+        const cv::Point2i curr_p = config.ToScreen(trail[i].x, trail[i].y);
+        cv::line(canvas, prev_p, curr_p, trail_color, 2, cv::LINE_AA);
+        prev_p = curr_p;
       }
     }
   }
