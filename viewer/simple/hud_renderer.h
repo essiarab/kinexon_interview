@@ -104,10 +104,12 @@ class HudRenderer {
   }
 
   /// \brief Renders empty-state placeholder card when no telemetry packets have been received.
-  static void DrawEmptyState(cv::Mat& canvas, const SimpleViewConfig& config) {
+  static void DrawEmptyState(cv::Mat& canvas, const SimpleViewConfig& config,
+                             bool is_paused = false) {
     cv::Point center = config.ToScreen(config.FieldLengthM() / 2.0f, config.FieldWidthM() / 2.0f);
 
-    std::string line1 = "Waiting for telemetry feed...";
+    std::string line1 =
+        is_paused ? "Waiting for telemetry feed... (PAUSED)" : "Waiting for telemetry feed...";
     std::string line2 = std::format("Listening on {}", config.Endpoint());
 
     int baseline = 0;

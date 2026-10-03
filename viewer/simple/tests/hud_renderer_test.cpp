@@ -21,7 +21,8 @@ TEST(HudRendererTest, DirectDrawHudAndEmptyState) {
   HudRenderer::DrawHudFooter(canvas, config, true, false);
   HudRenderer::DrawHudFooter(canvas, config, false, true);
   HudRenderer::DrawHud(canvas, 5, config, false, true, true);
-  HudRenderer::DrawEmptyState(canvas, config);
+  HudRenderer::DrawEmptyState(canvas, config, false);
+  HudRenderer::DrawEmptyState(canvas, config, true);
 
   // Clamping and out-of-bounds checks
   HudRenderer::DrawTranslucentBar(canvas, cv::Rect(10, 10, 80, 20));
