@@ -80,6 +80,31 @@ TEST(TrackManagerTest, DrainFromZeroMQ) {
   EXPECT_EQ(manager.Count(), 2u);
 }
 
+TEST(TrackManagerTest, DrainRespectsMaxBatchLimit) {
+  const std::string endpoint = "ipc:///tmp/kinexon_tm_max_batch_test.ipc";
+  ZmqPublisher pub(endpoint);
+  ZmqSubscriber sub(endpoint);
+  std::this_thread::sleep_for(std::chrono::milliseconds(50));
+
+  TrackManager manager;
+  // Send 10 messages
+  for (uint64_t i = 1; i <= 10; ++i) {
+    Position p = CreateTestPosition(i, static_cast<float>(i), static_cast<float>(i), 0.5f, 1000);
+    pub.Send(p);
+  }
+  std::this_thread::sleep_for(std::chrono::milliseconds(60));
+
+  // Drain with max_batch = 3
+  size_t drained_first = manager.Drain(sub, 3);
+  EXPECT_EQ(drained_first, 3u);
+  EXPECT_EQ(manager.Count(), 3u);
+
+  // Remaining messages drained in subsequent step
+  size_t drained_second = manager.Drain(sub, 100);
+  EXPECT_EQ(drained_second, 7u);
+  EXPECT_EQ(manager.Count(), 10u);
+}
+
 }  // namespace
 }  // namespace simple_viewer
 }  // namespace kinexon
