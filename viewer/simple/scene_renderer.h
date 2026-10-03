@@ -35,7 +35,7 @@ class SceneRenderer {
                      const RenderOptions& options = RenderOptions()) {
     pitch_renderer.DrawPitch(canvas, config);
     if (tracks.empty()) {
-      HudRenderer::DrawEmptyState(canvas, config);
+      HudRenderer::DrawEmptyState(canvas, config, options.is_paused);
     } else {
       if (options.show_trails) {
         PlayerRenderer::DrawTrails(canvas, tracks, config);
