@@ -18,6 +18,10 @@
 namespace kinexon {
 namespace simple_viewer {
 
+/// \brief Maximum telemetry messages processed per Drain step to prevent memory exhaustion
+/// and event loop thread starvation (DoS defense).
+constexpr size_t kMaxDrainBatch = 10'000;
+
 /// \brief Thread-safe manager for athlete telemetry tracks.
 class TrackManager {
  public:
@@ -29,13 +33,13 @@ class TrackManager {
     tracks_[msg.sensorid()].Update(msg);
   }
 
-  /// \brief Drains all queued telemetry packets from ZeroMQ non-blocking.
+  /// \brief Drains queued telemetry packets from ZeroMQ non-blocking up to max_batch limit.
   /// \return Number of packets successfully processed.
-  size_t Drain(ZmqSubscriber& subscriber) {
+  size_t Drain(ZmqSubscriber& subscriber, size_t max_batch = kMaxDrainBatch) {
     Position msg;
     size_t count = 0;
     std::vector<Position> batch;
-    while (subscriber.Recv(msg, zmq::recv_flags::dontwait)) {
+    while (count < max_batch && subscriber.Recv(msg, zmq::recv_flags::dontwait)) {
       batch.push_back(std::move(msg));
       ++count;
     }
