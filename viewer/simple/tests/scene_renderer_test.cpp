@@ -48,7 +48,8 @@ TEST(SceneRendererTest, ActiveTracksWithTrailsAndChevrons) {
   tracks[1] = t1;
 
   StandardPitchRenderer pitch;
-  RenderOptions options{/*show_trails=*/true, /*is_paused=*/false, /*show_chevrons=*/true};
+  RenderOptions options{
+      .show_trails = true, .is_paused = false, .show_chevrons = true, .toast_message = ""};
 
   SceneRenderer::Render(canvas, config, tracks, pitch, options);
   EXPECT_FALSE(canvas.empty());
@@ -64,7 +65,8 @@ TEST(SceneRendererTest, ActiveTracksWithoutTrailsAndWithoutChevrons) {
   tracks[2] = t1;
 
   FifaPitchRenderer fifa_pitch;
-  RenderOptions options{/*show_trails=*/false, /*is_paused=*/true, /*show_chevrons=*/false};
+  RenderOptions options{
+      .show_trails = false, .is_paused = true, .show_chevrons = false, .toast_message = ""};
 
   SceneRenderer::Render(canvas, config, tracks, fifa_pitch, options);
   EXPECT_FALSE(canvas.empty());

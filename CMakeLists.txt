@@ -204,6 +204,17 @@ if(BUILD_TESTS)
              COMMAND simple_viewer --snapshot ${CMAKE_CURRENT_BINARY_DIR}/cli_test.unsupported
                      --duration 0.1)
     set_tests_properties(SimpleViewerCliSnapshotBadExtension PROPERTIES WILL_FAIL TRUE)
+
+    set_tests_properties(
+        SimpleViewerTests
+        SimpleViewerCliHelp
+        SimpleViewerCliInvalidArg
+        SimpleViewerCliUnknownArg
+        SimpleViewerCliBadEndpoint
+        SimpleViewerCliSnapshot
+        SimpleViewerCliSnapshotBadExtension
+        PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+    )
   endif()
 
   add_test(NAME SimpleCliInvalidLength COMMAND simple --length abc)
@@ -223,7 +234,7 @@ if(BUILD_TESTS)
       list(APPEND ALL_TEST_NAMES SimpleViewerTests)
     endif()
     set_tests_properties(${ALL_TEST_NAMES}
-        PROPERTIES ENVIRONMENT "LSAN_OPTIONS=suppressions=${CMAKE_CURRENT_SOURCE_DIR}/tools/lsan.supp"
+        PROPERTIES ENVIRONMENT "LSAN_OPTIONS=suppressions=${CMAKE_CURRENT_SOURCE_DIR}/tools/lsan.supp;QT_QPA_PLATFORM=offscreen"
     )
   endif()
 endif()  # BUILD_TESTS

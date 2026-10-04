@@ -96,11 +96,34 @@ class HudRenderer {
                 cv::FONT_HERSHEY_SIMPLEX, 0.35, Palette::kTextSecondary, 1, cv::LINE_AA);
   }
 
+  /// \brief Renders a transient toast notification banner overlay centered below the HUD header.
+  static void DrawToastNotification(cv::Mat& canvas, const SimpleViewConfig& config,
+                                    const std::string& message) {
+    if (message.empty()) {
+      return;
+    }
+    int baseline = 0;
+    cv::Size text_size = cv::getTextSize(message, cv::FONT_HERSHEY_SIMPLEX, 0.42, 1, &baseline);
+    int box_w = text_size.width + 32;
+    int box_h = 28;
+    int center_x = config.CanvasWidthPx() / 2;
+    int box_y = 38;
+    cv::Rect box(center_x - box_w / 2, box_y, box_w, box_h);
+
+    DrawTranslucentBar(canvas, box, HudTheme::kBarBackdrop, 0.85);
+    cv::putText(canvas, message, cv::Point(center_x - text_size.width / 2, box_y + 19),
+                cv::FONT_HERSHEY_SIMPLEX, 0.42, Palette::kTextPrimary, 1, cv::LINE_AA);
+  }
+
   /// \brief Composite HUD rendering function.
   static void DrawHud(cv::Mat& canvas, size_t active_sensors, const SimpleViewConfig& config,
-                      bool is_paused = false, bool show_trails = true, bool show_chevrons = true) {
+                      bool is_paused = false, bool show_trails = true, bool show_chevrons = true,
+                      const std::string& toast_message = "") {
     DrawHudHeader(canvas, active_sensors, config, is_paused);
     DrawHudFooter(canvas, config, show_trails, show_chevrons);
+    if (!toast_message.empty()) {
+      DrawToastNotification(canvas, config, toast_message);
+    }
   }
 
   /// \brief Renders empty-state placeholder card when no telemetry packets have been received.
