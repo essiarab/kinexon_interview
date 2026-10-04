@@ -68,9 +68,25 @@ TEST(HudRendererTest, DrawHudOptionsAndRenderOverloads) {
   SimpleViewConfig config;
   cv::Mat canvas = cv::Mat::zeros(config.CanvasHeightPx(), config.CanvasWidthPx(), CV_8UC3);
 
-  // DrawHud with paused, trails, and chevrons combinations
-  EXPECT_NO_THROW(HudRenderer::DrawHud(canvas, 10, config, true, true, true));
-  EXPECT_NO_THROW(HudRenderer::DrawHud(canvas, 10, config, false, false, false));
+  // DrawHud with paused, trails, chevrons, and toast combinations
+  EXPECT_NO_THROW(HudRenderer::DrawHud(canvas, 10, config, true, true, true, "Test Toast Message"));
+  EXPECT_NO_THROW(HudRenderer::DrawHud(canvas, 10, config, false, false, false, ""));
+}
+
+TEST(HudRendererTest, DrawToastNotificationOverlay) {
+  SimpleViewConfig config;
+  cv::Mat canvas = cv::Mat::zeros(config.CanvasHeightPx(), config.CanvasWidthPx(), CV_8UC3);
+
+  // Empty toast is no-op
+  HudRenderer::DrawToastNotification(canvas, config, "");
+  cv::Mat gray;
+  cv::cvtColor(canvas, gray, cv::COLOR_BGR2GRAY);
+  EXPECT_EQ(cv::countNonZero(gray), 0);
+
+  // Non-empty toast draws banner
+  HudRenderer::DrawToastNotification(canvas, config, "Snapshot saved: snapshot.png");
+  cv::cvtColor(canvas, gray, cv::COLOR_BGR2GRAY);
+  EXPECT_GT(cv::countNonZero(gray), 50);
 }
 
 }  // namespace

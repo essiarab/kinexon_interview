@@ -70,9 +70,22 @@ class SimpleViewerEngine {
   /// \return Number of packets processed during this step.
   size_t Step() { return track_manager_.Drain(sub_); }
 
-  /// \brief Returns atomic snapshot of current rendering toggles.
-  [[nodiscard]] RenderOptions GetRenderOptions() const noexcept {
-    return {show_trails_.load(), paused_.load(), show_chevrons_.load()};
+  /// \brief Displays a transient toast notification banner overlay on the HUD.
+  void ShowToast(const std::string& message, int duration_frames = 90) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    toast_message_ = message;
+    toast_frames_left_ = duration_frames;
+  }
+
+  /// \brief Returns atomic snapshot of current rendering toggles and active toast notification.
+  [[nodiscard]] RenderOptions GetRenderOptions() const {
+    std::lock_guard<std::mutex> lock(mutex_);
+    std::string toast;
+    if (toast_frames_left_ > 0) {
+      toast = toast_message_;
+      --toast_frames_left_;
+    }
+    return {show_trails_.load(), paused_.load(), show_chevrons_.load(), std::move(toast)};
   }
 
   /// \brief Renders all visual layers (pitch, trails, athletes, HUD) to canvas.
@@ -145,6 +158,7 @@ class SimpleViewerEngine {
       return {};
     }
     last_snapshot_path_ = path;
+    ShowToast(std::format("Snapshot saved: {}", path));
     std::cout << "[SimpleViewer] Interactive snapshot saved to " << path << "\n";
     return path;
   }
@@ -206,26 +220,32 @@ class SimpleViewerEngine {
         return true;
       case ViewerAction::kTogglePause:
         TogglePause();
+        ShowToast(paused_.load() ? "Simulation PAUSED" : "Simulation RESUMED");
         std::cout << "[SimpleViewer] Simulation " << (paused_.load() ? "PAUSED" : "RESUMED")
                   << "\n";
         return false;
       case ViewerAction::kToggleTrails:
         ToggleTrails();
+        ShowToast(show_trails_.load() ? "Motion Trails: ON" : "Motion Trails: OFF");
         std::cout << "[SimpleViewer] Motion trails " << (show_trails_.load() ? "ON" : "OFF")
                   << "\n";
         return false;
       case ViewerAction::kToggleChevrons:
         ToggleChevrons();
+        ShowToast(show_chevrons_.load() ? "Chevrons: ON" : "Chevrons: OFF");
         std::cout << "[SimpleViewer] Chevrons " << (show_chevrons_.load() ? "ON" : "OFF") << "\n";
         return false;
       case ViewerAction::kSwitchPitchStandard:
         SwitchPitch(StadiumType::kStandard);
+        ShowToast("Stadium: Standard (100x100m)");
         return false;
       case ViewerAction::kSwitchPitchFifa:
         SwitchPitch(StadiumType::kFifa);
+        ShowToast("Stadium: FIFA (105x68m)");
         return false;
       case ViewerAction::kSwitchPitchNba:
         SwitchPitch(StadiumType::kNba);
+        ShowToast("Stadium: NBA Court (28.65x15.24m)");
         return false;
       case ViewerAction::kSaveSnapshot:
         SaveInteractiveSnapshot();
@@ -310,6 +330,8 @@ class SimpleViewerEngine {
   std::atomic<bool> show_trails_{true};
   std::atomic<bool> show_chevrons_{true};
   std::string last_snapshot_path_;
+  mutable std::string toast_message_;
+  mutable int toast_frames_left_{0};
   friend class kinexon::ScopedEngineRun<SimpleViewerEngine>;
 };
 

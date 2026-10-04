@@ -223,6 +223,15 @@ TEST(SimpleViewerEngineTest, ConfigAndTracksAccessors) {
   EXPECT_TRUE(ro.show_trails);
   EXPECT_FALSE(ro.is_paused);
   EXPECT_TRUE(ro.show_chevrons);
+  EXPECT_TRUE(ro.toast_message.empty());
+
+  viewer.ShowToast("Hello Toast", 2);
+  RenderOptions ro_toast1 = viewer.GetRenderOptions();
+  EXPECT_EQ(ro_toast1.toast_message, "Hello Toast");
+  RenderOptions ro_toast2 = viewer.GetRenderOptions();
+  EXPECT_EQ(ro_toast2.toast_message, "Hello Toast");
+  RenderOptions ro_toast3 = viewer.GetRenderOptions();
+  EXPECT_TRUE(ro_toast3.toast_message.empty());
 
   cv::Mat dummy_frame(10, 10, CV_8UC3);
   ViewerWindow::EnsureDimensions({ws.width, ws.height, ws.title}, ws.title, dummy_frame);
