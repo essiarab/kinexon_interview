@@ -152,5 +152,28 @@ TEST(SensorStateTest, UpdateWithoutPositionSubmessageReturnsZero) {
   EXPECT_DOUBLE_EQ(state.Update(msg), 0.0);
 }
 
+TEST(SensorStateTest, NonFiniteCoordinatesIgnoredSafely) {
+  SensorState state;
+  state.Update(1000, 10.0f, 20.0f);
+
+  double speed_nan = state.Update(1100, std::numeric_limits<float>::quiet_NaN(), 20.0f);
+  EXPECT_DOUBLE_EQ(speed_nan, 0.0);
+  EXPECT_EQ(state.last_ts, 1000ULL);
+  EXPECT_FLOAT_EQ(state.last_x, 10.0f);
+
+  Position msg;
+  msg.set_sensorid(1);
+  msg.set_timestamp_ms(1200);
+  auto* pos = msg.mutable_position_m();
+  pos->set_x_m(std::numeric_limits<float>::infinity());
+  pos->set_y_m(20.0f);
+  pos->set_z_m(1.5f);
+
+  double speed_inf = state.Update(msg);
+  EXPECT_DOUBLE_EQ(speed_inf, 0.0);
+  EXPECT_EQ(state.last_ts, 1000ULL);
+  EXPECT_FLOAT_EQ(state.last_x, 10.0f);
+}
+
 }  // namespace
 }  // namespace kinexon
