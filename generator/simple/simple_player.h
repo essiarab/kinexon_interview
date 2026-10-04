@@ -48,9 +48,8 @@ class SimplePlayer {
 
   /// \brief Integrates acceleration, clamps sprint velocity, and performs elastic bounces.
   void Step(float dt, std::mt19937& rng) {
-    std::uniform_real_distribution<float> d_acc(-kMaxAcceleration, kMaxAcceleration);
-    vx_ += d_acc(rng) * dt;
-    vy_ += d_acc(rng) * dt;
+    vx_ += d_acc_(rng) * dt;
+    vy_ += d_acc_(rng) * dt;
 
     // Performance Optimization: Check squared speed against squared maximum velocity threshold
     // to bypass std::hypot/std::sqrt entirely when speed is within bounds, and use std::sqrt
@@ -77,14 +76,13 @@ class SimplePlayer {
 
   /// \brief Serializes state into a Protobuf message, injecting realistic spatial noise.
   void ToProto(Position& out, uint64_t ts_ms, std::mt19937& rng) const {
-    std::uniform_real_distribution<float> d_noise(-kNoiseMagnitudeM, kNoiseMagnitudeM);
     out.set_sensorid(id_);
     out.set_timestamp_ms(ts_ms);
 
     auto* pos = out.mutable_position_m();
-    pos->set_x_m(std::clamp(x_ + d_noise(rng), 0.0f, field_length_m_));
-    pos->set_y_m(std::clamp(y_ + d_noise(rng), 0.0f, field_width_m_));
-    pos->set_z_m(std::max(0.0f, z_ + d_noise(rng)));
+    pos->set_x_m(std::clamp(x_ + d_noise_(rng), 0.0f, field_length_m_));
+    pos->set_y_m(std::clamp(y_ + d_noise_(rng), 0.0f, field_width_m_));
+    pos->set_z_m(std::max(0.0f, z_ + d_noise_(rng)));
   }
 
   // Const Accessors
@@ -105,6 +103,8 @@ class SimplePlayer {
   float vy_{0.0f};
   float field_length_m_{kFieldMax};
   float field_width_m_{kFieldMax};
+  mutable std::uniform_real_distribution<float> d_acc_{-kMaxAcceleration, kMaxAcceleration};
+  mutable std::uniform_real_distribution<float> d_noise_{-kNoiseMagnitudeM, kNoiseMagnitudeM};
 };
 
 inline uint64_t NowMs() {

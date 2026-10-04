@@ -1,0 +1,3 @@
+## 2026-03-30 - Motion Trail Rendering Point Reuse and Pre-calculated Reciprocals
+**Learning:** In `PlayerRenderer::DrawTrails`, transforming pitch coordinates to screen coordinates (`config.ToScreen`) for every trail line segment resulted in 2x redundant calculations ($N$ calls for $N-1$ segments). Chaining transformed points (`p1 = p2`) cuts coordinate conversion calls by 50%. Additionally, pre-calculating `1.0f / trail.size()` eliminates per-segment floating-point division.
+**Action:** Always reuse endpoint transformations across polyline segments and pre-compute reciprocal trail lengths when rendering particle or breadcrumb trails.
