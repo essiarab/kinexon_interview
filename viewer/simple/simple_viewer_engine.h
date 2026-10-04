@@ -80,19 +80,14 @@ class SimpleViewerEngine {
   /// \brief Returns atomic snapshot of current rendering toggles and active toast notification.
   [[nodiscard]] RenderOptions GetRenderOptions() const {
     std::lock_guard<std::mutex> lock(mutex_);
-    std::string toast;
-    if (toast_frames_left_ > 0) {
-      toast = toast_message_;
-      --toast_frames_left_;
-    }
-    return {show_trails_.load(), paused_.load(), show_chevrons_.load(), std::move(toast)};
+    return GetRenderOptionsLocked();
   }
 
   /// \brief Renders all visual layers (pitch, trails, athletes, HUD) to canvas.
   void Render(cv::Mat& canvas) const {
     std::lock_guard<std::mutex> lock(mutex_);
     track_manager_.WithTracks([&](const auto& tracks) {
-      SceneRenderer::Render(canvas, config_, tracks, *pitch_renderer_, GetRenderOptions());
+      SceneRenderer::Render(canvas, config_, tracks, *pitch_renderer_, GetRenderOptionsLocked());
     });
   }
 
@@ -317,6 +312,15 @@ class SimpleViewerEngine {
   }
 
  private:
+  [[nodiscard]] RenderOptions GetRenderOptionsLocked() const {
+    std::string toast;
+    if (toast_frames_left_ > 0) {
+      toast = toast_message_;
+      --toast_frames_left_;
+    }
+    return {show_trails_.load(), paused_.load(), show_chevrons_.load(), std::move(toast)};
+  }
+
   mutable std::mutex mutex_;
   SimpleViewConfig config_;
   float initial_length_m_{config_.FieldLengthM()};

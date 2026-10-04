@@ -22,7 +22,7 @@ struct RenderOptions {
   bool show_trails{true};
   bool is_paused{false};
   bool show_chevrons{true};
-  std::string toast_message{};
+  std::string toast_message;
 };
 
 /// \brief Composite scene rendering engine orchestrating the 3-stage visual pipeline:
