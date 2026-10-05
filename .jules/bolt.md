@@ -1,0 +1,3 @@
+## 2026-03-30 - Direct Message Ingestion and Screen Point Reuse in Render Loops
+**Learning:** In high-frequency 2D rendering and telemetry pipelines, collecting non-blocking ZMQ packets into intermediate `std::vector` buffers adds unnecessary heap allocations and double-pass iteration. Furthermore, calling coordinate transformation routines (like `ToScreen()`) twice per line segment in breadcrumb trail loops duplicates 50% of projection math.
+**Action:** Process incoming ZMQ non-blocking messages directly under lock in `TrackManager::Drain`, cache immutable attributes like palette colors across updates, and reuse endpoint projections (`p2` as next `p1`) in polyline rendering loops.
