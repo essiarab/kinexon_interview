@@ -81,7 +81,8 @@ class HudRenderer {
 
   /// \brief Renders the bottom HUD footer bar with the interactive key controls legend.
   static void DrawHudFooter(cv::Mat& canvas, const SimpleViewConfig& config,
-                            bool show_trails = true, bool show_chevrons = true) {
+                            bool show_trails = true, bool show_chevrons = true,
+                            bool is_paused = false) {
     int bottom_bar_y = config.CanvasHeightPx() - 32;
     int bar_x = std::max(10, config.MarginPx() - 10);
     int bar_w = config.CanvasWidthPx() - 2 * bar_x;
@@ -89,9 +90,9 @@ class HudRenderer {
     DrawTranslucentBar(canvas, footer_box, HudTheme::kBarBackdrop, HudTheme::kBarAlpha);
 
     std::string keys_legend = std::format(
-        "Hotkeys: [Space] Pause | [C] Chevrons ({}) | [T] Trails ({}) | [1/P] Std [2/F] FIFA [3/N] "
+        "Hotkeys: [Space] {} | [C] Chevrons ({}) | [T] Trails ({}) | [1/P] Std [2/F] FIFA [3/N] "
         "NBA | [S] Snap | [Q] Quit",
-        show_chevrons ? "ON" : "OFF", show_trails ? "ON" : "OFF");
+        is_paused ? "Resume" : "Pause", show_chevrons ? "ON" : "OFF", show_trails ? "ON" : "OFF");
     cv::putText(canvas, keys_legend, cv::Point(bar_x + 12, bottom_bar_y + 16),
                 cv::FONT_HERSHEY_SIMPLEX, 0.35, Palette::kTextSecondary, 1, cv::LINE_AA);
   }
@@ -100,7 +101,7 @@ class HudRenderer {
   static void DrawHud(cv::Mat& canvas, size_t active_sensors, const SimpleViewConfig& config,
                       bool is_paused = false, bool show_trails = true, bool show_chevrons = true) {
     DrawHudHeader(canvas, active_sensors, config, is_paused);
-    DrawHudFooter(canvas, config, show_trails, show_chevrons);
+    DrawHudFooter(canvas, config, show_trails, show_chevrons, is_paused);
   }
 
   /// \brief Renders empty-state placeholder card when no telemetry packets have been received.
