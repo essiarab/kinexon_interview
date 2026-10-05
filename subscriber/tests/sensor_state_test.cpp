@@ -5,6 +5,7 @@
 #include "sensor_state.h"
 
 #include <gtest/gtest.h>
+#include <limits>
 #include <string>
 #include <unordered_map>
 
@@ -150,6 +151,36 @@ TEST(SensorStateTest, UpdateWithoutPositionSubmessageReturnsZero) {
   Position msg;
   msg.set_sensorid(9);
   EXPECT_DOUBLE_EQ(state.Update(msg), 0.0);
+}
+
+TEST(SensorStateTest, NonFiniteCoordinatesHandledSafely) {
+  SensorState state;
+  state.Update(1000, 10.0f, 20.0f);
+
+  Position msg_nan;
+  msg_nan.set_sensorid(5);
+  msg_nan.set_timestamp_ms(1100);
+  auto* pos_nan = msg_nan.mutable_position_m();
+  pos_nan->set_x_m(std::numeric_limits<float>::quiet_NaN());
+  pos_nan->set_y_m(20.0f);
+  pos_nan->set_z_m(1.5f);
+
+  EXPECT_DOUBLE_EQ(state.Update(msg_nan), 0.0);
+  EXPECT_EQ(state.last_ts, 1000ULL);
+  EXPECT_FLOAT_EQ(state.last_x, 10.0f);
+
+  Position msg_inf;
+  msg_inf.set_sensorid(5);
+  msg_inf.set_timestamp_ms(1200);
+  auto* pos_inf = msg_inf.mutable_position_m();
+  pos_inf->set_x_m(10.0f);
+  pos_inf->set_y_m(std::numeric_limits<float>::infinity());
+  pos_inf->set_z_m(1.5f);
+
+  EXPECT_DOUBLE_EQ(state.Update(msg_inf), 0.0);
+  EXPECT_EQ(state.last_ts, 1000ULL);
+
+  EXPECT_DOUBLE_EQ(state.Update(1300, std::numeric_limits<float>::quiet_NaN(), 20.0f), 0.0);
 }
 
 }  // namespace

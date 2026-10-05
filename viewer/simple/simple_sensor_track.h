@@ -71,6 +71,10 @@ class SimpleSensorTrack {
     if (!msg.has_position_m()) {
       return;
     }
+    const auto& pos = msg.position_m();
+    if (!std::isfinite(pos.x_m()) || !std::isfinite(pos.y_m()) || !std::isfinite(pos.z_m())) {
+      return;
+    }
 
     float prev_x = x_;
     float prev_y = y_;
