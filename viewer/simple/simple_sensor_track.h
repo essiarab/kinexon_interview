@@ -8,6 +8,7 @@
 #include <cmath>
 #include <cstdint>
 #include <deque>
+#include <limits>
 #include <opencv2/core.hpp>
 #include <vector>
 
@@ -76,12 +77,16 @@ class SimpleSensorTrack {
     float prev_y = y_;
     uint64_t prev_ts = timestamp_ms_;
 
-    sensor_id_ = msg.sensorid();
+    if (sensor_id_ != msg.sensorid()) {
+      sensor_id_ = msg.sensorid();
+      // Performance Optimization: Cache palette color for the active sensor_id_ and
+      // update only when sensor_id_ changes, avoiding palette lookup on every packet.
+      color_ = Palette::GetSensorColor(sensor_id_);
+    }
     x_ = msg.position_m().x_m();
     y_ = msg.position_m().y_m();
     z_ = msg.position_m().z_m();
     timestamp_ms_ = msg.has_timestamp_ms() ? msg.timestamp_ms() : 0;
-    color_ = Palette::GetSensorColor(sensor_id_);
 
     if (prev_ts > 0 && timestamp_ms_ > prev_ts) {
       double dt = static_cast<double>(timestamp_ms_ - prev_ts) / 1000.0;
@@ -130,7 +135,7 @@ class SimpleSensorTrack {
   }
 
  private:
-  uint64_t sensor_id_{0};
+  uint64_t sensor_id_{std::numeric_limits<uint64_t>::max()};
   float x_{0.0f};
   float y_{0.0f};
   float z_{0.0f};
