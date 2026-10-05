@@ -6,6 +6,7 @@
 
 #include <cmath>
 #include <gtest/gtest.h>
+#include <limits>
 
 #include "position.pb.h"
 #include "simple_view_config.h"
@@ -226,6 +227,50 @@ TEST(SimpleSensorTrackTest, HeadingAndVelocityDerivation) {
   track.SetVelocity(2.5f, -1.5f);
   EXPECT_FLOAT_EQ(track.Vx(), 2.5f);
   EXPECT_FLOAT_EQ(track.Vy(), -1.5f);
+}
+
+TEST(SimpleSensorTrackTest, NonFiniteCoordinatesIgnored) {
+  SimpleSensorTrack track(1);
+
+  Position msg1;
+  msg1.set_sensorid(1);
+  msg1.set_timestamp_ms(1000);
+  msg1.mutable_position_m()->set_x_m(10.0f);
+  msg1.mutable_position_m()->set_y_m(20.0f);
+  msg1.mutable_position_m()->set_z_m(1.5f);
+  track.Update(msg1);
+
+  EXPECT_FLOAT_EQ(track.X(), 10.0f);
+  EXPECT_EQ(track.Trail().size(), 1ULL);
+
+  Position msg_nan;
+  msg_nan.set_sensorid(1);
+  msg_nan.set_timestamp_ms(1100);
+  msg_nan.mutable_position_m()->set_x_m(std::numeric_limits<float>::quiet_NaN());
+  msg_nan.mutable_position_m()->set_y_m(20.0f);
+  msg_nan.mutable_position_m()->set_z_m(1.5f);
+  track.Update(msg_nan);
+
+  EXPECT_FLOAT_EQ(track.X(), 10.0f);
+  EXPECT_EQ(track.Trail().size(), 1ULL);
+
+  Position msg_inf;
+  msg_inf.set_sensorid(1);
+  msg_inf.set_timestamp_ms(1200);
+  msg_inf.mutable_position_m()->set_x_m(10.0f);
+  msg_inf.mutable_position_m()->set_y_m(std::numeric_limits<float>::infinity());
+  msg_inf.mutable_position_m()->set_z_m(1.5f);
+  track.Update(msg_inf);
+
+  EXPECT_FLOAT_EQ(track.Y(), 20.0f);
+  EXPECT_EQ(track.Trail().size(), 1ULL);
+}
+
+TEST(SimpleSensorTrackTest, ToScreenHandlesNonFiniteCoordinates) {
+  SimpleViewConfig config;
+  const auto pt = config.ToScreen(std::numeric_limits<float>::quiet_NaN(), 10.0f);
+  EXPECT_EQ(pt.x, config.MarginPx());
+  EXPECT_EQ(pt.y, config.MarginPx());
 }
 
 }  // namespace

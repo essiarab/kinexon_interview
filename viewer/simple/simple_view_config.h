@@ -202,6 +202,9 @@ class SimpleViewConfig {
   // --------------------------------------------------------------------------
 
   [[nodiscard]] cv::Point2i ToScreen(float x_m, float y_m) const {
+    if (!std::isfinite(x_m) || !std::isfinite(y_m)) {
+      return {margin_px_, margin_px_};
+    }
     int px = margin_px_ + static_cast<int>(std::round(x_m * scale_px_per_m_));
     int py = margin_px_ + static_cast<int>(std::round((field_width_m_ - y_m) * scale_px_per_m_));
     return {px, py};

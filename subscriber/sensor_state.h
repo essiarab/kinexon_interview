@@ -28,6 +28,9 @@ struct SensorState {
 
   /// \brief Updates sensor fix and returns instantaneous velocity in m/s.
   double Update(uint64_t ts, float x, float y) {
+    if (!std::isfinite(x) || !std::isfinite(y)) {
+      return 0.0;
+    }
     double speed = 0.0;
     if (last_ts > 0 && ts > last_ts) {
       const double dt = static_cast<double>(ts - last_ts) / 1000.0;
@@ -47,7 +50,11 @@ struct SensorState {
     if (!msg.has_position_m()) {
       return 0.0;
     }
-    return Update(msg.timestamp_ms(), msg.position_m().x_m(), msg.position_m().y_m());
+    const auto& pos = msg.position_m();
+    if (!std::isfinite(pos.x_m()) || !std::isfinite(pos.y_m()) || !std::isfinite(pos.z_m())) {
+      return 0.0;
+    }
+    return Update(msg.timestamp_ms(), pos.x_m(), pos.y_m());
   }
 };
 
